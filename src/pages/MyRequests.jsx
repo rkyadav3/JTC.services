@@ -7,6 +7,8 @@ import Drawer from '../components/Drawer.jsx';
 import Timeline from '../components/Timeline.jsx';
 import Segmented from '../components/Segmented.jsx';
 import { myRequests, withdrawRequest } from '../lib/db.js';
+import { cancelMarketRequest, myMarketRequests, openRequestChat, orderPaymentDetails } from '../lib/market.js';
+import { ChatDrawer } from '../components/Market.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { requestTag, requestTitle, timeAgo, formatDateTime } from '../lib/format.js';
@@ -16,10 +18,15 @@ const TAG_TONE = {
   finance: 'bg-light-surface-container-high text-light-on-surface',
   grow: 'bg-light-error-container text-light-on-error-container',
   visibility: 'bg-light-tertiary-container text-light-on-tertiary-container',
+  market: 'bg-light-surface-container-high text-light-tertiary',
 };
-const ICON = { run: 'precision_manufacturing', finance: 'account_balance', grow: 'trending_up', visibility: 'visibility' };
+const ICON = { run: 'precision_manufacturing', finance: 'account_balance', grow: 'trending_up', visibility: 'visibility', market: 'storefront' };
 
 function subline(item) {
+  if (item.type === 'market') {
+    const who = `${item.kind === 'order' ? 'Purchase order' : 'Enquiry'} to ${item.provider}`;
+    return [who, item.price, item.sellerNote].filter(Boolean).join(' · ');
+  }
   if (item.type === 'loan') {
     if (item.status === 'submitted') return `Sent to Superadmin · for ${item.bank?.name || 'bank'}`;
     return `Routed via Superadmin to ${item.bank?.name || 'bank'}`;
@@ -37,23 +44,38 @@ export default function MyRequests() {
   const [open, setOpen] = useState(null);
   const [error, setError] = useState('');
 
-  const load = () => myRequests().then(setItems).catch((e) => setError(e.message));
+  const [pay, setPay] = useState(null);
+  const [chat, setChat] = useState(null);
+  const load = () => Promise.all([myRequests(), myMarketRequests()])
+    .then(([a, b]) => setItems([...a, ...b.map((m) => ({ ...m, pillar: 'market' }))].sort((x, y) => new Date(y.createdAt) - new Date(x.createdAt))))
+    .catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    setPay(null);
+    if (open?.type === 'market' && open.kind === 'order' && ['accepted', 'fulfilled'].includes(open.status)) {
+      orderPaymentDetails(open.id).then(setPay).catch(() => setPay(null));
+    }
+  }, [open]);
 
   const shown = (items || []).filter((i) =>
-    filter === 'all' ? true : filter === 'run' ? i.pillar === 'run' : filter === 'finance' ? i.pillar === 'finance' : ['grow', 'visibility'].includes(i.pillar));
+    filter === 'all' ? true : filter === 'services' ? ['grow', 'visibility'].includes(i.pillar) : i.pillar === filter);
 
   async function withdraw(item) {
-    if (!window.confirm(`Withdraw #${item.ref}? The Superadmin and bank will see it as withdrawn.`)) return;
+    const who = item.type === 'market' ? item.provider : 'The Superadmin and bank';
+    if (!window.confirm(`${item.type === 'market' ? 'Cancel' : 'Withdraw'} #${item.ref}? ${who} will see it as ${item.type === 'market' ? 'cancelled' : 'withdrawn'}.`)) return;
     try {
-      await withdrawRequest(item.type === 'loan' ? 'loan' : 'enquiry', item.id);
-      toast(`#${item.ref} withdrawn.`);
+      if (item.type === 'market') await cancelMarketRequest(item.id);
+      else await withdrawRequest(item.type === 'loan' ? 'loan' : 'enquiry', item.id);
+      toast(`#${item.ref} ${item.type === 'market' ? 'cancelled' : 'withdrawn'}.`);
       setOpen(null);
       load();
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  const canWithdraw = (i) => (i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review']).includes(i.status);
+  const canWithdraw = (i) => (i.type === 'market' ? ['placed', 'accepted'] : i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review']).includes(i.status);
+  async function chatProvider(item) {
+    try { setChat({ threadId: await openRequestChat(item.id), inboxBack: false }); } catch (e) { toast(e.message, 'error'); }
+  }
 
   return (
     <PageShell section="My Requests" action={
@@ -63,14 +85,14 @@ export default function MyRequests() {
         <span className="font-mono text-label-sm text-light-primary">USER REQUEST TRACKER</span>
         <h1 className="font-headline text-headline-lg text-light-on-surface">My Requests &amp; Enquiries</h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">
-          Track every Grow, Run, Visibility, and Finance form you submitted, along with your Digital &amp; Physical Run product enquiries.
+          Track every Grow, Run, Visibility, and Finance form you submitted, plus your marketplace orders and enquiries.
         </p>
       </section>
 
       <section className="jt-section-card">
         <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
           <h2 className="font-title text-title-lg text-light-on-surface">Active Submissions</h2>
-          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['run', 'Run'], ['finance', 'Finance'], ['services', 'Grow & Visibility']]} />
+          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['run', 'Run Products'], ['finance', 'Finance'], ['services', 'Grow & Visibility'], ['market', 'Marketplace']]} />
         </div>
         {error && <p className="text-light-error font-body text-body-md">{error}</p>}
         {items === null && !error && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
@@ -114,7 +136,7 @@ export default function MyRequests() {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `#${open.ref}` : ''}
         footer={open && canWithdraw(open) ? (
-          <button type="button" onClick={() => withdraw(open)} className="jt-btn-secondary w-full text-light-error border-light-error/40">Withdraw Request</button>
+          <button type="button" onClick={() => withdraw(open)} className="jt-btn-secondary w-full text-light-error border-light-error/40">{open.type === 'market' ? 'Cancel Order' : 'Withdraw Request'}</button>
         ) : null}>
         {open && (
           <>
@@ -126,6 +148,7 @@ export default function MyRequests() {
             <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm">
               <dt className="text-light-on-surface-variant">Company</dt><dd className="text-light-on-surface">{open.company || user.company}</dd>
               {open.type === 'loan' && <><dt className="text-light-on-surface-variant">Bank</dt><dd>{open.bank?.name}</dd></>}
+              {open.type === 'market' && <><dt className="text-light-on-surface-variant">Provider</dt><dd>{open.provider}</dd><dt className="text-light-on-surface-variant">Price</dt><dd className="font-mono tabular-nums">{open.price}</dd></>}
               {open.amountText && <><dt className="text-light-on-surface-variant">Amount</dt><dd className="font-mono tabular-nums">{open.amountText}</dd></>}
               <dt className="text-light-on-surface-variant">Submitted</dt><dd>{formatDateTime(open.createdAt)}</dd>
             </dl>
@@ -136,11 +159,36 @@ export default function MyRequests() {
                 <p className="font-body text-body-sm text-light-on-surface whitespace-pre-line">{open.bankNote}</p>
               </div>
             )}
+            {open.sellerNote && (
+              <div className="rounded bg-light-secondary-container/50 p-gutter-md">
+                <p className="font-label text-label-md text-light-on-secondary-container">Message from {open.provider}</p>
+                <p className="font-body text-body-sm text-light-on-surface whitespace-pre-line">{open.sellerNote}</p>
+              </div>
+            )}
+            {pay && (
+              <div className="rounded border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <p className="font-label text-label-md text-light-on-surface">How to pay {open.provider}</p>
+                {pay.configured ? (
+                  <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-1 font-body text-body-sm">
+                    {pay.beneficiary && <><dt className="text-light-on-surface-variant">Beneficiary</dt><dd>{pay.beneficiary}</dd></>}
+                    {pay.upiId && <><dt className="text-light-on-surface-variant">UPI ID</dt><dd className="font-mono">{pay.upiId}</dd></>}
+                    {pay.accountNumber && <><dt className="text-light-on-surface-variant">Account</dt><dd className="font-mono">{pay.accountNumber}</dd></>}
+                    {pay.ifsc && <><dt className="text-light-on-surface-variant">IFSC</dt><dd className="font-mono">{pay.ifsc}</dd></>}
+                    {pay.gstin && <><dt className="text-light-on-surface-variant">GSTIN</dt><dd className="font-mono">{pay.gstin}</dd></>}
+                  </dl>
+                ) : <p className="font-body text-body-sm text-light-on-surface-variant">{open.provider} hasn't added payment details yet. Ask them in chat.</p>}
+                <p className="font-body text-body-sm text-light-on-surface-variant">Check the amount and these details with {open.provider} before you pay. Jaipur Technology doesn't take payments.</p>
+              </div>
+            )}
+            {open.type === 'market' && open.listingId !== null && (
+              <button type="button" onClick={() => chatProvider(open)} className="jt-btn-soft self-start"><Icon name="chat" className="text-[16px]" />Chat with {open.provider}</button>
+            )}
             <h4 className="font-label text-label-lg text-light-on-surface pt-gutter-sm">Timeline</h4>
             <Timeline history={open.history} />
           </>
         )}
       </Drawer>
+      <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
     </PageShell>
   );
 }

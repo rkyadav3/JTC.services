@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.2: Supabase + Vercel)
+# Jaipur Technology Portal (v0.3: Marketplace on Supabase + Vercel)
 
 The Jaipur Technology business portal, built from the updated Stitch designs.
 
@@ -19,9 +19,18 @@ There is no Express server and no MongoDB any more. Version 0.1 (MERN) is still 
 | My Requests | Customer | Track every enquiry and loan request, see the timeline, withdraw. |
 | Profile | Any signed-in user | Edit details, change email or password, deactivate the account. |
 | Partner portal | Partner bank officer | See loans routed to their bank, issue term sheet / approve / decline, post and pause loan offers. |
-| Superadmin dashboard | Superadmin | All users and requests, send quotes, assign, route loans to banks, change roles, deactivate users, add users, manage bank offers. |
+| Superadmin dashboard | Superadmin | All users and requests, send quotes, assign, route loans to banks, change roles, deactivate users, add users, manage bank offers. Approve or reject sellers, hide listings, see every marketplace order, chat with anyone. |
+| Marketplace (`/marketplace`) | Everyone browses; customers buy | Every approved provider's software, hardware and services. Buy (places a purchase order), Enquire, Chat with the provider. System houses, SIs and engineers can request reseller access and list their own projects. |
+| Vendor Console (`/vendor`) | Signed-in customers | Request selling access; once approved, publish, edit and pause software and hardware products, and accept, decline or fulfil orders. |
+| Pines Console (`/pines`) | Signed-in customers | The same for engineering, automation and AMC services. |
+| Pillar pages | Everyone | Grow, Run and Visibility show up to 6 approved products and services for that pillar, with "Open Full Marketplace →". |
+| Profile | Customers and Superadmin | "My Listed Projects & Offerings" and "Company Payment & Settlement Details" (beneficiary, UPI ID, account number, IFSC, GSTIN). |
 
-Request references look like `#GRW-109`, `#RUN-210`, `#VIS-305`, `#FCO-501` (finance core offering) and `#FIN-414` (bank loan).
+Request references look like `#GRW-109`, `#RUN-210`, `#VIS-305`, `#FCO-501` (finance core offering), `#FIN-414` (bank loan), `#ORD-1002` (marketplace purchase order) and `#MKT-602` (marketplace enquiry).
+
+### How buying works
+
+"Buy" sends a **purchase order request** to the provider; no money moves through the portal. The provider accepts or declines it in their console. Once they accept an order, the buyer sees the provider's payment details (UPI or bank account) in My Requests and pays them directly. Buyers and providers can chat on the platform about any listing or order, and the Superadmin can see and join every chat. Chat refreshes every 5 seconds while it's open.
 
 ## Folder layout
 
@@ -31,6 +40,8 @@ scripts/seed.mjs                Creates the demo accounts and demo data
 supabase/migrations/            The whole database: tables, security rules, functions
   20261221090000_jaipur_portal.sql
   20261221090100_demo_seed_function.sql
+  20261221110000_marketplace.sql   Listings, selling access, orders, chat, payment details
+jaipur-portal-supabase-schema.sql  All three files above in one, for the SQL Editor
 src/                            React app (pages, components, lib/db.js talks to Supabase)
 vercel.json                     Vercel build settings and page routing
 .env.example                    The three settings you need
@@ -42,7 +53,9 @@ vercel.json                     Vercel build settings and page routing
 
 1. Create a project at [supabase.com](https://supabase.com) (the free plan is fine). Pick the Mumbai (ap-south-1) region if most users are in India.
 2. Create the database. Either way works:
-   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `supabase/migrations/20261221090000_jaipur_portal.sql`, press Run. Then do the same with `20261221090100_demo_seed_function.sql`.
+   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `jaipur-portal-supabase-schema.sql`, press Run. It holds the three files in `supabase/migrations/` in the right order.
+   - **Already ran the v0.2 schema?** Run the new `jaipur-portal-supabase-schema.sql` (or just `20261221110000_marketplace.sql`). It is safe to run again and keeps your data.
+   - It works on a new project and on one that already has a `profiles` table, for example from Supabase's "User Management Starter". It adds the portal's columns to that table, keeps your existing users as customers, and replaces that table's old access rules with the portal's own.
    - **Supabase CLI:**
      ```
      npx supabase login
@@ -95,6 +108,9 @@ npm run dev       # http://localhost:5173
 | Partner (SIDBI) | machinery@sidbi-partner.in | Partner Login → SIDBI Machinery Finance |
 | Partner (ICICI) | corporate@icici-partner.in | Partner Login → ICICI Corporate Credit |
 | Partner (SBI) | sme@sbi-partner.in | Partner Login → State Bank of India SME |
+| Vendor (approved) | sales@apexcontrols.in | User Login → Vendor Console |
+| Pines provider (approved) | services@jaipurmechatronics.in | User Login → Pines Console |
+| Reseller / SI (waiting for approval) | projects@rajputanasi.in | User Login → Marketplace |
 
 Before going live, change these passwords or remove these accounts (Authentication → Users), and make your real Superadmin through the dashboard's "Add User".
 
@@ -141,16 +157,20 @@ The `VITE_` values are baked into the site at build time, so redeploy after chan
 - New sign-ups are always customers, whatever the sign-up form sends.
 - The service role key is used only in `api/admin/create-user.js` (which first checks that the caller is an active Superadmin) and in `scripts/seed.mjs`.
 - The database won't let you remove or demote the last active Superadmin.
+- Marketplace listings are public only while the seller's access is approved, the seller's account is active, the listing is live and the Superadmin hasn't hidden it. Revoking a seller hides all their listings at once.
+- Orders, enquiries and chats are visible only to the buyer, the seller and the Superadmin. Payment details are visible to their owner and the Superadmin, and to a buyer only for an order that seller accepted.
 - Deactivating an account blocks every action in the portal at once and signs the person out of the app. Their Supabase login itself stays valid until it expires; to cut it off completely, also ban or delete the user in Supabase → Authentication → Users.
 
 ## Notes
 
 - Figures in the demos (scores, limits, rates, offer terms) are sample content from the Stitch designs, not real bank terms.
 - The bank offers and the 4 partner banks come from the demo seed. Add real ones from the Superadmin dashboard.
+- The marketplace providers (Apex Controls India, Jaipur Mechatronics, Rajputana System Integrators), their listings and the sample payment details are demo data. `npm run seed` replaces **all** marketplace data with the demo set, so don't run it on a live site.
+- There is no Pines Dashboard screen in the Stitch export; `/pines` mirrors the Vendor Dashboard for services.
 - Prices and quotes are free text (for example `₹4.2 L for 3 licences`); amounts like `₹1.2 Cr` or `50 Lakh` are also read into a number for sorting.
 
 ## What was tested
 
-- The two SQL files were applied (twice, to check they re-run cleanly) to a real PostgreSQL database with Supabase's roles and `auth` schema stubbed in, and 16 groups of checks passed: security rules, role checks, the full loan journey, withdrawals, offers, layout editing, profile changes and amount parsing.
-- The app was clicked through in a headless Chrome against a local stand-in for Supabase's login and data API: sign-up, all four pillar forms, offerings pages and filters, bank loan and capital offering enquiries, My Requests and withdraw, Superadmin routing / quotes / Add User / layout editing, partner term sheet and approval, password reset by link, profile, and the role guards. No errors.
+- The SQL files were applied (twice, to check they re-run cleanly) to a real PostgreSQL database with Supabase's roles and `auth` schema stubbed in. 16 groups of checks passed for the portal (security rules, role checks, the full loan journey, withdrawals, offers, layout editing, profile changes, amount parsing) and 10 for the marketplace (selling access, listings, orders and enquiries, payment-detail privacy and validation, moderation, chat privacy).
+- The app was clicked through in a headless Chrome against a local stand-in for Supabase's login and data API: sign-up, all four pillar forms, offerings pages and filters, bank loan and capital offering enquiries, My Requests and withdraw, Superadmin routing / quotes / Add User / layout editing, partner term sheet and approval, password reset by link, profile, and the role guards. A second walkthrough covered the marketplace: browsing as a visitor, buy and enquire and chat as a buyer, accept and chat and publish and edit as a vendor, payment details shown to the buyer, Superadmin approving a reseller who then lists a project, profile payment details, partners blocked from buying, and the mobile layout. No errors.
 - Not tested: a real Supabase project and a real Vercel deployment. Those need your accounts.

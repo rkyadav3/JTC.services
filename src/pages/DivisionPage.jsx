@@ -3,6 +3,13 @@ import Icon from '../components/Icon.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
 import { CatalogLink, OfferingEnquiryForm, PillarHero, StageDemo, TONE, useCatalog, useHashScroll } from '../components/Division.jsx';
 import { DIVISIONS } from '../data/divisions.js';
+import { PillarMarketplace } from '../components/Market.jsx';
+
+const MARKET_TITLE = {
+  grow: 'Grow Products, Software & Services',
+  run: 'Run Products, Hardware & Services',
+  visibility: 'Visibility Products, Software & Services',
+};
 
 const ENQUIRY_HEAD = {
   grow: ['GROW DIVISION ENQUIRY', 'Request Engineering Brief'],
@@ -34,6 +41,7 @@ export default function DivisionPage({ pillar }) {
         {items === null ? <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>
           : <OfferingEnquiryForm pillar={pillar} items={items} selected={current} setSelected={setSelected} />}
       </section>
+      <PillarMarketplace pillar={pillar} title={MARKET_TITLE[pillar]} tone={t.text} />
     </PageShell>
   );
 }

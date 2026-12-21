@@ -11,6 +11,8 @@ import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatDateTime, requestTitle, timeAgo } from '../lib/format.js';
 import { DIVISIONS } from '../data/divisions.js';
+import { MarketOrders, MarketplaceLinks, RoleApprovals, adminOpenChat } from '../components/AdminMarketplace.jsx';
+import { ChatDrawer } from '../components/Market.jsx';
 
 const RUN_GROUP = Object.fromEntries(DIVISIONS.run.groups);
 const formName = (r) => (r.type === 'loan' ? 'Bank Loan Enquiry Form' : r.pillar === 'finance' ? 'Capital Offering Enquiry' : FORM_NAME[r.pillar]);
@@ -31,6 +33,8 @@ export default function AdminDashboard() {
   const [pillarFilter, setPillarFilter] = useState('all');
   const [productFilter, setProductFilter] = useState('all');
   const [inspect, setInspect] = useState(null);
+  const [chat, setChat] = useState(null);
+  const chatWith = (u, topic) => adminOpenChat(u, topic, setChat, toast);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -75,7 +79,10 @@ export default function AdminDashboard() {
 
   return (
     <PageShell section="Superadmin" action={
-      <a href="#offers" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add_card" /><span>List Bank Offer</span></a>
+      <>
+        <button type="button" onClick={() => setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
+        <a href="#offers" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add_card" /><span>List Bank Offer</span></a>
+      </>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
         <span className="font-mono text-label-sm text-light-primary">SUPERADMIN COMMAND CENTER</span>
@@ -96,6 +103,8 @@ export default function AdminDashboard() {
           </article>
         ))}
       </section>
+
+      <MarketplaceLinks />
 
       {/* Users & submissions */}
       <section className="jt-section-card">
@@ -197,8 +206,12 @@ export default function AdminDashboard() {
         </div>
       </section>
 
+      <RoleApprovals onChat={chatWith} />
+      <MarketOrders onChat={chatWith} />
+
       <UsersPanel banks={banks} onChange={() => adminSummary().then(setSummary).catch(() => {})} />
 
+      <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
       <InspectDrawer item={inspect} onClose={() => setInspect(null)} onUpdate={updateEnquiry} onRoute={routeLoan} />
     </PageShell>
   );

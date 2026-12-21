@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
 import { getProfile, toUser, touchLastSeen } from './db.js';
 
@@ -9,14 +9,27 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [recovery, setRecovery] = useState(false);
+  // Why the last sign-in attempt ended without a user (read right after refresh()).
+  const lastReason = useRef('');
+  const say = (text) => { lastReason.current = text; setNotice(text); };
 
   const load = useCallback(async (session) => {
     if (!session?.user) { setUser(null); return null; }
     try {
-      const profile = await getProfile(session.user.id);
+      let profile;
+      try {
+        profile = await getProfile(session.user.id);
+      } catch (err) {
+        await supabase.auth.signOut();
+        say(err.code === 'PGRST116'
+          ? 'This login has no portal profile yet. Ask the Superadmin to run the Supabase schema file again, which adds missing profiles.'
+          : `Could not load your profile: ${err.message}`);
+        setUser(null);
+        return null;
+      }
       if (!profile.active) {
         await supabase.auth.signOut();
-        setNotice('This account is deactivated. Contact the Jaipur Technology Superadmin.');
+        say('This account is deactivated. Contact the Jaipur Technology Superadmin.');
         setUser(null);
         return null;
       }
@@ -24,7 +37,8 @@ export function AuthProvider({ children }) {
       setUser(u);
       touchLastSeen();
       return u;
-    } catch {
+    } catch (err) {
+      lastReason.current = `Could not load your account: ${err.message}`;
       setUser(null);
       return null;
     }
@@ -47,9 +61,12 @@ export function AuthProvider({ children }) {
   }, [load]);
 
   const refresh = useCallback(async () => {
+    lastReason.current = '';
     const { data } = await supabase.auth.getSession();
     return load(data.session);
   }, [load]);
+
+  const whyNoUser = useCallback(() => lastReason.current, []);
 
   const logout = useCallback(async () => {
     await supabase.auth.signOut().catch(() => {});
@@ -57,7 +74,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, refresh, logout, notice, setNotice, recovery }}>
+    <AuthContext.Provider value={{ user, setUser, loading, refresh, whyNoUser, logout, notice, setNotice, recovery }}>
       {children}
     </AuthContext.Provider>
   );
@@ -70,5 +87,5 @@ export function homeFor(user) {
   if (user.role === 'superadmin') return '/admin';
   if (user.role === 'partner') return '/partner';
   const landing = { grow: '/grow', run: '/run', visibility: '/visibility', finance: '/finance' };
-  return landing[user.defaultLanding] || '/my-requests';
+  return landing[user.defaultLanding] || '/'; // 'overview' = the four-pillar portal home
 }

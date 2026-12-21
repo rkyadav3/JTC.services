@@ -9,6 +9,13 @@ export const STATUS = {
   term_sheet_issued: { label: 'Term Sheet Issued', tone: 'teal' },
   approved: { label: 'Approved', tone: 'success' },
   declined: { label: 'Declined', tone: 'error' },
+  placed: { label: 'Placed', tone: 'neutral' },
+  accepted: { label: 'Accepted', tone: 'teal' },
+  fulfilled: { label: 'Fulfilled', tone: 'success' },
+  cancelled: { label: 'Cancelled', tone: 'muted' },
+  pending: { label: 'Pending Approval', tone: 'warning' },
+  rejected: { label: 'Rejected', tone: 'error' },
+  revoked: { label: 'Revoked', tone: 'error' },
 };
 
 export const PILLAR_LABEL = { grow: 'Grow', run: 'Run', visibility: 'Visibility', finance: 'Finance' };
@@ -29,11 +36,13 @@ export function formatDateTime(date) {
 }
 
 export function requestTitle(item) {
+  if (item.type === 'market') return item.title;
   if (item.type === 'loan') return `${item.offerTitle} (${item.amountText})`;
   return item.amountText ? `${item.item} (${item.amountText})` : item.item;
 }
 
 export function requestTag(item) {
+  if (item.type === 'market') return item.kind === 'order' ? 'Marketplace · Order' : 'Marketplace · Enquiry';
   if (item.type === 'loan') return 'Finance · Bank Loan';
   return `${PILLAR_LABEL[item.pillar]} · Offering`;
 }

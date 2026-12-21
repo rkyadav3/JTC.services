@@ -32,6 +32,7 @@ export const DIVISIONS = {
       "live": "Live Simulation",
       "steps": [
         {
+          "step": "01 · ATTRACT",
           "label": "INCOMING RFQ · SITAPURA PLANT 2",
           "icon": "language",
           "title": "Spec-Ready Digital Frontdoor",
@@ -43,6 +44,7 @@ export const DIVISIONS = {
           "payload": "4× CNC Hydraulic Press · 220T · Delivery Q2 · Verified Buyer"
         },
         {
+          "step": "02 · QUALIFY",
           "label": "AI QUALIFICATION · WHATSAPP + WEB",
           "icon": "smart_toy",
           "title": "AI Chatbots & Voice Agents",
@@ -54,6 +56,7 @@ export const DIVISIONS = {
           "payload": "Budget Confirmed ₹1.2 Cr · 3-Phase 415V · Priority Lead"
         },
         {
+          "step": "03 · CLOSE",
           "label": "PROPOSAL #QT-2026-884 · SENT",
           "icon": "receipt_long",
           "title": "CRM, Proposals & Invoicing",
@@ -65,6 +68,7 @@ export const DIVISIONS = {
           "payload": "Technical Bid Signed · 30% Advance Invoice Generated"
         },
         {
+          "step": "04 · RETAIN",
           "label": "CLIENT PORTAL · COMMISSIONING",
           "icon": "support",
           "title": "Client Portal & Remote Support",
@@ -129,6 +133,7 @@ export const DIVISIONS = {
       "live": "Workspace Synced",
       "steps": [
         {
+          "step": "01 · STOCK & VENDORS",
           "label": "AUTO-PO #PO-4092 · BHIWADI STEEL",
           "icon": "inventory_2",
           "title": "Inventory & Vendor POs",
@@ -140,6 +145,7 @@ export const DIVISIONS = {
           "payload": "12 Tons CRCA Sheet · ETA 18 hrs · Approved via Workflow Rule"
         },
         {
+          "step": "02 · DISPATCH & ASSETS",
           "label": "WORK ORDER #WO-881 · LINE 2",
           "icon": "local_shipping",
           "title": "Orders, Assets & Field Ops",
@@ -151,6 +157,7 @@ export const DIVISIONS = {
           "payload": "CNC Lathe #04 Assigned · Field Tech Dispatched · SLA 98%"
         },
         {
+          "step": "03 · PEOPLE & PAYROLL",
           "label": "PAYROLL & GST · MARCH CYCLE",
           "icon": "payments",
           "title": "HR, Payroll & Accounting",
@@ -162,6 +169,7 @@ export const DIVISIONS = {
           "payload": "142 Plant Staff Cleared · ₹18.4L Input Credit Matched"
         },
         {
+          "step": "04 · ANALYTICS & AI",
           "label": "PLANT OEE · SITAPURA HUB",
           "icon": "analytics",
           "title": "Automation & Live OEE",
@@ -222,6 +230,7 @@ export const DIVISIONS = {
       "live": "AI Discovery Active",
       "steps": [
         {
+          "step": "01 · SCAN MARKETS",
           "label": "MATCHED ACCOUNT · RIICO-882",
           "icon": "person_search",
           "title": "Lead & Company Database",
@@ -233,6 +242,7 @@ export const DIVISIONS = {
           "payload": "Aravalli Precision Gears · Neemrana · Expanding CNC Line 3"
         },
         {
+          "step": "02 · MATCH TENDERS",
           "label": "GEM TENDER #GEM/2026/B/4912",
           "icon": "gavel",
           "title": "Tender & Govt Opportunities",
@@ -244,6 +254,7 @@ export const DIVISIONS = {
           "payload": "Rajasthan State Industrial Corp · 6× Hydraulic Press · Due in 11d"
         },
         {
+          "step": "03 · ENRICH CONTACTS",
           "label": "VERIFIED BUYER · PLANT HEAD",
           "icon": "badge",
           "title": "Decision Maker & Email Finder",
@@ -255,6 +266,7 @@ export const DIVISIONS = {
           "payload": "VP Procurement · Direct dial and work email verified"
         },
         {
+          "step": "04 · CONVERT",
           "label": "OUTREACH SEQUENCE · ACTIVE",
           "icon": "notifications_active",
           "title": "Sales AI, Pipeline & Alerts",
@@ -315,17 +327,19 @@ export const DIVISIONS = {
       "live": "Capital Engine Ready",
       "steps": [
         {
-          "label": "CAPEX FILE · HYDRAULIC PRESS LINE",
+          "step": "01 · SYNC DATA",
+          "label": "VAULT CHECK · GSTIN VERIFIED",
           "icon": "account_balance",
           "title": "Banking & GST Intelligence",
           "desc": "Connects GST filings, invoices, and cashflow statements securely.",
           "badge": "CAPITAL STEP 01 / 04",
-          "panelTitle": "Machinery & Plant Appraisal",
-          "panelText": "Equipment quotes and RIICO plant metrics are benchmarked against SIDBI, HDFC, and ICICI industrial credit criteria.",
-          "status": "ELIGIBLE",
-          "payload": "₹1.85 Cr Term Loan · 75% LTV · Tenure 60 Months"
+          "panelTitle": "GST & Cashflow Ledger Synced",
+          "panelText": "24 months of GST returns and current-account inflows are verified in the Financial Document Vault with zero manual spreadsheets.",
+          "status": "SYNCED",
+          "payload": "Turnover: ₹18.4 Cr · ITC Match: 99.1% · Vault: Encrypted"
         },
         {
+          "step": "02 · SCORE HEALTH",
           "label": "RISK ENGINE · DSCR 1.92x",
           "icon": "psychology",
           "title": "AI Financial Health Score",
@@ -337,6 +351,7 @@ export const DIVISIONS = {
           "payload": "Pre-qualified for 9.25% – 9.60% p.a. · Zero Collateral Option"
         },
         {
+          "step": "03 · PRE-QUALIFY",
           "label": "TERM SHEET MATCH · 3 LENDERS",
           "icon": "fact_check",
           "title": "Credit Eligibility Analyzer",
@@ -348,6 +363,7 @@ export const DIVISIONS = {
           "payload": "Best Rate: SIDBI 9.25% · Fastest Sanction: HDFC 48h"
         },
         {
+          "step": "04 · ROUTE OFFER",
           "label": "DISBURSAL PIPELINE · ACTIVE",
           "icon": "send",
           "title": "Superadmin & Bank Routing",

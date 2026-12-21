@@ -27,6 +27,11 @@ export function UserMenu() {
     ...(user.role === 'customer' ? [{ to: '/my-requests', icon: 'assignment', label: 'My Requests' }] : []),
     ...(user.role === 'partner' ? [{ to: '/partner', icon: 'account_balance', label: 'Partner Portal' }] : []),
     ...(user.role === 'superadmin' ? [{ to: '/admin', icon: 'admin_panel_settings', label: 'Superadmin Dashboard' }] : []),
+    ...(user.role !== 'partner' ? [
+      { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
+      { to: '/vendor', icon: 'inventory_2', label: 'Vendor Console' },
+      { to: '/pines', icon: 'engineering', label: 'Pines Console' },
+    ] : []),
     { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' },
   ];
   return (

@@ -23,7 +23,7 @@ begin
   update public.profiles set bank_id = null, role = 'customer' where role = 'partner';
   delete from public.loan_offers;
   delete from public.banks;
-  update public.ref_counters set last_value = case prefix when 'GRW' then 108 when 'RUN' then 209 when 'VIS' then 304 when 'FCO' then 500 when 'FIN' then 413 else last_value end;
+  update public.ref_counters set last_value = case prefix when 'GRW' then 108 when 'RUN' then 209 when 'VIS' then 304 when 'FCO' then 500 when 'FIN' then 414 else last_value end;
   update public.portal_content set pillars = (select pillars from public.portal_content where key = 'default_pillars') where key = 'pillars';
 
   insert into public.banks (name, short_name) values ('HDFC Bank Industrial Desk', 'HDFC') returning id into v_hdfc;
@@ -80,6 +80,15 @@ begin
     ('FIN-413', v_rohan, o_sidbi, v_sidbi, 'SIDBI Machinery Modernization Credit', '₹85 Lakh', 8500000, 'Kukas Forgings Pvt Ltd', 'PLC retrofit',
      jsonb_build_array(jsonb_build_object('at', now() - interval '70 minutes', 'byName', 'Rohan Deshmukh', 'byRole', 'customer', 'status', 'submitted', 'note', 'Sent to Superadmin for SIDBI')),
      now() - interval '70 minutes');
+
+  -- One loan already routed to HDFC, so the partner and customer demos show the full journey.
+  insert into public.loan_requests (ref, user_id, offer_id, bank_id, offer_title, amount_text, amount_rupees, company, purpose, status, routed_at, history, created_at) values
+    ('FIN-414', v_vikram, o_hdfc, v_hdfc, 'HDFC Industrial Equipment Loan', '₹1.5 Cr', 15000000, 'Aravalli Precision Works', 'Hydraulic press line and two CNC machining centres',
+     'routed', now() - interval '2 hours',
+     jsonb_build_array(
+       jsonb_build_object('at', now() - interval '1 day', 'byName', 'Vikram Rathore', 'byRole', 'customer', 'status', 'submitted', 'note', 'Sent to Superadmin for HDFC'),
+       jsonb_build_object('at', now() - interval '2 hours', 'byName', 'Arjun Sharma', 'byRole', 'superadmin', 'status', 'routed', 'note', 'Documents checked, routed to HDFC Bank Industrial Desk')),
+     now() - interval '1 day');
 
   return 'Demo data loaded';
 end $$;

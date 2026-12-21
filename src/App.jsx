@@ -13,6 +13,8 @@ import MyRequests from './pages/MyRequests.jsx';
 import Profile from './pages/Profile.jsx';
 import PartnerPortal from './pages/PartnerPortal.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
+import Marketplace from './pages/Marketplace.jsx';
+import SellerConsole from './pages/SellerConsole.jsx';
 import RequireRole from './components/RequireRole.jsx';
 
 function ScrollToTop() {
@@ -40,6 +42,9 @@ export default function App() {
         <Route path="/run/offerings" element={<Offerings key="run" pillar="run" />} />
         <Route path="/visibility/offerings" element={<Offerings key="visibility" pillar="visibility" />} />
         <Route path="/finance/offerings" element={<Offerings key="finance" pillar="finance" />} />
+        <Route path="/marketplace" element={<Marketplace />} />
+        <Route path="/vendor" element={<RequireRole roles={['customer', 'superadmin']}><SellerConsole key="vendor" kind="vendor" /></RequireRole>} />
+        <Route path="/pines" element={<RequireRole roles={['customer', 'superadmin']}><SellerConsole key="pines" kind="pines" /></RequireRole>} />
         <Route path="/my-requests" element={<RequireRole roles={['customer']}><MyRequests /></RequireRole>} />
         <Route path="/profile" element={<RequireRole roles={['customer', 'partner', 'superadmin']}><Profile /></RequireRole>} />
         <Route path="/partner" element={<RequireRole roles={['partner']}><PartnerPortal /></RequireRole>} />

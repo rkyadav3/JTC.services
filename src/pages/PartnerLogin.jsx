@@ -15,7 +15,7 @@ export default function PartnerLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { refresh, setNotice } = useAuth();
+  const { refresh, setNotice, whyNoUser } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function PartnerLogin() {
       const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (err) throw err;
       const user = await refresh();
-      if (!user) throw new Error('This account is deactivated. Contact the Jaipur Technology Superadmin.');
+      if (!user) throw new Error(whyNoUser() || 'Could not sign you in. Please try again.');
       if (user.role !== 'partner') {
         await supabase.auth.signOut();
         throw new Error('This is not a partner bank account. Use the User Login page.');

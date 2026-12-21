@@ -45,7 +45,7 @@
     @apply inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low transition-[background-color,transform] duration-state-change active:scale-[0.98] disabled:opacity-60;
   }
   .jt-btn-soft {
-    @apply px-gutter-md py-1.5 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-1 px-gutter-md py-1.5 rounded bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
   }
   .jt-card { @apply bg-light-surface-container-lowest rounded-lg soft-card-shadow; }
   .jt-section-card { @apply bg-light-surface-container-lowest rounded-lg p-gutter-lg md:p-gutter-xl soft-card-shadow flex flex-col gap-gutter-lg animate-fade-up; }

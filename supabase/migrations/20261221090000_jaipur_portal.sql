@@ -12,6 +12,34 @@
 
 -- ───────────────────────────── Tables ─────────────────────────────
 
+-- If a table with one of these names already exists but isn't this portal's
+-- (for example left over from another tutorial), stop with a clear message
+-- instead of failing halfway. An existing "profiles" table is upgraded below.
+do $$
+declare
+  t record;
+  missing text;
+begin
+  for t in select * from (values
+    ('banks', array['id', 'name', 'short_name', 'active']),
+    ('loan_offers', array['id', 'bank_id', 'title', 'rate', 'cap', 'active']),
+    ('catalog_items', array['id', 'pillar', 'key', 'item_group', 'title']),
+    ('enquiries', array['id', 'ref', 'user_id', 'pillar', 'item', 'status', 'history']),
+    ('loan_requests', array['id', 'ref', 'user_id', 'bank_id', 'offer_title', 'status', 'history']),
+    ('portal_content', array['key', 'pillars']),
+    ('ref_counters', array['prefix', 'last_value'])
+  ) as x(name, cols) loop
+    if to_regclass('public.' || t.name) is not null then
+      select string_agg(c, ', ') into missing from unnest(t.cols) c
+      where not exists (select 1 from information_schema.columns
+                        where table_schema = 'public' and table_name = t.name and column_name = c);
+      if missing is not null then
+        raise exception 'A table named public.% already exists and is not the portal''s (missing: %). Rename or drop it, then run this file again.', t.name, missing;
+      end if;
+    end if;
+  end loop;
+end $$;
+
 create table if not exists public.banks (
   id uuid primary key default gen_random_uuid(),
   name text not null unique check (char_length(name) between 3 and 120),
@@ -37,6 +65,85 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now(),
   constraint partner_needs_bank check (role <> 'partner' or bank_id is not null)
 );
+
+-- Upgrade an existing profiles table (for example the one from Supabase's
+-- "User Management Starter") by adding the portal's columns. Other columns
+-- it already has, like username or avatar_url, are kept.
+alter table public.profiles
+  add column if not exists email text,
+  add column if not exists full_name text,
+  add column if not exists role text,
+  add column if not exists company text,
+  add column if not exists job_title text,
+  add column if not exists phone text,
+  add column if not exists pillar_interest text,
+  add column if not exists default_landing text,
+  add column if not exists bank_id uuid,
+  add column if not exists preferences jsonb,
+  add column if not exists active boolean,
+  add column if not exists last_seen_at timestamptz,
+  add column if not exists created_at timestamptz;
+
+update public.profiles p set email = coalesce(u.email, '') from auth.users u where u.id = p.id and p.email is null;
+update public.profiles set
+  email = coalesce(email, ''),
+  full_name = left(coalesce(full_name, ''), 120),
+  role = coalesce(role, 'customer'),
+  company = coalesce(company, ''),
+  job_title = coalesce(job_title, ''),
+  phone = coalesce(phone, ''),
+  pillar_interest = coalesce(pillar_interest, 'run'),
+  default_landing = coalesce(default_landing, 'overview'),
+  preferences = coalesce(preferences, '{"plcAlerts": true, "autoSave": true, "financeUpdates": true, "weeklyDigest": false}'::jsonb),
+  active = coalesce(active, true),
+  created_at = coalesce(created_at, now())
+where email is null or full_name is null or role is null or company is null or job_title is null or phone is null
+   or pillar_interest is null or default_landing is null or preferences is null or active is null or created_at is null
+   or char_length(full_name) > 120;
+
+alter table public.profiles
+  alter column email set not null,
+  alter column full_name set default '', alter column full_name set not null,
+  alter column role set default 'customer', alter column role set not null,
+  alter column company set default '', alter column company set not null,
+  alter column job_title set default '', alter column job_title set not null,
+  alter column phone set default '', alter column phone set not null,
+  alter column pillar_interest set default 'run', alter column pillar_interest set not null,
+  alter column default_landing set default 'overview', alter column default_landing set not null,
+  alter column preferences set default '{"plcAlerts": true, "autoSave": true, "financeUpdates": true, "weeklyDigest": false}'::jsonb,
+  alter column preferences set not null,
+  alter column active set default true, alter column active set not null,
+  alter column created_at set default now(), alter column created_at set not null;
+
+do $$
+declare c record;
+begin
+  -- Checks and the bank link, added only if missing (names match a fresh install).
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_role_check') then
+    alter table public.profiles add constraint profiles_role_check check (role in ('customer', 'partner', 'superadmin'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_pillar_interest_check') then
+    alter table public.profiles add constraint profiles_pillar_interest_check check (pillar_interest in ('grow', 'run', 'visibility', 'finance'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_default_landing_check') then
+    alter table public.profiles add constraint profiles_default_landing_check check (default_landing in ('overview', 'grow', 'run', 'visibility', 'finance'));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'partner_needs_bank') then
+    alter table public.profiles add constraint partner_needs_bank check (role <> 'partner' or bank_id is not null);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and contype = 'f'
+                 and confrelid = 'public.banks'::regclass) then
+    alter table public.profiles add constraint profiles_bank_id_fkey foreign key (bank_id) references public.banks (id);
+  end if;
+  -- A profile must disappear with its login, or deleting a user fails.
+  for c in select conname from pg_constraint
+           where conrelid = 'public.profiles'::regclass and contype = 'f'
+             and confrelid = 'auth.users'::regclass and confdeltype <> 'c' loop
+    execute format('alter table public.profiles drop constraint %I', c.conname);
+    alter table public.profiles add constraint profiles_id_fkey foreign key (id) references auth.users (id) on delete cascade;
+  end loop;
+end $$;
+
 create index if not exists profiles_role_idx on public.profiles (role);
 
 create table if not exists public.loan_offers (
@@ -178,7 +285,7 @@ begin
 end $$;
 
 create or replace function public.history_entry(p_name text, p_role text, p_status text, p_note text) returns jsonb
-language sql immutable as $$
+language sql stable as $$
   select jsonb_build_object('at', now(), 'byName', coalesce(p_name, ''), 'byRole', coalesce(p_role, ''), 'status', p_status, 'note', coalesce(p_note, ''))
 $$;
 
@@ -218,6 +325,13 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Logins made before this file ran (or while the hook was missing) get a
+-- customer profile now, so they can sign in.
+insert into public.profiles (id, email, full_name)
+select u.id, coalesce(u.email, ''), left(coalesce(u.raw_user_meta_data ->> 'full_name', ''), 120)
+from auth.users u
+where not exists (select 1 from public.profiles p where p.id = u.id);
+
 -- Keep profiles.email in step when a user confirms a new email address
 create or replace function public.handle_user_email_change() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -233,6 +347,19 @@ create trigger on_auth_user_email_changed after update of email on auth.users
   for each row execute function public.handle_user_email_change();
 
 -- ───────────────────────────── Row Level Security ─────────────────────────────
+
+-- Remove every existing access rule on the portal's tables first. Older rules
+-- (like the starter's "users can update own profile") would let people edit
+-- their own role, so only the rules below may exist.
+do $$
+declare r record;
+begin
+  for r in select policyname, tablename from pg_policies
+           where schemaname = 'public'
+             and tablename in ('banks', 'profiles', 'loan_offers', 'catalog_items', 'enquiries', 'loan_requests', 'portal_content', 'ref_counters') loop
+    execute format('drop policy %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end $$;
 
 alter table public.banks enable row level security;
 alter table public.profiles enable row level security;

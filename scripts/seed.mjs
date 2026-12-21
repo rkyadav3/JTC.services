@@ -30,6 +30,10 @@ const ACCOUNTS = [
   ['machinery@sidbi-partner.in', 'Sanjay Iyer'],
   ['corporate@icici-partner.in', 'Kavita Menon'],
   ['sme@sbi-partner.in', 'Rajesh Gupta'],
+  // Marketplace providers
+  ['sales@apexcontrols.in', 'Karan Mehta'],
+  ['services@jaipurmechatronics.in', 'Priya Shekhawat'],
+  ['projects@rajputanasi.in', 'Devendra Singh'],
 ];
 
 const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -62,7 +66,16 @@ if (error) {
   console.error('Have you run the SQL in supabase/migrations first?');
   process.exit(1);
 }
-console.log(`\n${data}. All demo accounts use the password ${DEMO_PASSWORD}`);
+const market = await sb.rpc('seed_marketplace_demo');
+if (market.error) {
+  console.error('Loading marketplace demo data failed:', market.error.message);
+  console.error('Have you run supabase/migrations/20261221110000_marketplace.sql?');
+  process.exit(1);
+}
+console.log(`\n${data}. ${market.data}. All demo accounts use the password ${DEMO_PASSWORD}`);
 console.log('  Superadmin: arjun.sharma@jaipurtech.in (User Login)');
 console.log('  Customer:   vikram@aravalliprecision.in (User Login)');
 console.log('  Partner:    credit.desk@hdfcbank-partner.in (Partner Login → HDFC Bank Industrial Desk)');
+console.log('  Vendor:     sales@apexcontrols.in (User Login → Vendor Console)');
+console.log('  Pines:      services@jaipurmechatronics.in (User Login → Pines Console)');
+console.log('  Reseller:   projects@rajputanasi.in (User Login; access waiting for Superadmin approval)');

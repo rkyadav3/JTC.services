@@ -10,6 +10,7 @@ import { deactivateMe, friendly, updateMyProfile } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatDateTime, timeAgo } from '../lib/format.js';
+import { MyListingsCard, PaymentDetailsCard } from '../components/ProfileMarket.jsx';
 
 const ROLE_LABEL = { superadmin: 'Superadmin', partner: 'Partner Bank', customer: 'Customer' };
 const PREFS = [
@@ -148,7 +149,7 @@ export default function Profile() {
           {user.role === 'customer' && (
             <Field label="Default Landing Pillar" htmlFor="select-division" hint="Where you land after logging in.">
               <select id="select-division" value={form.defaultLanding} onChange={set('defaultLanding')} className="jt-input">
-                <option value="overview">My Requests (tracker)</option>
+                <option value="overview">Four-Quadrant Overview (Grow, Run, Visibility, Finance)</option>
                 <option value="grow">Grow — Engineering Intelligence</option>
                 <option value="run">Run — Automation &amp; PLC Alerts</option>
                 <option value="visibility">Visibility — Customer Reach</option>
@@ -160,6 +161,9 @@ export default function Profile() {
         <FormError error={error} />
         <div className="flex justify-end"><button type="submit" disabled={!dirty || busy} className="jt-btn-primary">{busy ? 'Saving…' : 'Save Changes'}</button></div>
       </form>
+
+      {user.role !== 'partner' && <MyListingsCard />}
+      {user.role !== 'partner' && <PaymentDetailsCard />}
 
       <section className="jt-section-card">
         <div className="border-b border-light-outline-variant pb-gutter-sm">

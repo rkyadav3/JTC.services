@@ -79,10 +79,10 @@ export function StageDemo({ pillar }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
         <div className="lg:col-span-5 flex flex-col gap-gutter-sm">
           {demo.steps.map((st, i) => (
-            <button key={st.label} type="button" onClick={() => { clearInterval(timer.current); setPlaying(false); setStep(i); }} aria-pressed={i === step}
+            <button key={st.step || st.label} type="button" onClick={() => { clearInterval(timer.current); setPlaying(false); setStep(i); }} aria-pressed={i === step}
               className={`text-left rounded-lg border p-gutter-md transition-colors duration-state-change ${i === step ? `${t.border} bg-light-surface-container-low` : `border-light-outline-variant bg-light-surface-container-lowest ${t.hoverBorder}`}`}>
               <div className="flex items-center justify-between gap-gutter-sm">
-                <span className={`font-mono text-label-sm ${i === step ? t.text : 'text-light-on-surface-variant'}`}>{st.label}</span>
+                <span className={`font-mono text-label-sm ${i === step ? t.text : 'text-light-on-surface-variant'}`}>{st.step || st.label}</span>
                 <Icon name={st.icon} className={`text-[18px] ${i === step ? t.text : 'text-light-on-surface-variant'}`} />
               </div>
               <p className="font-title text-title-md text-light-on-surface mt-1">{st.title}</p>
