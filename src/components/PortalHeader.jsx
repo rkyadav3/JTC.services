@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import Icon from './Icon.jsx';
+import { useAuth } from '../lib/auth.jsx';
+
+export function UserMenu() {
+  const { user, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, []);
+  if (!user) {
+    return (
+      <Link to="/login" className="jt-btn-secondary rounded-full">
+        <Icon name="login" />
+        <span>Sign In</span>
+      </Link>
+    );
+  }
+  const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+  const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.name;
+  const links = [
+    ...(user.role === 'customer' ? [{ to: '/my-requests', icon: 'assignment', label: 'My Requests' }] : []),
+    ...(user.role === 'partner' ? [{ to: '/partner', icon: 'account_balance', label: 'Partner Portal' }] : []),
+    ...(user.role === 'superadmin' ? [{ to: '/admin', icon: 'admin_panel_settings', label: 'Superadmin Dashboard' }] : []),
+    { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' },
+  ];
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
+        className="inline-flex items-center gap-gutter-sm pl-1 pr-gutter-sm py-1 min-h-[40px] rounded-full bg-light-surface-container-low hover:bg-light-surface-container transition-colors duration-state-change">
+        <span className="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">{initials}</span>
+        <span className="hidden md:inline font-label text-label-md text-light-on-surface max-w-[160px] truncate">{label}</span>
+        <Icon name="expand_more" className="text-[18px] text-light-on-surface-variant" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-gutter-sm w-60 bg-light-surface-container-lowest rounded-md soft-card-shadow border border-light-outline-variant py-gutter-xs z-30 animate-fade-up">
+          <div className="px-gutter-md py-gutter-sm border-b border-light-outline-variant">
+            <p className="font-label text-label-lg text-light-on-surface truncate">{user.name}</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant truncate">{user.email}</p>
+          </div>
+          {links.map((l) => (
+            <Link key={l.to} to={l.to} role="menuitem" onClick={() => setOpen(false)}
+              className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">
+              <Icon name={l.icon} className="text-[18px] text-light-on-surface-variant" />{l.label}
+            </Link>
+          ))}
+          <button type="button" role="menuitem" onClick={async () => { setOpen(false); navigate('/'); await logout(); }}
+            className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-light-primary hover:bg-light-surface-container-low">
+            <Icon name="logout" className="text-[18px]" />Log Out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Sticky header used on every inner page: back button, brand + section, then actions
+export function PortalHeaderBase({ back = { to: '/', label: 'Back to Portal' }, section, action }) {
+  return (
+    <header className="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+      <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-[68px] flex items-center justify-between gap-gutter-md">
+        <div className="flex items-center gap-gutter-md min-w-0">
+          <Link to={back.to} className="jt-btn-secondary shrink-0 px-gutter-sm sm:px-gutter-md">
+            <Icon name="arrow_back" />
+            <span className="hidden sm:inline">{back.label}</span>
+          </Link>
+          <div className="hidden sm:flex items-center gap-gutter-sm min-w-0">
+            <img src="/logo.png" alt="Jaipur Technology logo" className="w-7 h-7 rounded-sm object-cover shrink-0" />
+            <span className="font-label text-label-md text-light-on-surface-variant truncate">Jaipur Technology{section ? ` · ${section}` : ''}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-gutter-sm shrink-0">
+          {action}
+          <UserMenu />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default function PortalHeader({ section, action }) {
+  return <PortalHeaderBase section={section} action={action} />;
+}
+
+export function PageShell({ section, action, children }) {
+  return (
+    <div className="min-h-screen flex flex-col">
+      <PortalHeader section={section} action={action} />
+      <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+        {children}
+      </main>
+    </div>
+  );
+}

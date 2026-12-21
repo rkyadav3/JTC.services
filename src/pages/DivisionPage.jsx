@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import Icon from '../components/Icon.jsx';
+import { PageShell } from '../components/PortalHeader.jsx';
+import { CatalogLink, OfferingEnquiryForm, PillarHero, StageDemo, TONE, useCatalog, useHashScroll } from '../components/Division.jsx';
+import { DIVISIONS } from '../data/divisions.js';
+
+const ENQUIRY_HEAD = {
+  grow: ['GROW DIVISION ENQUIRY', 'Request Engineering Brief'],
+  run: ['RUN DIVISION ENQUIRY', 'Product Enquiry'],
+  visibility: ['VISIBILITY DIVISION ENQUIRY', 'Request Visibility Audit'],
+};
+
+// Grow, Run and Visibility main pages
+export default function DivisionPage({ pillar }) {
+  const d = DIVISIONS[pillar];
+  const t = TONE[pillar];
+  const { items } = useCatalog(pillar);
+  const [selected, setSelected] = useState('');
+  useHashScroll(!!items);
+  const current = selected || items?.[0]?.title || '';
+
+  return (
+    <PageShell section={d.section} action={
+      <a href="#enquiry" className={`jt-btn-primary hidden sm:inline-flex ${t.btn}`}><Icon name="description" /><span>{d.action}</span></a>
+    }>
+      <PillarHero pillar={pillar} count={items?.length} />
+      <StageDemo pillar={pillar} />
+      <CatalogLink pillar={pillar} count={items?.length} />
+      <section id="enquiry" className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md scroll-mt-24 animate-fade-up">
+        <div className="flex flex-col gap-gutter-xs border-b border-light-outline-variant pb-gutter-sm">
+          <span className={`font-mono text-label-sm ${t.text}`}>{ENQUIRY_HEAD[pillar][0]}</span>
+          <h2 className="font-title text-title-lg text-light-on-surface">{ENQUIRY_HEAD[pillar][1]}</h2>
+        </div>
+        {items === null ? <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>
+          : <OfferingEnquiryForm pillar={pillar} items={items} selected={current} setSelected={setSelected} />}
+      </section>
+    </PageShell>
+  );
+}
