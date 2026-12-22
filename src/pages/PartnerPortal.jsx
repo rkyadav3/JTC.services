@@ -14,6 +14,7 @@ import { ChatDrawer } from '../components/Chat.jsx';
 import { StatTile } from '../components/Work.jsx';
 import { openLoanChat, openSupportChat, partnerStats } from '../lib/platform.js';
 import { UpcomingMeetings } from '../components/Meetings.jsx';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const EMPTY_OFFER = { title: '', rate: '', cap: '', description: '' };
 
@@ -130,57 +131,61 @@ export default function PartnerPortal() {
         {loans.length === 0 ? (
           <p className="font-body text-body-md text-light-on-surface-variant py-gutter-md">No enquiries here. New ones appear once the Superadmin routes them to {data.bank.shortName}.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[760px]">
-              <thead>
-                <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
-                  {['APPLICANT', 'OFFER SELECTED', 'AMOUNT', 'ROUTED', 'STATUS', 'DECISION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 5 ? 'text-right pr-0' : ''}`}>{h}</th>)}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-light-outline-variant">
-                {loans.map((l) => (
-                  <tr key={l.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
-                    <td className="py-gutter-md pr-gutter-md">
-                      <div className="flex flex-col">
-                        <span className="font-body text-body-md text-light-on-surface font-semibold">{l.company}</span>
-                        <span className="font-body text-body-sm text-light-on-surface-variant">{l.applicant?.name}{l.purpose ? ` · ${l.purpose.slice(0, 40)}` : ''}</span>
-                      </div>
-                    </td>
-                    <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{l.offerTitle}</td>
-                    <td className="py-gutter-md pr-gutter-md font-mono text-mono-md tabular-nums text-light-on-surface">{l.amountText}</td>
-                    <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant">{timeAgo(l.routedAt)}</td>
-                    <td className="py-gutter-md pr-gutter-md"><StatusBadge status={l.status} /></td>
-                    <td className="py-gutter-md text-right">
-                      <button type="button" onClick={() => { setOpen(l); setDecision({ kind: l.status === 'routed' ? 'term_sheet' : '', note: '', error: '', busy: false }); }} className="jt-btn-soft hover:bg-light-tertiary">
-                        {l.status === 'routed' ? 'Issue Term Sheet' : l.status === 'term_sheet_issued' ? 'Decide' : 'View'}
-                      </button>
-                    </td>
+          <ShowMore items={loans} label="applications">{(visible) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[760px]">
+                <thead>
+                  <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
+                    {['APPLICANT', 'OFFER SELECTED', 'AMOUNT', 'ROUTED', 'STATUS', 'DECISION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 5 ? 'text-right pr-0' : ''}`}>{h}</th>)}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {visible.map((l) => (
+                    <tr key={l.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                      <td className="py-gutter-md pr-gutter-md">
+                        <div className="flex flex-col">
+                          <span className="font-body text-body-md text-light-on-surface font-semibold">{l.company}</span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant">{l.applicant?.name}{l.purpose ? ` · ${l.purpose.slice(0, 40)}` : ''}</span>
+                        </div>
+                      </td>
+                      <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{l.offerTitle}</td>
+                      <td className="py-gutter-md pr-gutter-md font-mono text-mono-md tabular-nums text-light-on-surface">{l.amountText}</td>
+                      <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant">{timeAgo(l.routedAt)}</td>
+                      <td className="py-gutter-md pr-gutter-md"><StatusBadge status={l.status} /></td>
+                      <td className="py-gutter-md text-right">
+                        <button type="button" onClick={() => { setOpen(l); setDecision({ kind: l.status === 'routed' ? 'term_sheet' : '', note: '', error: '', busy: false }); }} className="jt-btn-soft hover:bg-light-tertiary">
+                          {l.status === 'routed' ? 'Issue Term Sheet' : l.status === 'term_sheet_issued' ? 'Decide' : 'View'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}</ShowMore>
         )}
       </section>
 
       <section className="flex flex-col gap-gutter-md">
         <h2 className="font-headline text-headline-md text-light-on-surface">Your Active Offers on Jaipur Technology</h2>
         {data.offers.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No offers yet. Use Post New Offer to list one on the Finance page.</p>}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
-          {data.offers.map((o, i) => (
-            <article key={o.id} style={{ animationDelay: `${i * 60}ms` }} className={`jt-card p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up ${o.active ? '' : 'opacity-70'}`}>
-              <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="font-mono text-label-sm text-light-tertiary tabular-nums">{o.rate}</span>
-                  <span className={`font-label text-label-sm ${o.active ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>{o.active ? 'Live' : 'Paused'}</span>
+        <ShowMore items={data.offers} label="offers">{(visible) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+            {visible.map((o, i) => (
+              <article key={o.id} style={{ animationDelay: `${i * 60}ms` }} className={`jt-card p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up ${o.active ? '' : 'opacity-70'}`}>
+                <div className="flex flex-col gap-gutter-xs">
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <span className="font-mono text-label-sm text-light-tertiary tabular-nums">{o.rate}</span>
+                    <span className={`font-label text-label-sm ${o.active ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>{o.active ? 'Live' : 'Paused'}</span>
+                  </div>
+                  <h3 className="font-title text-title-md text-light-on-surface">{o.title}</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{o.cap}</p>
                 </div>
-                <h3 className="font-title text-title-md text-light-on-surface">{o.title}</h3>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{o.cap}</p>
-              </div>
-              <button type="button" onClick={() => toggleOffer(o)} className="jt-btn-soft self-start">{o.active ? 'Pause Offer' : 'Make Live'}</button>
-            </article>
-          ))}
-        </div>
+                <button type="button" onClick={() => toggleOffer(o)} className="jt-btn-soft self-start">{o.active ? 'Pause Offer' : 'Make Live'}</button>
+              </article>
+            ))}
+          </div>
+        )}</ShowMore>
       </section>
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `${open.company} · #${open.ref}` : ''}>

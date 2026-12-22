@@ -13,6 +13,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { supabase } from '../lib/supabase.js';
 import { getMeetingPass, isTeam, meetingDetail, respondMeeting, teamCancelMeeting, teamEndMeeting } from '../lib/platform.js';
 import { IST, ScheduleMeetingForm, meetingWhen } from '../components/Meetings.jsx';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const LINK_PATH = { enquiry: '/my-requests', project: '/dashboard?tab=projects', ticket: '/support', order: '/my-requests', loan: '/my-requests' };
 
@@ -109,14 +110,16 @@ export default function MeetingRoom() {
         <aside className="flex flex-col gap-gutter-lg">
           <section className="jt-card p-gutter-lg flex flex-col gap-gutter-sm">
             <h2 className="font-title text-title-md text-light-on-surface">Who's invited</h2>
-            <ul className="flex flex-col gap-gutter-xs">
-              {m.participants.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-gutter-sm font-body text-body-sm">
-                  <span>{p.name}<span className="text-light-on-surface-variant">{p.side === 'team' ? ' · Jaipur Technology' : p.company ? ` · ${p.company}` : ''}</span></span>
-                  <span className="font-label text-label-sm text-light-on-surface-variant">{p.joined ? 'Joined' : p.response === 'declined' ? "Can't come" : p.response === 'accepted' ? 'Coming' : 'Invited'}</span>
-                </li>
-              ))}
-            </ul>
+            <ShowMore items={m.participants} label="people">{(visible) => (
+              <ul className="flex flex-col gap-gutter-xs">
+                {visible.map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-gutter-sm font-body text-body-sm">
+                    <span>{p.name}<span className="text-light-on-surface-variant">{p.side === 'team' ? ' · Jaipur Technology' : p.company ? ` · ${p.company}` : ''}</span></span>
+                    <span className="font-label text-label-sm text-light-on-surface-variant">{p.joined ? 'Joined' : p.response === 'declined' ? "Can't come" : p.response === 'accepted' ? 'Coming' : 'Invited'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}</ShowMore>
             {m.myResponse && m.myResponse !== 'accepted' && ['scheduled', 'live'].includes(m.status) && !m.over && (
               <button type="button" onClick={() => act(() => respondMeeting(m.id, 'accepted'), 'You are coming.')} className="jt-btn-soft self-start"><Icon name="check" />I'll Be There</button>
             )}

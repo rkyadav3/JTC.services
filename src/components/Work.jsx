@@ -13,6 +13,7 @@ import {
   DELIVERY_STEPS, HEALTH, PRIORITIES, TICKET_CATEGORIES, assigneeUpdateTicket, confirmDeliveryReceived, customerProjectDecision,
   memberUpdateProject, openTicket, postProjectUpdate, saveMilestone, setMilestoneStatus, ticketOpenerAction, updateDelivery, updateServiceHealth,
 } from '../lib/platform.js';
+import { ShowMore } from './ShowMore.jsx';
 
 export function StatTile({ icon, label, value, note, tone = 'text-light-primary', onClick }) {
   const Tag = onClick ? 'button' : 'div';
@@ -111,24 +112,26 @@ export function ProjectCard({ project: p, view, onChanged, onChat, onEdit }) {
           <div className="flex flex-col gap-gutter-xs">
             <h4 className="font-label text-label-lg text-light-on-surface">Milestones</h4>
             {p.milestones.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">No milestones yet.</p>}
-            <ol className="flex flex-col gap-gutter-xs">
-              {p.milestones.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-md bg-light-surface-container-low px-gutter-md py-gutter-sm">
-                  <span className="inline-flex items-center gap-gutter-xs min-w-0">
-                    <Icon name={m.status === 'done' ? 'check_circle' : m.status === 'in_progress' ? 'pending' : 'radio_button_unchecked'}
-                      className={`text-[18px] ${m.status === 'done' ? 'text-success' : 'text-light-on-surface-variant'}`} />
-                    <span className="font-body text-body-md text-light-on-surface">{m.title}</span>
-                    {m.dueOn && <span className="font-mono text-label-sm text-light-on-surface-variant">· {formatDate(m.dueOn)}</span>}
-                  </span>
-                  {canWork && live ? (
-                    <select aria-label={`Status of ${m.title}`} value={m.status} disabled={busy}
-                      onChange={(e) => run(() => setMilestoneStatus(m.id, e.target.value), 'Milestone updated.')} className="jt-input w-auto py-1">
-                      <option value="pending">Not started</option><option value="in_progress">In progress</option><option value="done">Done</option>
-                    </select>
-                  ) : <StatusBadge status={m.status === 'done' ? 'completed' : m.status === 'in_progress' ? 'in_progress' : 'planning'} />}
-                </li>
-              ))}
-            </ol>
+            <ShowMore items={p.milestones} label="milestones">{(visible) => (
+              <ol className="flex flex-col gap-gutter-xs">
+                {visible.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-md bg-light-surface-container-low px-gutter-md py-gutter-sm">
+                    <span className="inline-flex items-center gap-gutter-xs min-w-0">
+                      <Icon name={m.status === 'done' ? 'check_circle' : m.status === 'in_progress' ? 'pending' : 'radio_button_unchecked'}
+                        className={`text-[18px] ${m.status === 'done' ? 'text-success' : 'text-light-on-surface-variant'}`} />
+                      <span className="font-body text-body-md text-light-on-surface">{m.title}</span>
+                      {m.dueOn && <span className="font-mono text-label-sm text-light-on-surface-variant">· {formatDate(m.dueOn)}</span>}
+                    </span>
+                    {canWork && live ? (
+                      <select aria-label={`Status of ${m.title}`} value={m.status} disabled={busy}
+                        onChange={(e) => run(() => setMilestoneStatus(m.id, e.target.value), 'Milestone updated.')} className="jt-input w-auto py-1">
+                        <option value="pending">Not started</option><option value="in_progress">In progress</option><option value="done">Done</option>
+                      </select>
+                    ) : <StatusBadge status={m.status === 'done' ? 'completed' : m.status === 'in_progress' ? 'in_progress' : 'planning'} />}
+                  </li>
+                ))}
+              </ol>
+            )}</ShowMore>
             {canWork && live && (
               <form className="flex gap-gutter-xs" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveMilestone(p.id, null, newMs, null), 'Milestone added.')) setNewMs(''); }}>
                 <input aria-label="New milestone" value={newMs} onChange={(e) => setNewMs(e.target.value)} maxLength={160} placeholder="Add a milestone" className="jt-input flex-1" />
@@ -163,14 +166,16 @@ export function ProjectCard({ project: p, view, onChanged, onChat, onEdit }) {
                 <button type="submit" disabled={busy || !update.trim()} className="jt-btn-secondary">Post</button>
               </span>
             </form>
-            <ul className="flex flex-col gap-gutter-xs">
-              {p.updates.map((u) => (
-                <li key={u.id} className={`rounded-md px-gutter-md py-gutter-sm ${u.visibility === 'internal' ? 'bg-warning/10' : 'bg-light-surface-container-low'}`}>
-                  <p className="font-label text-label-sm text-light-on-surface-variant">{u.authorName} · {timeAgo(u.createdAt)}{u.visibility === 'internal' ? ' · Internal' : ''}</p>
-                  <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap">{u.body}</p>
-                </li>
-              ))}
-            </ul>
+            <ShowMore items={p.updates} label="updates">{(visible) => (
+              <ul className="flex flex-col gap-gutter-xs">
+                {visible.map((u) => (
+                  <li key={u.id} className={`rounded-md px-gutter-md py-gutter-sm ${u.visibility === 'internal' ? 'bg-warning/10' : 'bg-light-surface-container-low'}`}>
+                    <p className="font-label text-label-sm text-light-on-surface-variant">{u.authorName} · {timeAgo(u.createdAt)}{u.visibility === 'internal' ? ' · Internal' : ''}</p>
+                    <p className="font-body text-body-md text-light-on-surface whitespace-pre-wrap">{u.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}</ShowMore>
           </div>
           {view !== 'customer' && p.members.length > 0 && (
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -314,13 +319,15 @@ export function ServiceCard({ service: s, view, onChanged, extra }) {
       <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
         <details>
           <summary className="font-label text-label-sm text-light-on-surface-variant cursor-pointer">Health history</summary>
-          <ul className="pt-gutter-sm flex flex-col gap-gutter-xs">
-            {s.events.map((e, i) => (
-              <li key={i} className="font-body text-body-sm text-light-on-surface-variant">
-                <span className="font-label text-light-on-surface">{HEALTH[e.health]?.label || e.health}</span> · {formatDateTime(e.at)} · {e.byName}{e.note ? ` · ${e.note}` : ''}
-              </li>
-            ))}
-          </ul>
+          <ShowMore items={s.events} label="events">{(visible) => (
+            <ul className="pt-gutter-sm flex flex-col gap-gutter-xs">
+              {visible.map((e, i) => (
+                <li key={i} className="font-body text-body-sm text-light-on-surface-variant">
+                  <span className="font-label text-light-on-surface">{HEALTH[e.health]?.label || e.health}</span> · {formatDateTime(e.at)} · {e.byName}{e.note ? ` · ${e.note}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}</ShowMore>
         </details>
         <span className="flex gap-gutter-xs">
           {extra}

@@ -14,6 +14,7 @@ export const customerOverview = () => rpc('customer_overview');
 export const providerOverview = () => rpc('provider_overview');
 export const partnerStats = () => rpc('partner_stats');
 export const adminTracking = () => rpc('admin_tracking');
+export const adminTrackingCustomers = () => rpc('admin_tracking_customers');
 export const adminAttention = () => rpc('admin_attention');
 export const adminProfileActivity = (id) => rpc('admin_profile_activity', { p_user: id });
 export const teamFindPeople = (role = 'any', q = '') => rpc('team_find_people', { p_role: role, p_q: q });

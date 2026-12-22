@@ -12,6 +12,7 @@ import { PILLAR_LABEL } from '../lib/format.js';
 import {
   SELLER, TYPE_LABEL, adminSetListingHidden, deleteListing, getMyListings, mySellerStatus, requestSellerAccess, saveListing, setListingActive,
 } from '../lib/market.js';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const ROLES = [
   { key: 'si', badge: 'System House / SI · Marketplace', tag: 'Reseller + Vendor', icon: 'lan', title: 'System Houses & SIs', text: 'Buy from all providers, or list your own projects & products on your page (subject to Superadmin approval).' },
@@ -82,14 +83,16 @@ export default function Marketplace() {
         <FormError error={error} />
         {!listings && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading the marketplace…</p>}
         {listings && shown.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No approved offerings here yet.</p>}
-        <div id="marketplace-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-          {shown.map((l) => (
-            <ListingCard key={l.id} listing={l} onBuy={actions.onBuy} onEnquire={actions.onEnquire} onChat={actions.onChat}
-              adminAction={user?.role === 'superadmin' ? (
-                <button type="button" onClick={() => hide(l)} className="font-label text-label-sm text-light-error hover:underline">Hide</button>
-              ) : null} />
-          ))}
-        </div>
+        <ShowMore items={shown} resetKey={filter} label="offerings">{(visible) => (
+          <div id="marketplace-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {visible.map((l) => (
+              <ListingCard key={l.id} listing={l} onBuy={actions.onBuy} onEnquire={actions.onEnquire} onChat={actions.onChat}
+                adminAction={user?.role === 'superadmin' ? (
+                  <button type="button" onClick={() => hide(l)} className="font-label text-label-sm text-light-error hover:underline">Hide</button>
+                ) : null} />
+            ))}
+          </div>
+        )}</ShowMore>
       </section>
 
       {role !== 'manufacturer' && <ResellerPanel role={role} onChanged={reload} />}
@@ -211,24 +214,26 @@ function ResellerPanel({ role, onChanged }) {
       )}
 
       {mine.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-          {mine.map((l) => (
-            <article key={l.id} className="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="font-mono text-label-sm text-light-tertiary">{(TYPE_LABEL[l.itemType] || '').toUpperCase()} · {role === 'engineer' ? 'ENGINEER' : 'SI'}</span>
-                <span className={`font-mono text-label-sm ${l.active && !l.hiddenByAdmin ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>
-                  {l.hiddenByAdmin ? 'HIDDEN BY ADMIN' : l.active ? 'ACTIVE' : 'PAUSED'}
-                </span>
-              </div>
-              <h3 className="font-title text-title-md text-light-on-surface">{l.title}</h3>
-              <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account · {l.price}</p>
-              <div className="flex gap-gutter-md pt-gutter-xs">
-                <button type="button" onClick={() => toggle(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">{l.active ? 'Pause' : 'Resume'}</button>
-                <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>
-              </div>
-            </article>
-          ))}
-        </div>
+        <ShowMore items={mine} label="listings">{(visible) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            {visible.map((l) => (
+              <article key={l.id} className="rounded-lg border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="font-mono text-label-sm text-light-tertiary">{(TYPE_LABEL[l.itemType] || '').toUpperCase()} · {role === 'engineer' ? 'ENGINEER' : 'SI'}</span>
+                  <span className={`font-mono text-label-sm ${l.active && !l.hiddenByAdmin ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>
+                    {l.hiddenByAdmin ? 'HIDDEN BY ADMIN' : l.active ? 'ACTIVE' : 'PAUSED'}
+                  </span>
+                </div>
+                <h3 className="font-title text-title-md text-light-on-surface">{l.title}</h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account · {l.price}</p>
+                <div className="flex gap-gutter-md pt-gutter-xs">
+                  <button type="button" onClick={() => toggle(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">{l.active ? 'Pause' : 'Resume'}</button>
+                  <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}</ShowMore>
       )}
       {user && approved && mine.length === 0 && !open && <p className="font-body text-body-sm text-light-on-surface-variant">You have no listings yet. Use + List My Project to add one.</p>}
       {status && <div className="flex items-center gap-gutter-sm"><span className="font-label text-label-sm text-light-on-surface-variant">Reseller access:</span><StatusBadge status={status.status} /></div>}

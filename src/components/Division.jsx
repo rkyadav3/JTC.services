@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useToast } from './Toast.jsx';
 import { getCatalog, getPublicOffers, submitEnquiry, submitLoan } from '../lib/db.js';
 import { DIVISIONS } from '../data/divisions.js';
+import { ShowMore } from './ShowMore.jsx';
 
 export const TONE = {
   grow: { hero: 'bg-light-primary text-light-on-primary', soft: 'text-light-on-primary-container', text: 'text-light-primary', bg: 'bg-light-primary', border: 'border-light-primary', hoverBorder: 'hover:border-light-primary', btn: 'bg-light-primary hover:bg-light-primary-container', hoverBg: 'hover:bg-light-primary hover:text-light-on-primary' },
@@ -320,7 +321,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
           <h2 id="bank-offers-heading" className="font-headline text-headline-md text-light-on-surface">Partner Bank &amp; Financier Listings</h2>
           {offers === null && <div className="jt-card p-gutter-xl text-light-on-surface-variant">Loading offers…</div>}
           {offers?.length === 0 && <div className="jt-card p-gutter-xl text-light-on-surface-variant">No bank offers are listed right now.</div>}
-          {offers?.map((o, i) => (
+          <ShowMore items={offers} label="offers">{(visible) => visible.map((o, i) => (
             <article key={o.id} style={{ animationDelay: `${i * 60}ms` }} className={`jt-card p-gutter-lg md:p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md animate-fade-up transition-transform duration-state-change hover:-translate-y-0.5 ${choice === `offer:${o.id}` ? 'ring-2 ring-light-primary/40' : ''}`}>
               <div className="flex flex-col gap-gutter-xs">
                 <span className={`font-mono text-label-sm tabular-nums ${RATE_TONES[i % 3]}`}>{o.rate}{o.cap ? ` · ${o.cap}` : ''}</span>
@@ -331,7 +332,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
               <button type="button" onClick={() => { setChoice(`offer:${o.id}`); document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
                 className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change active:scale-[0.98] shrink-0">Select Offer</button>
             </article>
-          ))}
+          ))}</ShowMore>
         </section>
       )}
       <aside id="enquiry" className={`jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md animate-fade-up scroll-mt-24 lg:sticky lg:top-[92px] ${showListings ? '' : 'lg:col-start-3'}`}>

@@ -8,6 +8,7 @@ import { useToast } from './Toast.jsx';
 import { timeAgo } from '../lib/format.js';
 import { SELLER, adminDecideSeller, adminSellerRequests } from '../lib/market.js';
 import { useAuth } from '../lib/auth.jsx';
+import { ShowMore } from './ShowMore.jsx';
 
 export function MarketplaceLinks() {
   const cards = [
@@ -73,32 +74,34 @@ export function RoleApprovals({ onChat }) {
       </div>
       <FormError error={error} />
       {items && shown.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">{view === 'pending' ? 'No requests waiting for you.' : 'Nothing here yet.'}</p>}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-        {shown.map((a) => (
-          <article key={a.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up">
-            <div className="flex flex-col gap-gutter-xs">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{KIND_BADGE[a.kind]} · {a.providerKind === 'freelancer' ? 'Freelancer' : 'Organization'}</span>
-                <StatusBadge status={a.status} />
+      <ShowMore items={shown} label="requests">{(visible) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          {visible.map((a) => (
+            <article key={a.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up">
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{KIND_BADGE[a.kind]} · {a.providerKind === 'freelancer' ? 'Freelancer' : 'Organization'}</span>
+                  <StatusBadge status={a.status} />
+                </div>
+                <h3 className="font-title text-title-md text-light-on-surface">{a.orgName}</h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {a.user?.name} · {a.user?.email}{a.focus ? ` · ${a.focus}` : ''}{a.gstId ? ` · GST ${a.gstId}` : ''}
+                </p>
+                {a.note && <p className="font-body text-body-sm text-light-on-surface">“{a.note}”</p>}
+                <p className="font-body text-body-sm text-light-on-surface-variant">Requested {timeAgo(a.createdAt)}{a.decidedByName ? ` · decided by ${a.decidedByName}` : ''}</p>
               </div>
-              <h3 className="font-title text-title-md text-light-on-surface">{a.orgName}</h3>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                {a.user?.name} · {a.user?.email}{a.focus ? ` · ${a.focus}` : ''}{a.gstId ? ` · GST ${a.gstId}` : ''}
-              </p>
-              {a.note && <p className="font-body text-body-sm text-light-on-surface">“{a.note}”</p>}
-              <p className="font-body text-body-sm text-light-on-surface-variant">Requested {timeAgo(a.createdAt)}{a.decidedByName ? ` · decided by ${a.decidedByName}` : ''}</p>
-            </div>
-            <div className="flex gap-gutter-sm">
-              {isSuper && a.status === 'pending' && <>
-                <button type="button" onClick={() => decide(a, 'approve')} className="flex-1 jt-btn-primary">Approve</button>
-                <button type="button" onClick={() => decide(a, 'reject')} className="jt-btn-secondary">Reject</button>
-              </>}
-              {isSuper && a.status === 'approved' && <button type="button" onClick={() => decide(a, 'revoke')} className="jt-btn-secondary text-light-error">Revoke</button>}
-              <button type="button" onClick={() => onChat(a.user)} className="jt-btn-soft" aria-label={`Chat with ${a.user?.name}`}><Icon name="chat" className="text-[16px]" /></button>
-            </div>
-          </article>
-        ))}
-      </div>
+              <div className="flex gap-gutter-sm">
+                {isSuper && a.status === 'pending' && <>
+                  <button type="button" onClick={() => decide(a, 'approve')} className="flex-1 jt-btn-primary">Approve</button>
+                  <button type="button" onClick={() => decide(a, 'reject')} className="jt-btn-secondary">Reject</button>
+                </>}
+                {isSuper && a.status === 'approved' && <button type="button" onClick={() => decide(a, 'revoke')} className="jt-btn-secondary text-light-error">Revoke</button>}
+                <button type="button" onClick={() => onChat(a.user)} className="jt-btn-soft" aria-label={`Chat with ${a.user?.name}`}><Icon name="chat" className="text-[16px]" /></button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}</ShowMore>
     </section>
   );
 }

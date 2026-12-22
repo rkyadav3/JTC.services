@@ -11,6 +11,7 @@ import { timeAgo } from '../lib/format.js';
 import {
   chatHistory, isTeam, markChatRead, myChats, openSupportChat, sendChat, teamAddToThread, teamFindPeople,
 } from '../lib/platform.js';
+import { ShowMore } from './ShowMore.jsx';
 
 const KIND = {
   direct: { icon: 'support_agent', label: 'Jaipur Technology' },
@@ -215,7 +216,7 @@ export function ChatList({ threads, error, selected, onOpen, onSupport, filter =
       <FormError error={error} />
       {threads === null && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading…</p>}
       {threads && shown.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">No chats here yet.</p>}
-      {shown.map((t) => {
+      <ShowMore items={shown} label="chats">{(visible) => visible.map((t) => {
         const people = others(t, user).filter((p) => p.side !== 'team');
         const flag = team ? t.awaitingTeam : t.unread > 0;
         return (
@@ -235,7 +236,7 @@ export function ChatList({ threads, error, selected, onOpen, onSupport, filter =
             {t.lastMessage && <p className="font-body text-body-sm text-light-on-surface-variant truncate">{t.lastMessage.senderName}: {t.lastMessage.body}</p>}
           </button>
         );
-      })}
+      })}</ShowMore>
     </div>
   );
 }

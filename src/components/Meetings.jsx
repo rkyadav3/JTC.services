@@ -9,6 +9,7 @@ import { StatusBadge } from './Badges.jsx';
 import { useToast } from './Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { isTeam, listMeetings, requestMeeting, respondMeeting, teamFindPeople, teamScheduleMeeting } from '../lib/platform.js';
+import { ShowMore } from './ShowMore.jsx';
 
 export const IST = { timeZone: 'Asia/Kolkata' };
 export function meetingWhen(m) {
@@ -250,9 +251,11 @@ export function MeetingsBoard({ embedded = false }) {
           {scope === 'upcoming' ? 'No meetings coming up.' : scope === 'requested' ? 'No meeting requests waiting.' : 'No past meetings yet.'}
         </p>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-        {(list || []).map((m) => <MeetingCard key={m.id} m={m} onChanged={load} onSchedule={(x) => setEditing(x)} />)}
-      </div>
+      <ShowMore items={list || []} label="meetings">{(visible) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          {visible.map((m) => <MeetingCard key={m.id} m={m} onChanged={load} onSchedule={(x) => setEditing(x)} />)}
+        </div>
+      )}</ShowMore>
       <Modal open={!!editing} title={editing?.id ? (editing.status === 'requested' ? `Schedule ${editing.ref}` : `Edit ${editing.ref}`) : 'Schedule a Meeting'} onClose={() => setEditing(null)}>
         {editing && <ScheduleMeetingForm meeting={editing.id ? editing : null} onDone={() => { setEditing(null); setScope('upcoming'); load(); }} onCancel={() => setEditing(null)} />}
       </Modal>

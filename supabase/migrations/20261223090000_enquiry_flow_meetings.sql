@@ -121,6 +121,37 @@ create index if not exists customer_services_customer_idx on public.customer_ser
 create index if not exists customer_services_provider_idx on public.customer_services (provider_id);
 create index if not exists email_outbox_status_idx on public.email_outbox (status, id);
 create index if not exists profiles_role_idx on public.profiles (role);
+-- Every link to a person or a piece of work has an index, so deleting or
+-- changing one row never scans a whole table
+create index if not exists loan_offers_created_by_idx on public.loan_offers (created_by);
+create index if not exists projects_created_by_idx on public.projects (created_by);
+create index if not exists project_updates_author_idx on public.project_updates (author_id);
+create index if not exists deliveries_order_idx on public.deliveries (order_id);
+create index if not exists deliveries_project_idx on public.deliveries (project_id);
+create index if not exists customer_services_order_idx on public.customer_services (order_id);
+create index if not exists email_outbox_to_user_idx on public.email_outbox (to_user);
+create index if not exists enquiry_briefs_updated_by_idx on public.enquiry_briefs (updated_by);
+create index if not exists enquiry_proposals_project_idx on public.enquiry_proposals (project_id);
+create index if not exists enquiry_proposals_created_by_idx on public.enquiry_proposals (created_by);
+create index if not exists meetings_enquiry_idx on public.meetings (enquiry_id);
+create index if not exists meetings_project_idx on public.meetings (project_id);
+create index if not exists meetings_loan_idx on public.meetings (loan_id);
+create index if not exists meetings_ticket_idx on public.meetings (ticket_id);
+create index if not exists meetings_host_idx on public.meetings (host_id);
+create index if not exists meetings_order_idx on public.meetings (order_id);
+create index if not exists meetings_requested_by_idx on public.meetings (requested_by);
+-- The counts on the team's opening screen
+create index if not exists loan_requests_created_idx on public.loan_requests (created_at desc);
+create index if not exists market_requests_status_idx on public.market_requests (status);
+create index if not exists market_requests_created_idx on public.market_requests (created_at desc);
+create index if not exists support_tickets_status_idx on public.support_tickets (status);
+create index if not exists customer_services_status_health_idx on public.customer_services (status, health);
+create index if not exists deliveries_status_idx on public.deliveries (status);
+create index if not exists projects_status_idx on public.projects (status);
+create index if not exists projects_updated_idx on public.projects (updated_at desc);
+create index if not exists seller_access_status_idx on public.seller_access (status);
+create index if not exists profiles_last_seen_idx on public.profiles (last_seen_at desc);
+create index if not exists profiles_created_idx on public.profiles (created_at desc);
 
 -- ───────────────────────────── Read rules ─────────────────────────────
 
@@ -1156,13 +1187,21 @@ begin
         'waitingForTeam', coalesce(l.waiting, 0), 'awaitingBank', coalesce(l.awaiting, 0), 'termSheets', coalesce(l.ts, 0),
         'approved', coalesce(l.ok, 0), 'declined', coalesce(l.no, 0), 'approvedRupees', coalesce(l.rupees, 0), 'avgDecisionHours', l.hours)
         order by b.name) from public.banks b left join l on l.id = b.id), '[]'::jsonb),
-    'customers', coalesce((
+    'customers', null);
+end $$;
+
+-- The 200 busiest customers of the last 90 days, loaded only when the team opens that view
+create or replace function public.admin_tracking_customers() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_role(array['staff', 'superadmin']);
+  return coalesce((
       with a as (
-        select user_id id, count(*) e, 0 l, 0 o, 0 pr, 0 s, 0 k from public.enquiries group by user_id
-        union all select user_id, 0, count(*), 0, 0, 0, 0 from public.loan_requests group by user_id
-        union all select buyer_id, 0, 0, count(*), 0, 0, 0 from public.market_requests group by buyer_id
-        union all select customer_id, 0, 0, 0, count(*), 0, 0 from public.projects group by customer_id
-        union all select customer_id, 0, 0, 0, 0, count(*), 0 from public.customer_services group by customer_id
+        select user_id id, count(*) e, 0 l, 0 o, 0 pr, 0 s, 0 k from public.enquiries where created_at > now() - interval '90 days' group by user_id
+        union all select user_id, 0, count(*), 0, 0, 0, 0 from public.loan_requests where created_at > now() - interval '90 days' group by user_id
+        union all select buyer_id, 0, 0, count(*), 0, 0, 0 from public.market_requests where created_at > now() - interval '90 days' group by buyer_id
+        union all select customer_id, 0, 0, 0, count(*), 0, 0 from public.projects where created_at > now() - interval '90 days' group by customer_id
+        union all select customer_id, 0, 0, 0, 0, count(*), 0 from public.customer_services where status = 'active' and created_at > now() - interval '90 days' group by customer_id
         union all select opener_id, 0, 0, 0, 0, 0, count(*) from public.support_tickets where status not in ('resolved', 'closed') group by opener_id),
       t as (select id, sum(e) e, sum(l) l, sum(o) o, sum(pr) pr, sum(s) s, sum(k) k, sum(e + l + o + pr + s + k) total from a group by id)
       select jsonb_agg(x order by (x ->> 'total')::int desc, x ->> 'name') from (
@@ -1170,7 +1209,7 @@ begin
                                                             'ticketsOpen', t.k, 'total', t.total) x
         from t join public.profiles p on p.id = t.id
         where p.role = 'customer' and p.active
-        order by t.total desc limit 200) s), '[]'::jsonb));
+        order by t.total desc limit 200) s), '[]'::jsonb);
 end $$;
 
 -- ───────────────────────────── Grants ─────────────────────────────
@@ -1185,7 +1224,7 @@ begin
     'request_meeting(jsonb)', 'team_schedule_meeting(jsonb)', 'respond_meeting(uuid,text)', 'team_cancel_meeting(uuid,text)',
     'team_end_meeting(uuid,text)', 'meeting_detail(uuid)', 'list_meetings(text)', 'meeting_join(uuid)',
     'admin_attention()', 'chat_unread_total()', 'admin_find_work(text)', 'my_chats()', 'admin_market_requests()', 'admin_projects()',
-    'admin_tickets(text)', 'admin_deliveries()', 'admin_services()', 'partner_overview()', 'admin_tracking()'
+    'admin_tickets(text)', 'admin_deliveries()', 'admin_services()', 'partner_overview()', 'admin_tracking()', 'admin_tracking_customers()'
   ] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
@@ -1200,5 +1239,27 @@ begin
     'trg_enquiry_email()'
   ] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
+
+-- ───────────────────────────── Faster read rules ─────────────────────────────
+-- Speed: let Postgres work out "am I on the team?" and "who am I?" once per query instead of once per row.
+-- Rewrites every read rule in the public schema that calls is_team(), is_superadmin(), my_bank() or auth.uid() directly.
+-- Safe to run again: calls that are already wrapped are left as they are.
+do $$
+declare
+  r record; q text; c text;
+  pat constant text := '(?<!SELECT )((public\.)?(is_team|is_superadmin|my_bank)\(\)|auth\.uid\(\))';
+begin
+  for r in select * from pg_policies where schemaname = 'public' loop
+    q := r.qual; c := r.with_check;
+    if q is not null and q ~ pat then
+      q := regexp_replace(q, pat, '(select \1)', 'g');
+      execute format('alter policy %I on public.%I using (%s)', r.policyname, r.tablename, q);
+    end if;
+    if c is not null and c ~ pat then
+      c := regexp_replace(c, pat, '(select \1)', 'g');
+      execute format('alter policy %I on public.%I with check (%s)', r.policyname, r.tablename, c);
+    end if;
   end loop;
 end $$;

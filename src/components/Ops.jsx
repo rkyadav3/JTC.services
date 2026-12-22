@@ -16,10 +16,11 @@ import { adminListings, adminMarketRequests, adminSetListingHidden, SELLER } fro
 import {
   adminFindWork,
   CAPABILITIES, PRIORITIES, SUPPORT_SCOPES, adminAttention, adminDeliveries, adminEmailLog, adminHandleMarketRequest, adminProfileActivity,
-  adminProjects, adminRetryEmail, adminSendTestEmail, adminServices, adminSetProviderProfile, adminTickets, adminTracking, getSettings,
+  adminProjects, adminRetryEmail, adminSendTestEmail, adminServices, adminSetProviderProfile, adminTickets, adminTracking, adminTrackingCustomers, getSettings,
   openOrderChat, openProjectChat, runHealthCheck, saveSettings, teamAssignShipper, teamCreateDelivery, teamFindPeople, teamOpenDirectChat,
   teamSaveProject, teamSaveService, teamSetPayout, teamUpdateTicket,
 } from '../lib/platform.js';
+import { ShowMore } from './ShowMore.jsx';
 
 function useLoad(fn, deps = []) {
   const [data, setData] = useState(null);
@@ -117,6 +118,40 @@ function Counts({ title, data }) {
   );
 }
 
+// The busiest customers load only when this view opens, so the Tracking tab stays fast at 1 lakh customers.
+function CustomersTracking({ onPick }) {
+  const { data, error } = useLoad(adminTrackingCustomers);
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      <p className="font-body text-body-sm text-light-on-surface-variant">The 200 busiest customers of the last 90 days. To find anyone else, use Find above or the Users tab.</p>
+      <FormError error={error} />
+      {!data && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading customers…</p>}
+      {data && data.length === 0 && <Empty>No customer activity in the last 90 days.</Empty>}
+      {data && data.length > 0 && (
+        <ShowMore items={data} label="customers">{(visible) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[860px]">
+              <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                {['CUSTOMER', 'ENQUIRIES', 'LOANS', 'ORDERS', 'PROJECTS', 'SERVICES', 'OPEN TICKETS', 'LAST ACTIVE', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-light-outline-variant">
+                {visible.map((c) => (
+                  <tr key={c.id}>
+                    <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{c.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{c.company}</p></td>
+                    {[c.enquiries, c.loans, c.orders, c.projects, c.services, c.ticketsOpen].map((v, i) => <td key={i} className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{v}</td>)}
+                    <td className="py-gutter-sm pr-gutter-md font-mono text-label-sm text-light-on-surface-variant">{timeAgo(c.lastSeenAt)}</td>
+                    <td className="py-gutter-sm text-right"><button type="button" onClick={() => onPick(c.id)} className="jt-btn-soft">Details</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}</ShowMore>
+      )}
+    </div>
+  );
+}
+
 export function TrackingPanel({ onChat }) {
   const { data, error } = useLoad(adminTracking);
   const [view, setView] = useState('providers');
@@ -139,30 +174,32 @@ export function TrackingPanel({ onChat }) {
         </div>
       )}
       {data && view === 'providers' && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[980px]">
-            <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
-              {['PROVIDER', 'TYPE & DUTIES', 'LISTINGS', 'ORDERS (NEW / OPEN / DONE)', 'PROJECTS', 'DELIVERIES', 'SERVICES', 'TICKETS', 'PAYOUTS DUE', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {data.providers.length === 0 && <tr><td colSpan={10} className="py-gutter-md text-light-on-surface-variant">No providers yet.</td></tr>}
-              {data.providers.map((r) => (
-                <tr key={r.id} className="align-top">
-                  <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{r.orgName || r.company}</p><p className="font-body text-body-sm text-light-on-surface-variant">{r.name}</p></td>
-                  <td className="py-gutter-sm pr-gutter-md font-body text-body-sm text-light-on-surface-variant">{r.providerKind}<br />{r.capabilities.join(', ')}{r.supportScopes.length ? <><br /><span className="text-light-tertiary">Duties: {r.supportScopes.join(', ')}</span></> : null}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.listingsLive}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.ordersNew} / {r.ordersAccepted} / {r.ordersFulfilled}{r.ordersWaitingForTeam ? <span className="block font-label text-label-sm text-warning">{r.ordersWaitingForTeam} with us</span> : null}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.projectsActive} active · {r.projectsDone} done</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.deliveriesOpen} open</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.services}{r.servicesDown ? <span className="text-light-error"> · {r.servicesDown} issue</span> : ''}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.ticketsOpen}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.payoutsPending}</td>
-                  <td className="py-gutter-sm text-right whitespace-nowrap"><button type="button" onClick={() => setPerson(r.id)} className="jt-btn-soft">Details</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ShowMore items={data.providers} label="providers">{(visible) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[980px]">
+              <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                {['PROVIDER', 'TYPE & DUTIES', 'LISTINGS', 'ORDERS (NEW / OPEN / DONE)', 'PROJECTS', 'DELIVERIES', 'SERVICES', 'TICKETS', 'PAYOUTS DUE', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-light-outline-variant">
+                {data.providers.length === 0 && <tr><td colSpan={10} className="py-gutter-md text-light-on-surface-variant">No providers yet.</td></tr>}
+                {visible.map((r) => (
+                  <tr key={r.id} className="align-top">
+                    <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{r.orgName || r.company}</p><p className="font-body text-body-sm text-light-on-surface-variant">{r.name}</p></td>
+                    <td className="py-gutter-sm pr-gutter-md font-body text-body-sm text-light-on-surface-variant">{r.providerKind}<br />{r.capabilities.join(', ')}{r.supportScopes.length ? <><br /><span className="text-light-tertiary">Duties: {r.supportScopes.join(', ')}</span></> : null}</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.listingsLive}</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.ordersNew} / {r.ordersAccepted} / {r.ordersFulfilled}{r.ordersWaitingForTeam ? <span className="block font-label text-label-sm text-warning">{r.ordersWaitingForTeam} with us</span> : null}</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.projectsActive} active · {r.projectsDone} done</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.deliveriesOpen} open</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.services}{r.servicesDown ? <span className="text-light-error"> · {r.servicesDown} issue</span> : ''}</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.ticketsOpen}</td>
+                    <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{r.payoutsPending}</td>
+                    <td className="py-gutter-sm text-right whitespace-nowrap"><button type="button" onClick={() => setPerson(r.id)} className="jt-btn-soft">Details</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}</ShowMore>
       )}
       {data && view === 'banks' && (
         <div className="overflow-x-auto">
@@ -182,25 +219,7 @@ export function TrackingPanel({ onChat }) {
           </table>
         </div>
       )}
-      {data && view === 'customers' && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[860px]">
-            <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
-              {['CUSTOMER', 'ENQUIRIES', 'LOANS', 'ORDERS', 'PROJECTS', 'SERVICES', 'OPEN TICKETS', 'LAST ACTIVE', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {data.customers.map((c) => (
-                <tr key={c.id}>
-                  <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{c.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{c.company}</p></td>
-                  {[c.enquiries, c.loans, c.orders, c.projects, c.services, c.ticketsOpen].map((v, i) => <td key={i} className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{v}</td>)}
-                  <td className="py-gutter-sm pr-gutter-md font-mono text-label-sm text-light-on-surface-variant">{timeAgo(c.lastSeenAt)}</td>
-                  <td className="py-gutter-sm text-right"><button type="button" onClick={() => setPerson(c.id)} className="jt-btn-soft">Details</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {data && view === 'customers' && <CustomersTracking onPick={setPerson} />}
       {data && view === 'pipeline' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
           <Counts title="Pillar enquiries" data={data.pipeline.enquiries} />
@@ -271,14 +290,16 @@ function PersonDrawer({ id, onClose, onChat }) {
           {rows.filter(([, r]) => r.length).map(([title, r]) => (
             <div key={title} className="flex flex-col gap-gutter-xs">
               <h3 className="font-label text-label-lg text-light-on-surface">{title} ({r.length})</h3>
-              <ul className="flex flex-col divide-y divide-light-outline-variant">
-                {r.map(([ref, text, status], i) => (
-                  <li key={i} className="py-1.5 flex items-center justify-between gap-gutter-sm">
-                    <span className="font-body text-body-sm text-light-on-surface truncate"><span className="font-mono text-light-on-surface-variant">{ref}</span> {text}</span>
-                    <StatusBadge status={status} />
-                  </li>
-                ))}
-              </ul>
+              <ShowMore items={r}>{(visible) => (
+                <ul className="flex flex-col divide-y divide-light-outline-variant">
+                  {visible.map(([ref, text, status], i) => (
+                    <li key={i} className="py-1.5 flex items-center justify-between gap-gutter-sm">
+                      <span className="font-body text-body-sm text-light-on-surface truncate"><span className="font-mono text-light-on-surface-variant">{ref}</span> {text}</span>
+                      <StatusBadge status={status} />
+                    </li>
+                  ))}
+                </ul>
+              )}</ShowMore>
             </div>
           ))}
         </>
@@ -320,45 +341,49 @@ export function OrdersPanel({ onOpenThread, onChat }) {
       </Heading>
       <FormError error={error} />
       {tab !== 'listings' && (
-        <ul className="flex flex-col divide-y divide-light-outline-variant">
-          {orders && shown.length === 0 && <li className="py-gutter-md font-body text-body-md text-light-on-surface-variant">Nothing here.</li>}
-          {shown.map((o) => (
-            <li key={o.id} className="py-gutter-md flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs min-w-0">
-                <span className="flex flex-wrap items-center gap-gutter-xs">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{o.ref}</span>
-                  <span className="font-label text-label-sm text-light-tertiary">{o.kind === 'order' ? 'Purchase order' : 'Enquiry'}</span>
-                  <StatusBadge status={o.status} />
-                  {o.kind === 'order' && o.payoutStatus !== 'not_due' && <span className="font-label text-label-sm text-light-on-surface-variant">Payout: {o.payoutStatus}</span>}
-                </span>
-                <p className="font-title text-title-md text-light-on-surface">{o.title} <span className="font-body text-body-sm text-light-on-surface-variant">· {o.provider} · {o.price}</span></p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{o.buyer?.name} · {o.company} · {o.contactEmail} · {timeAgo(o.createdAt)}</p>
-                {o.notes && <p className="font-body text-body-sm text-light-on-surface">“{o.notes}”</p>}
-                {o.shipTo && <p className="font-body text-body-sm text-light-on-surface-variant">Ship to: {o.shipTo}</p>}
-              </div>
-              <div className="flex flex-wrap items-center gap-gutter-xs shrink-0">
-                <button type="button" onClick={() => chat(o)} className="jt-btn-soft"><Icon name="chat" />Chat</button>
-                {o.buyer && <button type="button" onClick={() => onChat(o.buyer)} className="jt-btn-soft">Message Buyer</button>}
-                {o.status === 'placed' && !o.forwardedAt && <button type="button" onClick={() => setAct({ order: o, action: 'forward' })} className="jt-btn-primary">Forward to Provider</button>}
-                {['placed', 'forwarded', 'accepted'].includes(o.status) && <button type="button" onClick={() => setAct({ order: o, action: 'decline' })} className="jt-btn-secondary">Decline</button>}
-                {o.kind === 'order' && o.payoutStatus === 'pending' && <button type="button" onClick={() => payout(o, 'paid')} className="jt-btn-secondary">Mark Provider Paid</button>}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ShowMore items={shown} label="orders">{(visible) => (
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {orders && shown.length === 0 && <li className="py-gutter-md font-body text-body-md text-light-on-surface-variant">Nothing here.</li>}
+            {visible.map((o) => (
+              <li key={o.id} className="py-gutter-md flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+                <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <span className="flex flex-wrap items-center gap-gutter-xs">
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{o.ref}</span>
+                    <span className="font-label text-label-sm text-light-tertiary">{o.kind === 'order' ? 'Purchase order' : 'Enquiry'}</span>
+                    <StatusBadge status={o.status} />
+                    {o.kind === 'order' && o.payoutStatus !== 'not_due' && <span className="font-label text-label-sm text-light-on-surface-variant">Payout: {o.payoutStatus}</span>}
+                  </span>
+                  <p className="font-title text-title-md text-light-on-surface">{o.title} <span className="font-body text-body-sm text-light-on-surface-variant">· {o.provider} · {o.price}</span></p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{o.buyer?.name} · {o.company} · {o.contactEmail} · {timeAgo(o.createdAt)}</p>
+                  {o.notes && <p className="font-body text-body-sm text-light-on-surface">“{o.notes}”</p>}
+                  {o.shipTo && <p className="font-body text-body-sm text-light-on-surface-variant">Ship to: {o.shipTo}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-gutter-xs shrink-0">
+                  <button type="button" onClick={() => chat(o)} className="jt-btn-soft"><Icon name="chat" />Chat</button>
+                  {o.buyer && <button type="button" onClick={() => onChat(o.buyer)} className="jt-btn-soft">Message Buyer</button>}
+                  {o.status === 'placed' && !o.forwardedAt && <button type="button" onClick={() => setAct({ order: o, action: 'forward' })} className="jt-btn-primary">Forward to Provider</button>}
+                  {['placed', 'forwarded', 'accepted'].includes(o.status) && <button type="button" onClick={() => setAct({ order: o, action: 'decline' })} className="jt-btn-secondary">Decline</button>}
+                  {o.kind === 'order' && o.payoutStatus === 'pending' && <button type="button" onClick={() => payout(o, 'paid')} className="jt-btn-secondary">Mark Provider Paid</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       )}
       {tab === 'listings' && (
-        <ul className="divide-y divide-light-outline-variant">
-          {listings.map((l) => (
-            <li key={l.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="min-w-0">
-                <p className="font-title text-title-md text-light-on-surface">{l.title}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{l.provider} · {SELLER[l.kind]?.label} · {l.price}{l.active ? '' : ' · paused by owner'}</p>
-              </div>
-              <button type="button" onClick={() => hide(l, !l.hiddenByAdmin)} className={l.hiddenByAdmin ? 'jt-btn-soft' : 'jt-btn-secondary text-light-error'}>{l.hiddenByAdmin ? 'Show Again' : 'Hide'}</button>
-            </li>
-          ))}
-        </ul>
+        <ShowMore items={listings} label="listings">{(visible) => (
+          <ul className="divide-y divide-light-outline-variant">
+            {visible.map((l) => (
+              <li key={l.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
+                  <p className="font-title text-title-md text-light-on-surface">{l.title}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{l.provider} · {SELLER[l.kind]?.label} · {l.price}{l.active ? '' : ' · paused by owner'}</p>
+                </div>
+                <button type="button" onClick={() => hide(l, !l.hiddenByAdmin)} className={l.hiddenByAdmin ? 'jt-btn-soft' : 'jt-btn-secondary text-light-error'}>{l.hiddenByAdmin ? 'Show Again' : 'Hide'}</button>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       )}
       <Modal open={!!act} title={act ? `${act.action === 'forward' ? 'Forward' : 'Decline'} ${act.order.ref}` : ''} onClose={() => setAct(null)}>
         {act && (
@@ -402,12 +427,14 @@ export function ProjectsPanel({ onOpenThread, prefill }) {
       </Heading>
       <FormError error={error} />
       {data && shown.length === 0 && <Empty>No projects in this view.</Empty>}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
-        {shown.map((p) => (
-          <ProjectCard key={p.id} project={p} view="team" onChanged={reload} onChat={chat}
-            onEdit={(x) => setForm({ ...EMPTY_PROJECT, ...x, customerId: x.customer?.id, goalMetric: x.goal?.metric || '', goalTarget: x.goal?.target ?? '', goalCurrent: x.goal?.current ?? '', startOn: x.startOn || '', dueOn: x.dueOn || '', milestones: '', members: x.members.map((m) => ({ userId: m.id, roleLabel: m.roleLabel, name: m.name, company: m.company })) })} />
-        ))}
-      </div>
+      <ShowMore items={shown} label="projects">{(visible) => (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+          {visible.map((p) => (
+            <ProjectCard key={p.id} project={p} view="team" onChanged={reload} onChat={chat}
+              onEdit={(x) => setForm({ ...EMPTY_PROJECT, ...x, customerId: x.customer?.id, goalMetric: x.goal?.metric || '', goalTarget: x.goal?.target ?? '', goalCurrent: x.goal?.current ?? '', startOn: x.startOn || '', dueOn: x.dueOn || '', milestones: '', members: x.members.map((m) => ({ userId: m.id, roleLabel: m.roleLabel, name: m.name, company: m.company })) })} />
+          ))}
+        </div>
+      )}</ShowMore>
       <ProjectForm form={form} setForm={setForm} onSaved={() => { setForm(null); reload(); }} />
     </section>
   );
@@ -524,9 +551,11 @@ export function DeliveriesPanel() {
       </Heading>
       <FormError error={error} />
       {data && shown.length === 0 && <Empty>No deliveries in this view.</Empty>}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
-        {shown.map((d) => <DeliveryCard key={d.id} delivery={d} view="team" onChanged={reload} extra={<button type="button" onClick={() => setReassign(d)} className="jt-btn-soft">Shipper</button>} />)}
-      </div>
+      <ShowMore items={shown} label="deliveries">{(visible) => (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+          {visible.map((d) => <DeliveryCard key={d.id} delivery={d} view="team" onChanged={reload} extra={<button type="button" onClick={() => setReassign(d)} className="jt-btn-soft">Shipper</button>} />)}
+        </div>
+      )}</ShowMore>
       <Modal open={!!form} title="New Delivery" onClose={() => setForm(null)}>
         {form && (
           <form onSubmit={submit} className="flex flex-col gap-gutter-md">
@@ -601,12 +630,14 @@ export function ServicesPanel() {
       <FormError error={error} />
       {issues > 0 && <p className="font-label text-label-md text-light-error">{issues} service{issues > 1 ? 's' : ''} need attention.</p>}
       {data && data.length === 0 && <Empty>No services yet.</Empty>}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
-        {(data || []).map((s) => (
-          <ServiceCard key={s.id} service={s} view="team" onChanged={reload}
-            extra={<button type="button" onClick={() => setForm({ id: s.id, providerId: s.providerId, name: s.name, plan: s.plan, status: s.status, monitorUrl: s.monitorUrl, notes: s.notes })} className="jt-btn-soft">Edit</button>} />
-        ))}
-      </div>
+      <ShowMore items={(data || [])} label="services">{(visible) => (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+          {visible.map((s) => (
+            <ServiceCard key={s.id} service={s} view="team" onChanged={reload}
+              extra={<button type="button" onClick={() => setForm({ id: s.id, providerId: s.providerId, name: s.name, plan: s.plan, status: s.status, monitorUrl: s.monitorUrl, notes: s.notes })} className="jt-btn-soft">Edit</button>} />
+          ))}
+        </div>
+      )}</ShowMore>
       <Modal open={!!form} title={form?.id ? 'Edit Service' : 'Add Service'} onClose={() => setForm(null)}>
         {form && (
           <form onSubmit={submit} className="flex flex-col gap-gutter-md">
@@ -654,12 +685,14 @@ export function SupportPanel({ onOpenThread }) {
       </Heading>
       <FormError error={error} />
       {data && data.length === 0 && <Empty>No tickets in this view.</Empty>}
-      <div className="flex flex-col gap-gutter-sm">
-        {(data || []).map((t) => (
-          <TicketCard key={t.id} ticket={t} view="team" onChanged={reload} onOpenChat={onOpenThread}
-            teamControls={<button type="button" onClick={() => setEdit({ ticket: t, status: t.status, priority: t.priority, assign: t.assignedTo, unassign: false, note: '' })} className="jt-btn-primary">Manage</button>} />
-        ))}
-      </div>
+      <ShowMore items={(data || [])} label="tickets">{(visible) => (
+        <div className="flex flex-col gap-gutter-sm">
+          {visible.map((t) => (
+            <TicketCard key={t.id} ticket={t} view="team" onChanged={reload} onOpenChat={onOpenThread}
+              teamControls={<button type="button" onClick={() => setEdit({ ticket: t, status: t.status, priority: t.priority, assign: t.assignedTo, unassign: false, note: '' })} className="jt-btn-primary">Manage</button>} />
+          ))}
+        </div>
+      )}</ShowMore>
       <Modal open={!!edit} title={edit ? `Manage ${edit.ticket.ref}` : ''} onClose={() => setEdit(null)}>
         {edit && (
           <form onSubmit={save} className="flex flex-col gap-gutter-md">
@@ -715,24 +748,26 @@ export function EmailPanel() {
           <button type="submit" className="jt-btn-secondary">Queue Test Email</button>
         </form>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left min-w-[760px]">
-          <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
-            {['TO', 'SUBJECT', 'STATUS', 'QUEUED', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
-          </tr></thead>
-          <tbody className="divide-y divide-light-outline-variant">
-            {(data?.emails || []).map((e) => (
-              <tr key={e.id} className="align-top">
-                <td className="py-gutter-sm pr-gutter-md font-body text-body-sm">{e.toEmail}</td>
-                <td className="py-gutter-sm pr-gutter-md font-body text-body-sm"><button type="button" onClick={() => setOpen(e)} className="text-left hover:text-light-primary">{e.subject}</button>{e.lastError ? <p className="text-light-error">{e.lastError}</p> : null}</td>
-                <td className="py-gutter-sm pr-gutter-md"><StatusBadge status={e.status} /></td>
-                <td className="py-gutter-sm pr-gutter-md font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
-                <td className="py-gutter-sm text-right">{['failed', 'skipped'].includes(e.status) && <button type="button" onClick={() => retry(e)} className="jt-btn-soft">Send Again</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ShowMore items={(data?.emails || [])} label="emails">{(visible) => (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[760px]">
+            <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+              {['TO', 'SUBJECT', 'STATUS', 'QUEUED', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-light-outline-variant">
+              {visible.map((e) => (
+                <tr key={e.id} className="align-top">
+                  <td className="py-gutter-sm pr-gutter-md font-body text-body-sm">{e.toEmail}</td>
+                  <td className="py-gutter-sm pr-gutter-md font-body text-body-sm"><button type="button" onClick={() => setOpen(e)} className="text-left hover:text-light-primary">{e.subject}</button>{e.lastError ? <p className="text-light-error">{e.lastError}</p> : null}</td>
+                  <td className="py-gutter-sm pr-gutter-md"><StatusBadge status={e.status} /></td>
+                  <td className="py-gutter-sm pr-gutter-md font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap">{formatDateTime(e.createdAt)}</td>
+                  <td className="py-gutter-sm text-right">{['failed', 'skipped'].includes(e.status) && <button type="button" onClick={() => retry(e)} className="jt-btn-soft">Send Again</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}</ShowMore>
       <Modal open={!!open} title={open?.subject || ''} onClose={() => setOpen(null)}>
         {open && <pre className="whitespace-pre-wrap font-body text-body-sm text-light-on-surface">{open.body}</pre>}
       </Modal>
@@ -819,19 +854,21 @@ export function FindWork({ onGo }) {
       {err && <p className="font-body text-body-sm text-light-error">{err}</p>}
       {res && res.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">Nothing found.</p>}
       {res && res.length > 0 && (
-        <ul className="flex flex-col divide-y divide-light-outline-variant">
-          {res.map((r) => (
-            <li key={`${r.kind}-${r.id}`} className="py-gutter-xs flex flex-wrap items-center justify-between gap-gutter-sm">
-              <span className="font-body text-body-sm"><span className="font-mono text-label-sm text-light-on-surface-variant">{r.ref}</span> {r.title}{r.who ? ` · ${r.who}` : ''}</span>
-              <span className="flex items-center gap-gutter-xs">
-                <StatusBadge status={r.status} />
-                {r.kind === 'meeting'
-                  ? <a href={`/meetings/${r.id}`} className="jt-btn-soft">Open</a>
-                  : <button type="button" onClick={() => onGo(TAB[r.kind])} className="jt-btn-soft">Go to {TAB[r.kind]}</button>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ShowMore items={res} label="results">{(visible) => (
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {visible.map((r) => (
+              <li key={`${r.kind}-${r.id}`} className="py-gutter-xs flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span className="font-body text-body-sm"><span className="font-mono text-label-sm text-light-on-surface-variant">{r.ref}</span> {r.title}{r.who ? ` · ${r.who}` : ''}</span>
+                <span className="flex items-center gap-gutter-xs">
+                  <StatusBadge status={r.status} />
+                  {r.kind === 'meeting'
+                    ? <a href={`/meetings/${r.id}`} className="jt-btn-soft">Open</a>
+                    : <button type="button" onClick={() => onGo(TAB[r.kind])} className="jt-btn-soft">Go to {TAB[r.kind]}</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       )}
     </section>
   );

@@ -29,9 +29,15 @@ Every dashboard call was then timed as a customer, a provider, a bank officer an
 | Team: services | 1.9 s, 22 MB | 0.03 s |
 | Team: support tickets | 1.4 s, 22 MB | 0.05 s |
 | Team: deliveries | 0.8 s, 7 MB | 0.03 s |
-| Team: tracking (every provider, bank, top customers) | 2.9 s | 0.8 s |
+| Team: tracking (every provider and bank) | 2.9 s | 0.23 s |
+| Team: tracking, busiest 200 customers (loads only when you open Customers) | in the above | 0.4 s |
+| Any direct table read by the team, e.g. the Users tab (read rules checked once per query, not once per row) | 0.83 s | 0.01 s |
 | Customer: my chats | 37 ms | 2 ms |
 | Bank officer: loans | 2.5 MB | 1.4 MB (waiting loans plus 300 latest decisions) |
+
+Missing indexes on the links between tables were added too. Without them, removing load-test data took over 10 minutes; now `scripts/loadtest/remove_loadtest_data.sql` removes all 1 lakh users in about 2.5 minutes.
+
+With all of that, every call the Superadmin dashboard makes answers in under 0.25 s at 1 lakh users (Supabase stops any call after 8 s).
 
 Customer screens (dashboard, My Requests, meetings, enquiry detail) answer in 0 to 3 ms each with 1 lakh users.
 
@@ -54,10 +60,11 @@ The app also asks the server less often now. Chats check every 30 seconds once l
 
 1. **Make a separate staging project** in Supabase, in the Mumbai region. The test data is about 550 MB, so a Free project (500 MB) is too small: use Pro for the test, or set `n_customers` to 50000 at the top of `scripts/loadtest/seed_1lakh.sql`.
 2. **Load the schema:** SQL Editor → paste `jaipur-portal-supabase-schema.sql` → Run. Then paste `jaipur-portal-full-demo-seed.sql` → Run (the load test needs its banks).
-3. **Load 1 lakh users** with psql, because the SQL Editor can time out on long scripts. Copy the connection string from Project Settings → Database (Session pooler), then:
+3. **Load 1 lakh users.** psql is best, because the SQL Editor can time out on long scripts. Copy the connection string from Project Settings → Database (Session pooler), then:
    ```
-   psql "postgresql://postgres.xxxx:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:5432/postgres" -f scripts/loadtest/seed_1lakh.sql
+   psql "postgresql://postgres.xxxx:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:5432/postgres" -v ON_ERROR_STOP=1 -f scripts/loadtest/seed_1lakh.sql
    ```
+   The SQL Editor also works: paste the file and Run. If it says it can't reach the server, the script may still be running, so wait a few minutes before running anything else. If it times out, set `n_customers` to 20000 and run it again.
    Every load-test login is `lt-customer-000001@loadtest.example` (and so on) with password `Demo@1234`. Nothing is emailed to them.
 4. **Allow more sign-ins for the test.** k6 signs in 100 test customers first. Supabase allows 150 sign-ins per 5 minutes per IP address by default, so the script waits 2.1 seconds between sign-ins, about 4 minutes in all. To go faster, raise the limit in Authentication → Rate Limits on the **staging** project only.
 5. **Install k6** (free, from Grafana: [k6 installation guide](https://grafana.com/docs/k6/latest/set-up/install-k6/)), then run:
@@ -71,6 +78,18 @@ The app also asks the server less often now. Chats check every 30 seconds once l
 6. **Read the results.** At the end k6 prints `rpc_ms` (how long calls took) and `failed_calls`. The test passes when 95% of calls answer within 0.8 s and fewer than 1% fail. While it runs, watch Supabase → Reports → Database (CPU and memory) and Query Performance.
 7. **If it struggles,** the usual fix is a bigger database: Project Settings → Compute. Small gives 400 pooled connections, Medium 600 and Large 800. Run the test again after each change.
 8. **Delete the staging project** when you're done.
+
+### If the load-test data ended up on your live project
+
+1. **See whether it's still running.** SQL Editor → Run:
+   ```sql
+   select pid, now() - query_start as running_for, left(query, 60) as query
+   from pg_stat_activity where state = 'active' and pid <> pg_backend_pid() order by query_start;
+   ```
+   Anything running for minutes that starts with `do $$` or `delete` is the seed. Stop it with `select pg_cancel_backend(PID);`, using the number from the `pid` column.
+2. **Count it:** `select count(*) from profiles where email like 'lt-%@loadtest.example';`
+3. **Remove it:** paste `scripts/loadtest/remove_loadtest_data.sql` and Run. Each run works for about 20 seconds; Run again until it shows 0. It removes only `@loadtest.example` accounts and what they own.
+4. **Give the space back:** Run `vacuum full analyze;` on its own. It takes a minute or two and briefly locks tables, so do it when nobody is using the site.
 
 Don't point k6 at your Vercel site in a loop. Vercel's fair use rules forbid load testing without their permission, and the site is static files on their CDN anyway; the load lands on Supabase. Supabase asks Team and Enterprise customers to tell support 2 weeks before heavy load testing; Free and Pro projects don't need to.
 

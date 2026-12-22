@@ -6,6 +6,7 @@ import Segmented from '../components/Segmented.jsx';
 import { Modal } from '../components/Drawer.jsx';
 import { CapitalEnquiry, OfferingEnquiryForm, PillarHero, TONE, useCatalog } from '../components/Division.jsx';
 import { DIVISIONS } from '../data/divisions.js';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const MODAL_HEAD = {
   grow: ['GROW DIVISION ENQUIRY', 'Request Engineering Brief'],
@@ -43,25 +44,27 @@ export default function Offerings({ pillar }) {
           </div>
           {error && <p className="text-light-error font-body text-body-md">{error}</p>}
           {items === null && <p className="font-body text-body-md text-light-on-surface-variant">Loading offerings…</p>}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
-            {shown.map((it, i) => (
-              <article key={it.key} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-                className={`rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
-                <div className="flex flex-col gap-gutter-xs">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <Icon name={it.icon} className={`text-[22px] ${t.text}`} />
-                    <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>
+          <ShowMore items={shown} resetKey={filter} label="offerings">{(visible) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+              {visible.map((it, i) => (
+                <article key={it.key} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                  className={`rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <Icon name={it.icon} className={`text-[22px] ${t.text}`} />
+                      <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>
+                    </div>
+                    <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>
                   </div>
-                  <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>
-                </div>
-                <button type="button" onClick={() => (isFinance ? setPreselect(`item:${it.title}`) : setModalItem(it.title))}
-                  className={`w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change active:scale-[0.98] ${t.text} ${t.hoverBg}`}>
-                  {isFinance ? 'Select Offering' : 'Enquire'}
-                </button>
-              </article>
-            ))}
-          </div>
+                  <button type="button" onClick={() => (isFinance ? setPreselect(`item:${it.title}`) : setModalItem(it.title))}
+                    className={`w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-low font-label text-label-md transition-colors duration-state-change active:scale-[0.98] ${t.text} ${t.hoverBg}`}>
+                    {isFinance ? 'Select Offering' : 'Enquire'}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}</ShowMore>
         </section>
 
         {isFinance && <CapitalEnquiry capitalItems={items || []} preselect={preselect} onPreselectUsed={() => setPreselect(null)} />}

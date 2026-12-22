@@ -1,15 +1,17 @@
 -- Load-test data: 1 lakh (100,000) customers and everything they'd create.
--- FOR A STAGING SUPABASE PROJECT ONLY. Never run this on the live site.
--- See LOADTEST.md. Run it after jaipur-portal-supabase-schema.sql, in the SQL
--- Editor or with psql. It takes a few minutes; the SQL Editor may time out,
--- so psql is better:  psql "$STAGING_DB_URL" -f scripts/loadtest/seed_1lakh.sql
+-- FOR A SEPARATE STAGING SUPABASE PROJECT ONLY. Never run this on the live site:
+-- it adds about 550 MB, more than the Free plan's 500 MB database limit.
+-- See LOADTEST.md. Run it after jaipur-portal-supabase-schema.sql.
+-- It works in the SQL Editor and with psql. If the SQL Editor times out, lower
+-- n_customers below (for example to 20000) or use psql:
+--   psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f scripts/loadtest/seed_1lakh.sql
+-- To remove it again, run scripts/loadtest/remove_loadtest_data.sql.
 --
 -- Every login is  lt-<type>-<number>@loadtest.example  with password  Demo@1234
 -- (e.g. lt-customer-000001@loadtest.example, lt-provider-0001@loadtest.example,
 -- lt-staff-01@loadtest.example). Addresses end in .example, so no email is sent.
 -- Running it again first deletes the previous load-test data.
 
-\set ON_ERROR_STOP on
 set statement_timeout = 0;
 set jt.mute_email = 'on';
 

@@ -6,6 +6,7 @@ import { useToast } from './Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { formatDateTime } from '../lib/format.js';
 import { KIND_LABEL, SELLER, TYPE_LABEL, getMyListings, getMyPayout, mySellerStatus, savePayout } from '../lib/market.js';
+import { ShowMore } from './ShowMore.jsx';
 
 export function MyListingsCard() {
   const { user } = useAuth();
@@ -48,19 +49,21 @@ export function MyListingsCard() {
         </p>
       )}
       {listings?.length > 0 && (
-        <ul className="divide-y divide-light-outline-variant">
-          {listings.map((l) => (
-            <li key={l.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="min-w-0">
-                <p className="font-title text-title-md text-light-on-surface">{l.title}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{KIND_LABEL[l.kind]} · {TYPE_LABEL[l.itemType]} · {l.price}</p>
-              </div>
-              <span className={`font-mono text-label-sm ${l.hiddenByAdmin ? 'text-light-error' : l.active ? 'text-success' : 'text-light-on-surface-variant'}`}>
-                {l.hiddenByAdmin ? 'Hidden by Admin' : l.active ? 'Live' : 'Paused'}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ShowMore items={listings} label="listings">{(visible) => (
+          <ul className="divide-y divide-light-outline-variant">
+            {visible.map((l) => (
+              <li key={l.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
+                  <p className="font-title text-title-md text-light-on-surface">{l.title}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{KIND_LABEL[l.kind]} · {TYPE_LABEL[l.itemType]} · {l.price}</p>
+                </div>
+                <span className={`font-mono text-label-sm ${l.hiddenByAdmin ? 'text-light-error' : l.active ? 'text-success' : 'text-light-on-surface-variant'}`}>
+                  {l.hiddenByAdmin ? 'Hidden by Admin' : l.active ? 'Live' : 'Paused'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       )}
     </section>
   );

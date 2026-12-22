@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.5: enquiry flow, Meeting Room and 1 lakh user testing)
+# Jaipur Technology Portal (v0.5.1: enquiry flow, Meeting Room and 1 lakh user testing)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -24,6 +24,7 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 - **From enquiry to project** (Grow, Run and Visibility). The team asks scoping questions in the enquiry's own chat, the enquiry shows "Gathering Details", and the customer or the team fills in a brief: goal, scope, budget, timeline and file links. The team then sends a proposal with scope, price and milestones. When the customer accepts it in My Requests, the project starts with those milestones already in it. They can also decline it with a reason, and the team sends a revised one. Run enquiries use the same flow in place of the old Send Quote.
 - **Meeting Room** (`/meetings`). Video meetings held on the platform. Jaipur Technology schedules them, from an enquiry or the Meetings tab, and invites customers, providers or bank officers. Anyone can ask for one. People join from the page up to 15 minutes before the start, and the team writes notes afterwards that everyone gets. See "Video meetings (Daily)" below.
 - **Ready for 1 lakh users.** Tested with 1,00,000 customers and lakhs of requests; the team lists that loaded everything now show the 300 that need attention first, plus a Find box for anything older. See `LOADTEST.md` for the results and how to test on your own Supabase project.
+- **v0.5.1:** every list longer than 10 items shows the first 10 with **Show more** (10 more each press) and **Show less**. The Superadmin dashboard answers in under 0.25 s per call at 1 lakh users: read rules are now checked once per query instead of once per row, the links between tables have indexes, and the Tracking tab loads its customer list only when you open Customers. The 1 lakh seed runs in the SQL Editor, and `scripts/loadtest/remove_loadtest_data.sql` removes load-test data again.
 
 ## What was new in v0.4
 
@@ -221,6 +222,10 @@ The `VITE_` values are baked into the site at build time, so redeploy after chan
 - Money does not move through the portal. It shows customers how to pay Jaipur Technology and tracks payout status to providers; the payments themselves happen outside.
 
 ## What was tested
+
+**v0.5.1**
+- **Database:** all 29 groups of rule checks pass again with the faster read rules, so nobody sees more than before. Every Superadmin dashboard call was timed with 1 lakh users: all under 0.25 s. The cleanup script removed 1 lakh load-test users in 8 runs of about 20 seconds each and left the demo data as it was.
+- **Browser:** Show more and Show less checked on the Superadmin's Users, Requests, Orders, Projects, Support, Deliveries, Services, Email, Meetings, Tracking and Messages, and on customer pages, at desktop and phone size, with no sideways scrolling and no errors. The v0.4 and v0.5 walkthroughs still pass.
 
 **v0.5**
 - **Database:** the new schema applies twice on a fresh database and over a v0.4 database full of demo data, keeping every row. 11 new groups of rule checks pass for the enquiry flow and meetings: who can ask, brief, propose, accept, decline and withdraw, who can see, schedule, join and end a meeting, the email each step sends, and that nobody can write to the tables directly. The 18 v0.4 groups still pass.

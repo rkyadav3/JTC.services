@@ -15,6 +15,7 @@ import {
   SELLER, TYPE_LABEL, deleteListing, getMyListings, getMyPayout, mySellerStatus, requestSellerAccess,
   saveListing, sellerRequests, sellerUpdateRequest, setListingActive,
 } from '../lib/market.js';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const COPY = {
   vendor: {
@@ -230,31 +231,33 @@ export default function SellerConsole({ kind }) {
             {approved ? `No ${c.nounPlural.toLowerCase()} yet. Use List ${c.noun} to publish your first one.` : `Your ${c.nounPlural.toLowerCase()} appear here once your access is approved.`}
           </p>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-          {shown.map((l, i) => (
-            <article key={l.id} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up">
-              <div className="flex flex-col gap-gutter-xs">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="font-mono text-label-sm text-light-secondary">{TYPE_LABEL[l.itemType]} · {l.category}</span>
-                  <span className={`font-mono text-label-sm ${l.hiddenByAdmin ? 'text-light-error' : l.active ? 'text-success' : 'text-light-on-surface-variant'}`}>
-                    {l.hiddenByAdmin ? 'Hidden by Admin' : l.active ? 'Live' : 'Paused'}
-                  </span>
+        <ShowMore items={shown} resetKey={filter} label="listings">{(visible) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {visible.map((l, i) => (
+              <article key={l.id} style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up">
+                <div className="flex flex-col gap-gutter-xs">
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <span className="font-mono text-label-sm text-light-secondary">{TYPE_LABEL[l.itemType]} · {l.category}</span>
+                    <span className={`font-mono text-label-sm ${l.hiddenByAdmin ? 'text-light-error' : l.active ? 'text-success' : 'text-light-on-surface-variant'}`}>
+                      {l.hiddenByAdmin ? 'Hidden by Admin' : l.active ? 'Live' : 'Paused'}
+                    </span>
+                  </div>
+                  <h3 className="font-title text-title-md text-light-on-surface">{l.title}</h3>
+                  {l.summary && <p className="font-body text-body-sm text-light-on-surface-variant">{l.summary}</p>}
                 </div>
-                <h3 className="font-title text-title-md text-light-on-surface">{l.title}</h3>
-                {l.summary && <p className="font-body text-body-sm text-light-on-surface-variant">{l.summary}</p>}
-              </div>
-              <div className="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
-                <span className="font-mono text-label-sm text-light-primary tabular-nums">{l.price}</span>
-                <div className="flex items-center gap-gutter-md">
-                  <button type="button" onClick={() => edit(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">Edit</button>
-                  <button type="button" onClick={() => toggle(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">{l.active ? 'Pause' : 'Resume'}</button>
-                  <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>
+                <div className="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+                  <span className="font-mono text-label-sm text-light-primary tabular-nums">{l.price}</span>
+                  <div className="flex items-center gap-gutter-md">
+                    <button type="button" onClick={() => edit(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">Edit</button>
+                    <button type="button" onClick={() => toggle(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">{l.active ? 'Pause' : 'Resume'}</button>
+                    <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>
+                  </div>
                 </div>
-              </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account{l.pillar ? ` · Also on ${PILLAR_LABEL[l.pillar]}` : ''}</p>
-            </article>
-          ))}
-        </div>
+                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account{l.pillar ? ` · Also on ${PILLAR_LABEL[l.pillar]}` : ''}</p>
+              </article>
+            ))}
+          </div>
+        )}</ShowMore>
       </section>
 
       <section aria-labelledby="orders-heading" className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
@@ -263,29 +266,31 @@ export default function SellerConsole({ kind }) {
           <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology checks every order and enquiry first, then sends it here. Accept or decline each one. The buyer pays Jaipur Technology, and Jaipur Technology pays you once it is fulfilled.</p>
         </div>
         {requests.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No orders or enquiries yet.</p>}
-        <ul className="flex flex-col divide-y divide-light-outline-variant">
-          {requests.map((r) => (
-            <li key={r.id} className="py-gutter-md flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs min-w-0">
-                <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">#{r.ref}</span>
-                  <span className="font-label text-label-sm text-light-tertiary">{r.kind === 'order' ? 'Purchase Order' : 'Enquiry'}</span>
-                  <StatusBadge status={r.status} />
+        <ShowMore items={requests} label="orders">{(visible) => (
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {visible.map((r) => (
+              <li key={r.id} className="py-gutter-md flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+                <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">#{r.ref}</span>
+                    <span className="font-label text-label-sm text-light-tertiary">{r.kind === 'order' ? 'Purchase Order' : 'Enquiry'}</span>
+                    <StatusBadge status={r.status} />
+                  </div>
+                  <p className="font-title text-title-md text-light-on-surface">{r.title}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{r.buyer?.name} · {r.buyer?.company || r.company} · {timeAgo(r.createdAt)}{r.shipTo ? ` · Ship to ${r.shipTo}` : ''}</p>
+                  {r.notes && <p className="font-body text-body-sm text-light-on-surface">“{r.notes}”</p>}
+                  {r.sellerNote && <p className="font-body text-body-sm text-light-secondary">Your note: {r.sellerNote}</p>}
                 </div>
-                <p className="font-title text-title-md text-light-on-surface">{r.title}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{r.buyer?.name} · {r.buyer?.company || r.company} · {timeAgo(r.createdAt)}{r.shipTo ? ` · Ship to ${r.shipTo}` : ''}</p>
-                {r.notes && <p className="font-body text-body-sm text-light-on-surface">“{r.notes}”</p>}
-                {r.sellerNote && <p className="font-body text-body-sm text-light-secondary">Your note: {r.sellerNote}</p>}
-              </div>
-              <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-                <button type="button" onClick={() => chatWith(r)} className="jt-btn-soft"><Icon name="chat" className="text-[16px]" />Chat</button>
-                {r.status === 'forwarded' && <button type="button" onClick={() => setDecision({ request: r, status: 'accepted' })} className="jt-btn-primary">Accept</button>}
-                {r.status === 'accepted' && <button type="button" onClick={() => setDecision({ request: r, status: 'fulfilled' })} className="jt-btn-primary">Mark Fulfilled</button>}
-                {['forwarded', 'accepted'].includes(r.status) && <button type="button" onClick={() => setDecision({ request: r, status: 'declined' })} className="jt-btn-secondary">Decline</button>}
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+                  <button type="button" onClick={() => chatWith(r)} className="jt-btn-soft"><Icon name="chat" className="text-[16px]" />Chat</button>
+                  {r.status === 'forwarded' && <button type="button" onClick={() => setDecision({ request: r, status: 'accepted' })} className="jt-btn-primary">Accept</button>}
+                  {r.status === 'accepted' && <button type="button" onClick={() => setDecision({ request: r, status: 'fulfilled' })} className="jt-btn-primary">Mark Fulfilled</button>}
+                  {['forwarded', 'accepted'].includes(r.status) && <button type="button" onClick={() => setDecision({ request: r, status: 'declined' })} className="jt-btn-secondary">Decline</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       </section>
 
       <DecisionDialog decision={decision} onClose={() => setDecision(null)} onDone={() => { setDecision(null); load(); }} />

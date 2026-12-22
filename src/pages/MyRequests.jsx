@@ -14,6 +14,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { EnquiryFlowPanel } from '../components/EnquiryFlow.jsx';
 import { requestTag, requestTitle, timeAgo, formatDateTime } from '../lib/format.js';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const TAG_TONE = {
   run: 'bg-light-secondary-container text-light-on-secondary-container',
@@ -112,31 +113,33 @@ export default function MyRequests() {
             </div>
           </div>
         )}
-        <ul className="flex flex-col gap-gutter-md">
-          {shown.map((item, i) => (
-            <li key={item.id} style={{ animationDelay: `${Math.min(i, 6) * 60}ms` }}
-              className="rounded-lg border border-light-outline-variant p-gutter-md md:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md animate-fade-up hover:bg-light-surface-container-low transition-colors duration-state-change">
-              <div className="flex items-start gap-gutter-md min-w-0">
-                <div className="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center shrink-0 text-light-on-surface-variant">
-                  <Icon name={ICON[item.pillar]} className="text-[20px]" />
-                </div>
-                <div className="flex flex-col gap-gutter-xs min-w-0">
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${TAG_TONE[item.pillar]}`}>{requestTag(item)}</span>
-                    <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">#{item.ref}</span>
-                    <span className="font-mono text-label-sm text-light-on-surface-variant">{timeAgo(item.createdAt)}</span>
+        <ShowMore items={shown} label="requests">{(visible) => (
+          <ul className="flex flex-col gap-gutter-md">
+            {visible.map((item, i) => (
+              <li key={item.id} style={{ animationDelay: `${Math.min(i, 6) * 60}ms` }}
+                className="rounded-lg border border-light-outline-variant p-gutter-md md:p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md animate-fade-up hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <div className="flex items-start gap-gutter-md min-w-0">
+                  <div className="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center shrink-0 text-light-on-surface-variant">
+                    <Icon name={ICON[item.pillar]} className="text-[20px]" />
                   </div>
-                  <h3 className="font-title text-title-md text-light-on-surface">{requestTitle(item)}</h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant truncate">{subline(item)}</p>
+                  <div className="flex flex-col gap-gutter-xs min-w-0">
+                    <div className="flex flex-wrap items-center gap-gutter-sm">
+                      <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${TAG_TONE[item.pillar]}`}>{requestTag(item)}</span>
+                      <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">#{item.ref}</span>
+                      <span className="font-mono text-label-sm text-light-on-surface-variant">{timeAgo(item.createdAt)}</span>
+                    </div>
+                    <h3 className="font-title text-title-md text-light-on-surface">{requestTitle(item)}</h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant truncate">{subline(item)}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-gutter-sm shrink-0">
-                <StatusBadge status={item.status} />
-                <button type="button" onClick={() => setOpen(item)} className="jt-btn-soft">Details</button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="flex items-center gap-gutter-sm shrink-0">
+                  <StatusBadge status={item.status} />
+                  <button type="button" onClick={() => setOpen(item)} className="jt-btn-soft">Details</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}</ShowMore>
       </section>
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `#${open.ref}` : ''} wide={open?.type === 'enquiry' && open?.flow}

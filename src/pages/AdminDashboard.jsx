@@ -19,6 +19,7 @@ import {
   AttentionStrip, FindWork, DeliveriesPanel, EmailPanel, OPS_TABS, OrdersPanel, ProjectsPanel, ServicesPanel, SettingsPanel, SupportPanel,
   TrackingPanel, teamChatWith, useTabParam,
 } from '../components/Ops.jsx';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 const RUN_GROUP = Object.fromEntries(DIVISIONS.run.groups);
 const formName = (r) => (r.type === 'loan' ? 'Bank Loan Enquiry Form' : r.pillar === 'finance' ? 'Capital Offering Enquiry' : FORM_NAME[r.pillar]);
@@ -147,36 +148,38 @@ export default function AdminDashboard() {
           </div>
           <Segmented value={pillarFilter} onChange={setPillarFilter} options={[['all', 'All'], ['grow', 'Grow'], ['run', 'Run'], ['visibility', 'Visibility'], ['finance', 'Finance']]} />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[860px]">
-            <thead>
-              <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
-                {['USER & COMPANY', 'PILLAR', 'FORM FILLED', 'SERVICE INTEREST', 'STATUS', 'LAST ACTIVE', 'ACTION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 6 ? 'text-right pr-0' : ''}`}>{h}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {tableRows.length === 0 && <tr><td colSpan={7} className="py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">No submissions yet.</td></tr>}
-              {tableRows.map((r) => (
-                <tr key={r.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
-                  <td className="py-gutter-md pr-gutter-md">
-                    <div className="flex flex-col">
-                      <span className="font-body text-body-md text-light-on-surface font-semibold">{r.user?.name}</span>
-                      <span className="font-body text-body-sm text-light-on-surface-variant">{r.company || r.user?.company}</span>
-                    </div>
-                  </td>
-                  <td className="py-gutter-md pr-gutter-md"><PillarChip pillar={r.pillar} /></td>
-                  <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{formName(r)} <span className="font-mono text-label-sm text-light-on-surface-variant">#{r.ref}</span></td>
-                  <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface-variant">{requestTitle(r)}</td>
-                  <td className="py-gutter-md pr-gutter-md"><StatusBadge status={r.status} /></td>
-                  <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">{timeAgo(r.user?.lastSeenAt)}</td>
-                  <td className="py-gutter-md text-right">{isFlow(r)
-                    ? <button type="button" onClick={() => setWorkspace(r)} className="jt-btn-soft">Open</button>
-                    : <button type="button" onClick={() => setInspect(r)} className="jt-btn-soft">Inspect</button>}</td>
+        <ShowMore items={tableRows} label="requests">{(visible) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[860px]">
+              <thead>
+                <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
+                  {['USER & COMPANY', 'PILLAR', 'FORM FILLED', 'SERVICE INTEREST', 'STATUS', 'LAST ACTIVE', 'ACTION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 6 ? 'text-right pr-0' : ''}`}>{h}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-light-outline-variant">
+                {tableRows.length === 0 && <tr><td colSpan={7} className="py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">No submissions yet.</td></tr>}
+                {visible.map((r) => (
+                  <tr key={r.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                    <td className="py-gutter-md pr-gutter-md">
+                      <div className="flex flex-col">
+                        <span className="font-body text-body-md text-light-on-surface font-semibold">{r.user?.name}</span>
+                        <span className="font-body text-body-sm text-light-on-surface-variant">{r.company || r.user?.company}</span>
+                      </div>
+                    </td>
+                    <td className="py-gutter-md pr-gutter-md"><PillarChip pillar={r.pillar} /></td>
+                    <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{formName(r)} <span className="font-mono text-label-sm text-light-on-surface-variant">#{r.ref}</span></td>
+                    <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface-variant">{requestTitle(r)}</td>
+                    <td className="py-gutter-md pr-gutter-md"><StatusBadge status={r.status} /></td>
+                    <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">{timeAgo(r.user?.lastSeenAt)}</td>
+                    <td className="py-gutter-md text-right">{isFlow(r)
+                      ? <button type="button" onClick={() => setWorkspace(r)} className="jt-btn-soft">Open</button>
+                      : <button type="button" onClick={() => setInspect(r)} className="jt-btn-soft">Inspect</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}</ShowMore>
       </section>
 
       {/* Run product enquiries */}
@@ -189,26 +192,28 @@ export default function AdminDashboard() {
           <Segmented value={productFilter} onChange={setProductFilter} options={[['all', 'All'], ...DIVISIONS.run.groups]} />
         </div>
         {products.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No product enquiries in this view.</p>}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-          {products.map((p) => (
-            <article key={p.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="px-gutter-sm py-0.5 rounded-full font-label text-label-sm bg-light-secondary-container text-light-on-secondary-container">{RUN_GROUP[p.itemGroup] || 'Run Module'}</span>
-                <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">#{p.ref}</span>
-              </div>
-              <h3 className="font-title text-title-md text-light-on-surface">{p.item}</h3>
-              <p className="font-body text-body-sm text-light-on-surface-variant">By {p.user?.name} ({p.company}) · {p.notes}</p>
-              <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
-                <StatusBadge status={p.status} />
-                <div className="flex gap-gutter-xs">
-                  <button type="button" onClick={() => setWorkspace(p)} className={['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status)
-                    ? 'px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]' : 'jt-btn-soft'}>
-                    {['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status) ? 'Scope & Propose' : 'Open'}</button>
+        <ShowMore items={products} label="enquiries">{(visible) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            {visible.map((p) => (
+              <article key={p.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="px-gutter-sm py-0.5 rounded-full font-label text-label-sm bg-light-secondary-container text-light-on-secondary-container">{RUN_GROUP[p.itemGroup] || 'Run Module'}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">#{p.ref}</span>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
+                <h3 className="font-title text-title-md text-light-on-surface">{p.item}</h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">By {p.user?.name} ({p.company}) · {p.notes}</p>
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
+                  <StatusBadge status={p.status} />
+                  <div className="flex gap-gutter-xs">
+                    <button type="button" onClick={() => setWorkspace(p)} className={['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status)
+                      ? 'px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]' : 'jt-btn-soft'}>
+                      {['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status) ? 'Scope & Propose' : 'Open'}</button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}</ShowMore>
       </section>
 
       {/* Offers + finance routing */}
@@ -225,20 +230,22 @@ export default function AdminDashboard() {
             <p className="font-body text-body-sm text-light-on-surface-variant">Enquiries arrive here and route directly to the partner Bank via Superadmin.</p>
           </div>
           {financeQueue.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">Nothing waiting to be routed.</p>}
-          <div className="flex flex-col gap-gutter-sm">
-            {financeQueue.map((l) => (
-              <div key={l.id} className="rounded border border-light-outline-variant p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
-                <div>
-                  <p className="font-body text-body-md text-light-on-surface font-semibold">{l.company} · <span className="font-mono tabular-nums">{l.amountText}</span></p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">Target: {l.offerTitle} ({l.bank?.shortName}) · #{l.ref}</p>
+          <ShowMore items={financeQueue} label="applications">{(visible) => (
+            <div className="flex flex-col gap-gutter-sm">
+              {visible.map((l) => (
+                <div key={l.id} className="rounded border border-light-outline-variant p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p className="font-body text-body-md text-light-on-surface font-semibold">{l.company} · <span className="font-mono tabular-nums">{l.amountText}</span></p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">Target: {l.offerTitle} ({l.bank?.shortName}) · #{l.ref}</p>
+                  </div>
+                  <div className="flex gap-gutter-xs shrink-0">
+                    <button type="button" onClick={() => setInspect(l)} className="jt-btn-soft">Inspect</button>
+                    <button type="button" onClick={() => routeLoan(l)} className="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]">Route to Bank</button>
+                  </div>
                 </div>
-                <div className="flex gap-gutter-xs shrink-0">
-                  <button type="button" onClick={() => setInspect(l)} className="jt-btn-soft">Inspect</button>
-                  <button type="button" onClick={() => routeLoan(l)} className="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]">Route to Bank</button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}</ShowMore>
         </div>
       </section>
 
@@ -365,20 +372,22 @@ function OffersPanel({ offers, banks, onChange }) {
           </div>
         </form>
       )}
-      <ul className="divide-y divide-light-outline-variant">
-        {offers.map((o) => (
-          <li key={o.id} className={`py-gutter-sm flex items-center justify-between gap-gutter-sm ${o.active ? '' : 'opacity-60'}`}>
-            <div className="min-w-0">
-              <p className="font-body text-body-md text-light-on-surface font-semibold truncate">{o.title}</p>
-              <p className="font-body text-body-sm text-light-on-surface-variant truncate">{o.cap || o.bank.name}</p>
-            </div>
-            <div className="flex items-center gap-gutter-sm shrink-0">
-              <span className="font-mono text-label-sm text-light-secondary tabular-nums">{o.rate}</span>
-              <button type="button" onClick={() => toggle(o)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary underline">{o.active ? 'Hide' : 'Show'}</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <ShowMore items={offers} label="offers">{(visible) => (
+        <ul className="divide-y divide-light-outline-variant">
+          {visible.map((o) => (
+            <li key={o.id} className={`py-gutter-sm flex items-center justify-between gap-gutter-sm ${o.active ? '' : 'opacity-60'}`}>
+              <div className="min-w-0">
+                <p className="font-body text-body-md text-light-on-surface font-semibold truncate">{o.title}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant truncate">{o.cap || o.bank.name}</p>
+              </div>
+              <div className="flex items-center gap-gutter-sm shrink-0">
+                <span className="font-mono text-label-sm text-light-secondary tabular-nums">{o.rate}</span>
+                <button type="button" onClick={() => toggle(o)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary underline">{o.active ? 'Hide' : 'Show'}</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}</ShowMore>
     </div>
   );
 }
@@ -430,45 +439,47 @@ function UsersPanel({ banks, onChange }) {
           <button type="button" onClick={() => setAdding(true)} className="jt-btn-primary"><Icon name="person_add" /><span>Add User</span></button>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[820px]">
-          <thead>
-            <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
-              {['NAME & EMAIL', 'COMPANY / BANK', 'ROLE', 'LAST ACTIVE', 'STATUS', 'ACTION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 5 ? 'text-right pr-0' : ''}`}>{h}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-light-outline-variant">
-            {users.map((u) => (
-              <tr key={u.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <td className="py-gutter-md pr-gutter-md">
-                  <div className="flex flex-col"><span className="font-body text-body-md text-light-on-surface font-semibold">{u.name}{u.id === me.id ? ' (you)' : ''}</span><span className="font-body text-body-sm text-light-on-surface-variant">{u.email}</span></div>
-                </td>
-                <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{u.role === 'partner' ? u.bank?.name : u.company}</td>
-                <td className="py-gutter-md pr-gutter-md">
-                  <select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === me.id}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      if (next === 'partner') return toast('To make someone a bank officer, add them with Add User and pick their bank.', 'error');
-                      if (window.confirm(`Change ${u.name} to ${ROLE_LABEL[next]}?`)) update(u, { role: next }, `${u.name} is now ${ROLE_LABEL[next]}.`);
-                    }}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest py-1 pl-2 pr-8 font-label text-label-sm">
-                    {Object.entries(ROLE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
-                </td>
-                <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap">{timeAgo(u.lastSeenAt)}</td>
-                <td className="py-gutter-md pr-gutter-md">
-                  <span className={`font-label text-label-sm ${u.active ? 'text-light-secondary' : 'text-light-error'}`}>{u.active ? 'Active' : 'Deactivated'}</span>
-                </td>
-                <td className="py-gutter-md text-right">
-                  {u.id !== me.id && (
-                    <button type="button" onClick={() => update(u, { active: !u.active }, u.active ? `${u.name} deactivated.` : `${u.name} reactivated.`)} className="jt-btn-soft">{u.active ? 'Deactivate' : 'Reactivate'}</button>
-                  )}
-                </td>
+      <ShowMore items={users} label="users">{(visible) => (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr className="border-b border-light-outline-variant text-light-on-surface-variant">
+                {['NAME & EMAIL', 'COMPANY / BANK', 'ROLE', 'LAST ACTIVE', 'STATUS', 'ACTION'].map((h, i) => <th key={h} className={`py-gutter-sm pr-gutter-md font-label text-label-sm ${i === 5 ? 'text-right pr-0' : ''}`}>{h}</th>)}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant">
+              {visible.map((u) => (
+                <tr key={u.id} className="hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <td className="py-gutter-md pr-gutter-md">
+                    <div className="flex flex-col"><span className="font-body text-body-md text-light-on-surface font-semibold">{u.name}{u.id === me.id ? ' (you)' : ''}</span><span className="font-body text-body-sm text-light-on-surface-variant">{u.email}</span></div>
+                  </td>
+                  <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface">{u.role === 'partner' ? u.bank?.name : u.company}</td>
+                  <td className="py-gutter-md pr-gutter-md">
+                    <select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === me.id}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === 'partner') return toast('To make someone a bank officer, add them with Add User and pick their bank.', 'error');
+                        if (window.confirm(`Change ${u.name} to ${ROLE_LABEL[next]}?`)) update(u, { role: next }, `${u.name} is now ${ROLE_LABEL[next]}.`);
+                      }}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest py-1 pl-2 pr-8 font-label text-label-sm">
+                      {Object.entries(ROLE_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </td>
+                  <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap">{timeAgo(u.lastSeenAt)}</td>
+                  <td className="py-gutter-md pr-gutter-md">
+                    <span className={`font-label text-label-sm ${u.active ? 'text-light-secondary' : 'text-light-error'}`}>{u.active ? 'Active' : 'Deactivated'}</span>
+                  </td>
+                  <td className="py-gutter-md text-right">
+                    {u.id !== me.id && (
+                      <button type="button" onClick={() => update(u, { active: !u.active }, u.active ? `${u.name} deactivated.` : `${u.name} reactivated.`)} className="jt-btn-soft">{u.active ? 'Deactivate' : 'Reactivate'}</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}</ShowMore>
 
       <Modal open={adding} title="Add User" onClose={() => setAdding(false)}>
         <form onSubmit={create} className="flex flex-col gap-gutter-md">

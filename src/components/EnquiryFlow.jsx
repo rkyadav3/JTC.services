@@ -13,6 +13,7 @@ import {
 } from '../lib/platform.js';
 import { formatDate, formatDateTime } from '../lib/format.js';
 import { MeetingMini, RequestMeetingButton, ScheduleMeetingButton } from './Meetings.jsx';
+import { ShowMore } from './ShowMore.jsx';
 
 export function FlowStepper({ status }) {
   const at = flowStep(status);
@@ -142,12 +143,14 @@ function ProposalCard({ p, who, onChanged }) {
         {p.validUntil && <span><span className="text-light-on-surface-variant">Valid until </span>{formatDate(p.validUntil)}</span>}
       </div>
       <p className="font-body text-body-sm text-light-on-surface whitespace-pre-line">{p.scope}</p>
-      <ol className="flex flex-col gap-1 font-body text-body-sm list-decimal pl-gutter-lg">
-        {p.milestones.map((m, i) => (
-          <li key={i}><span className="text-light-on-surface">{m.title}</span>
-            <span className="text-light-on-surface-variant">{m.dueOn ? ` · by ${formatDate(m.dueOn)}` : ''}{m.amountText ? ` · ${m.amountText}` : ''}</span></li>
-        ))}
-      </ol>
+      <ShowMore items={p.milestones} label="milestones">{(visible) => (
+        <ol className="flex flex-col gap-1 font-body text-body-sm list-decimal pl-gutter-lg">
+          {visible.map((m, i) => (
+            <li key={i}><span className="text-light-on-surface">{m.title}</span>
+              <span className="text-light-on-surface-variant">{m.dueOn ? ` · by ${formatDate(m.dueOn)}` : ''}{m.amountText ? ` · ${m.amountText}` : ''}</span></li>
+          ))}
+        </ol>
+      )}</ShowMore>
       {p.terms && <p className="font-body text-body-sm text-light-on-surface-variant whitespace-pre-line"><span className="font-label">Terms: </span>{p.terms}</p>}
       {p.declineReason && <p className="font-body text-body-sm text-light-on-surface-variant"><span className="font-label">Declined because: </span>{p.declineReason}</p>}
       {p.project && <Link to={who === 'customer' ? '/dashboard?tab=projects' : '/admin?tab=projects'} className="text-light-primary font-label text-label-md hover:underline self-start">Project {p.project.ref} started →</Link>}
@@ -288,12 +291,12 @@ export function EnquiryFlowPanel({ enquiryId, who, onChanged, onOpenThread }) {
       {d.meetings.length > 0 && (
         <div className="flex flex-col gap-gutter-xs">
           <h4 className="font-label text-label-lg text-light-on-surface">Meetings</h4>
-          {d.meetings.map((m) => <MeetingMini key={m.id} m={m} />)}
+          <ShowMore items={d.meetings} label="meetings">{(visible) => visible.map((m) => <MeetingMini key={m.id} m={m} />)}</ShowMore>
         </div>
       )}
       <BriefCard detail={d} canEdit={canBrief} onSaved={changed} who={who} />
       {proposing && <ProposalForm detail={d} onSent={changed} onCancel={() => setProposing(false)} />}
-      {d.proposals.map((p) => <ProposalCard key={p.id} p={p} who={who} onChanged={changed} />)}
+      <ShowMore items={d.proposals} label="proposals">{(visible) => visible.map((p) => <ProposalCard key={p.id} p={p} who={who} onChanged={changed} />)}</ShowMore>
       {who === 'customer' && d.proposals.length === 0 && !locked && (
         <p className="font-body text-body-sm text-light-on-surface-variant">No proposal yet. Jaipur Technology sends one once they understand what you need.</p>
       )}

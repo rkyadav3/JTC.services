@@ -6,6 +6,7 @@ import { ChatThread } from '../components/Chat.jsx';
 import { Empty, NewTicketForm, TicketCard } from '../components/Work.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { assignedTickets, myTickets } from '../lib/platform.js';
+import { ShowMore } from '../components/ShowMore.jsx';
 
 export default function Support() {
   const { user } = useAuth();
@@ -42,13 +43,13 @@ export default function Support() {
             <section className="jt-section-card">
               <h2 className="font-title text-title-lg text-light-on-surface">Assigned to you by Jaipur Technology</h2>
               {assigned.length === 0 && <Empty>No tickets assigned to you.</Empty>}
-              {assigned.map((t) => <TicketCard key={t.id} ticket={t} view="assignee" onChanged={load} onOpenChat={setThread} />)}
+              <ShowMore items={assigned} label="tickets">{(visible) => visible.map((t) => <TicketCard key={t.id} ticket={t} view="assignee" onChanged={load} onOpenChat={setThread} />)}</ShowMore>
             </section>
           )}
           <section className="jt-section-card">
             <h2 className="font-title text-title-lg text-light-on-surface">My tickets</h2>
             {mine && mine.length === 0 && <Empty>No tickets yet.</Empty>}
-            {(mine || []).map((t) => <TicketCard key={t.id} ticket={t} view="opener" onChanged={load} onOpenChat={setThread} />)}
+            <ShowMore items={mine || []} label="tickets">{(visible) => visible.map((t) => <TicketCard key={t.id} ticket={t} view="opener" onChanged={load} onOpenChat={setThread} />)}</ShowMore>
           </section>
         </div>
         <div className="jt-card p-gutter-lg flex flex-col min-h-[420px] lg:sticky lg:top-24">
