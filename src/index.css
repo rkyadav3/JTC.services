@@ -90,3 +90,12 @@
   .jt-bar, .jt-tick { transform: none; opacity: 1; }
   .jt-flow, .jt-ring, .jt-orbit, .jt-orbit-rev, .jt-float, .jt-sweep { animation: none !important; }
 }
+
+/* Popups: a form's last row of buttons stays in view at the bottom while the rest scrolls */
+.jt-modal-body > form > :last-child:has(button[type='submit']),
+.jt-modal-body > * > form > :last-child:has(button[type='submit']) {
+  position: sticky; bottom: -24px; z-index: 1;
+  margin-bottom: -24px; padding: 12px 0 24px;
+  background: #FFFFFF; border-top: 1px solid #E4BEB9;
+}
+.jt-modal-body > form.grid > :last-child:has(button[type='submit']) { grid-column: 1 / -1; }

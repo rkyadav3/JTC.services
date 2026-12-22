@@ -7,6 +7,7 @@ import { Link, Navigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
 import Segmented from '../components/Segmented.jsx';
+import { Modal } from '../components/Drawer.jsx';
 import { FormError, Field } from '../components/Field.jsx';
 import { PillarChip, StatusBadge } from '../components/Badges.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -466,10 +467,9 @@ function ProviderDashboard() {
         </>
       )}
 
-      {decision && (
-        <div className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-gutter-md" onMouseDown={(e) => e.target === e.currentTarget && setDecision(null)}>
-          <form role="dialog" aria-modal="true" aria-label={`${DECISION[decision.status]} ${decision.order.ref}`} onSubmit={decide} className="w-full max-w-lg jt-card p-gutter-lg flex flex-col gap-gutter-md animate-fade-up">
-            <h3 className="font-title text-title-lg text-light-on-surface">{DECISION[decision.status]} {decision.order.ref}</h3>
+      <Modal open={!!decision} title={decision ? `${DECISION[decision.status]} ${decision.order.ref}` : ''} onClose={() => setDecision(null)}>
+        {decision && (
+          <form onSubmit={decide} className="flex flex-col gap-gutter-md">
             <p className="font-body text-body-md text-light-on-surface-variant">{decision.order.title} for {decision.order.buyer?.company}. The customer and Jaipur Technology see your note.</p>
             <Field label={decision.status === 'declined' ? 'Reason' : 'Note'} htmlFor="pv-note">
               <textarea id="pv-note" rows={3} maxLength={2000} required={decision.status === 'declined'} value={note} onChange={(e) => setNote(e.target.value)} className="jt-input" />
@@ -479,8 +479,8 @@ function ProviderDashboard() {
               <button type="submit" className="jt-btn-primary">{DECISION[decision.status]}</button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </Modal>
       {chat.drawer}
     </PageShell>
   );
