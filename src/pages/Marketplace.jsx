@@ -49,7 +49,7 @@ export default function Marketplace() {
         <span className="font-mono text-label-sm text-light-tertiary">UNIFIED MARKETPLACE · BUYERS, RESELLERS &amp; END CUSTOMERS</span>
         <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">All Providers Marketplace</h1>
         <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl text-pretty">
-          System Houses &amp; SIs, Engineers, and Manufacturing End Customers can browse every approved provider&apos;s Software, Hardware, and Services here. Sign in is required to buy.
+          System Houses &amp; SIs, Engineers, and Manufacturing End Customers can browse Jaipur Technology&apos;s own services and every approved provider&apos;s Software, Hardware, and Services here. You buy from Jaipur Technology, which works with the provider for you, so there is one place to pay, track and get support. Sign in is required to buy.
         </p>
       </section>
 
@@ -121,7 +121,7 @@ function ResellerPanel({ role, onChanged }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setReq((r) => ({ ...r, org: r.org || user?.company || '' })); }, [user]);
 
-  const approved = user?.role === 'superadmin' || status?.status === 'approved';
+  const approved = ['staff', 'superadmin'].includes(user?.role) || status?.status === 'approved';
   const pending = status?.status === 'pending';
 
   async function sendRequest(e) {
@@ -129,7 +129,7 @@ function ResellerPanel({ role, onChanged }) {
     setBusy(true); setError('');
     try {
       await requestSellerAccess('reseller', { org: req.org, gst: req.gst, focus: role === 'engineer' ? 'Field Engineer' : 'System House / SI', note: 'List own Services & Products in Marketplace' });
-      toast('Reseller publishing request sent to Superadmin.');
+      toast('Your provider application was sent to the Jaipur Technology Superadmin.');
       load();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }

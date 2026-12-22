@@ -84,8 +84,9 @@ export const useAuth = () => useContext(AuthContext);
 
 export function homeFor(user) {
   if (!user) return '/';
-  if (user.role === 'superadmin') return '/admin';
+  if (user.role === 'superadmin' || user.role === 'staff') return '/admin';
   if (user.role === 'partner') return '/partner';
+  if (user.role === 'provider') return '/dashboard';
   const landing = { grow: '/grow', run: '/run', visibility: '/visibility', finance: '/finance' };
   return landing[user.defaultLanding] || '/'; // 'overview' = the four-pillar portal home
 }

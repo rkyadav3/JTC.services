@@ -1,0 +1,25 @@
+// Builds jaipur-portal-supabase-schema.sql from the files in supabase/migrations,
+// so the SQL Editor gets everything in the right order in one paste.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dir = path.resolve('supabase/migrations');
+const parts = [
+  ['20261221090000_jaipur_portal.sql', 'Part 1: portal tables, security rules, functions and the offerings catalogue'],
+  ['20261221110000_marketplace.sql', 'Part 2: marketplace (providers, listings, orders through Jaipur Technology, payout details)'],
+  ['20261222090000_platform.sql', 'Part 3: platform (projects, deliveries, services, support, chat, email, tracking)'],
+  ['20261221090100_demo_seed_function.sql', 'Part 4: seed_demo_data(), used only by npm run seed'],
+  ['20261222090100_platform_demo_seed.sql', 'Part 5: seed_platform_demo(), used only by npm run seed'],
+];
+let out = `-- Jaipur Technology portal: Supabase schema (v0.4, platform)
+-- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
+-- Safe to run again; it updates functions and keeps existing data.
+-- Works on a new project, on one with a starter "profiles" table, and on a v0.2 or v0.3 database.
+-- The rules it enforces are written out in Rules.md.
+${parts.map(([, t]) => `-- ${t}.`).join('\n')}
+`;
+for (const [file, title] of parts) {
+  out += `\n-- ════════════ ${title} ════════════\n\n` + fs.readFileSync(path.join(dir, file), 'utf8');
+}
+fs.writeFileSync('jaipur-portal-supabase-schema.sql', out);
+console.log('Wrote jaipur-portal-supabase-schema.sql', out.split('\n').length, 'lines');

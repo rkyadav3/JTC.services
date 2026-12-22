@@ -9,6 +9,10 @@ import Segmented from '../components/Segmented.jsx';
 import { partnerDecide, partnerOverview, partnerSaveOffer, partnerSetOfferActive } from '../lib/db.js';
 import { useToast } from '../components/Toast.jsx';
 import { formatDateTime, timeAgo } from '../lib/format.js';
+import { Link } from 'react-router-dom';
+import { ChatDrawer } from '../components/Chat.jsx';
+import { StatTile } from '../components/Work.jsx';
+import { openLoanChat, openSupportChat, partnerStats } from '../lib/platform.js';
 
 const EMPTY_OFFER = { title: '', rate: '', cap: '', description: '' };
 
@@ -23,7 +27,13 @@ export default function PartnerPortal() {
   const [open, setOpen] = useState(null);
   const [decision, setDecision] = useState({ kind: '', note: '', error: '', busy: false });
 
-  const load = () => partnerOverview().then(setData).catch((e) => setError(e.message));
+  const [stats, setStats] = useState(null);
+  const [chat, setChat] = useState(null);
+  const load = () => {
+    partnerStats().then(setStats).catch(() => {});
+    return partnerOverview().then(setData).catch((e) => setError(e.message));
+  };
+  const openChat = async (fn) => { try { setChat({ threadId: await fn() }); } catch (e) { toast(e.message, 'error'); } };
   useEffect(() => { load(); }, []);
 
   async function publish(e) {
@@ -65,13 +75,30 @@ export default function PartnerPortal() {
 
   return (
     <PageShell section="Bank Partner" action={
-      <button type="button" onClick={() => setShowOffer((s) => !s)} className="jt-btn-primary bg-light-tertiary hover:bg-light-tertiary-container"><Icon name={showOffer ? 'close' : 'add'} /><span className="hidden sm:inline">{showOffer ? 'Close' : 'Post New Offer'}</span></button>
+      <>
+        <button type="button" onClick={() => setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>
+        <button type="button" onClick={() => setShowOffer((s) => !s)} className="jt-btn-primary bg-light-tertiary hover:bg-light-tertiary-container"><Icon name={showOffer ? 'close' : 'add'} /><span className="hidden sm:inline">{showOffer ? 'Close' : 'Post New Offer'}</span></button>
+      </>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
         <span className="font-mono text-label-sm text-light-tertiary">FINANCIER / BANK DESK · {data.bank.name.toUpperCase()}</span>
         <h1 className="font-headline text-headline-lg text-light-on-surface">Partner Bank Portal</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">Review industrial loan enquiries routed directly from Jaipur Technology Superadmin, publish credit offers, and issue term sheets.</p>
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">Review loan applications that Jaipur Technology has checked and sent to you, publish credit offers, and issue term sheets. You talk to applicants through Jaipur Technology, so their email and phone number are not shown.</p>
       </section>
+
+      {stats && (
+        <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+          <StatTile icon="pending_actions" label="Awaiting your decision" value={stats.awaiting} tone="text-light-tertiary" />
+          <StatTile icon="description" label="Term sheets issued" value={stats.termSheets} />
+          <StatTile icon="check_circle" label="Approved" value={stats.approved} tone="text-success" />
+          <StatTile icon="cancel" label="Declined" value={stats.declined} tone="text-light-error" />
+          <StatTile icon="groups" label="Clients" value={stats.clients} />
+        </section>
+      )}
+      <div className="flex flex-wrap gap-gutter-sm">
+        <button type="button" onClick={() => openChat(openSupportChat)} className="jt-btn-secondary"><Icon name="support_agent" />Message Jaipur Technology</button>
+        <Link to="/support" className="jt-btn-secondary"><Icon name="confirmation_number" />Support Tickets{stats?.ticketsOpen ? ` (${stats.ticketsOpen} open)` : ''}</Link>
+      </div>
 
       {showOffer && (
         <section className="jt-card p-gutter-lg md:p-gutter-xl animate-fade-up">
@@ -93,7 +120,7 @@ export default function PartnerPortal() {
         <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-title text-title-lg text-light-on-surface">Enquiries Routed via Superadmin</h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Verified industrial applicants forwarded to your Bank desk.</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">Applicants Jaipur Technology checked and sent to your desk.</p>
           </div>
           <Segmented value={filter} onChange={setFilter} options={[['open', `Awaiting Decision (${openCount})`], ['decided', 'Decided'], ['all', 'All']]} />
         </div>
@@ -158,7 +185,7 @@ export default function PartnerPortal() {
           <>
             <div className="flex items-center gap-gutter-sm"><StatusBadge status={open.status} /></div>
             <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm">
-              <dt className="text-light-on-surface-variant">Applicant</dt><dd>{open.applicant?.name} · {open.applicant?.email}</dd>
+              <dt className="text-light-on-surface-variant">Applicant</dt><dd>{open.applicant?.name} · {open.applicant?.company}</dd>
               <dt className="text-light-on-surface-variant">Offer</dt><dd>{open.offerTitle}</dd>
               <dt className="text-light-on-surface-variant">Amount</dt><dd className="font-mono tabular-nums">{open.amountText}</dd>
               <dt className="text-light-on-surface-variant">Routed</dt><dd>{formatDateTime(open.routedAt)}</dd>
@@ -182,10 +209,12 @@ export default function PartnerPortal() {
               </form>
             )}
             <h4 className="font-label text-label-lg text-light-on-surface pt-gutter-sm">Timeline</h4>
+            <button type="button" onClick={() => openChat(() => openLoanChat(open.id))} className="jt-btn-soft self-start"><Icon name="chat" />Chat with the applicant and Jaipur Technology</button>
             <Timeline history={open.history} />
           </>
         )}
       </Drawer>
+      <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
     </PageShell>
   );
 }

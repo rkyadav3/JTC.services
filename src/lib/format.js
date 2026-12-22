@@ -9,14 +9,49 @@ export const STATUS = {
   term_sheet_issued: { label: 'Term Sheet Issued', tone: 'teal' },
   approved: { label: 'Approved', tone: 'success' },
   declined: { label: 'Declined', tone: 'error' },
-  placed: { label: 'Placed', tone: 'neutral' },
+  placed: { label: 'With Jaipur Technology', tone: 'neutral' },
+  forwarded: { label: 'Sent to Provider', tone: 'info' },
   accepted: { label: 'Accepted', tone: 'teal' },
   fulfilled: { label: 'Fulfilled', tone: 'success' },
   cancelled: { label: 'Cancelled', tone: 'muted' },
   pending: { label: 'Pending Approval', tone: 'warning' },
+  paid: { label: 'Paid', tone: 'success' },
   rejected: { label: 'Rejected', tone: 'error' },
   revoked: { label: 'Revoked', tone: 'error' },
+  planning: { label: 'Planning', tone: 'neutral' },
+  in_progress: { label: 'In Progress', tone: 'info' },
+  on_hold: { label: 'On Hold', tone: 'warning' },
+  review: { label: 'Ready for Review', tone: 'teal' },
+  completed: { label: 'Completed', tone: 'success' },
+  preparing: { label: 'Preparing', tone: 'neutral' },
+  dispatched: { label: 'Dispatched', tone: 'info' },
+  in_transit: { label: 'In Transit', tone: 'info' },
+  out_for_delivery: { label: 'Out for Delivery', tone: 'teal' },
+  delivered: { label: 'Delivered', tone: 'success' },
+  failed: { label: 'Failed', tone: 'error' },
+  returned: { label: 'Returned', tone: 'muted' },
+  open: { label: 'Open', tone: 'warning' },
+  waiting_on_user: { label: 'Waiting on You', tone: 'teal' },
+  resolved: { label: 'Resolved', tone: 'success' },
+  active: { label: 'Active', tone: 'success' },
+  paused: { label: 'Paused', tone: 'muted' },
+  ended: { label: 'Ended', tone: 'muted' },
+  operational: { label: 'Operational', tone: 'success' },
+  degraded: { label: 'Degraded', tone: 'warning' },
+  down: { label: 'Down', tone: 'error' },
+  maintenance: { label: 'Maintenance', tone: 'info' },
+  unknown: { label: 'Not checked yet', tone: 'muted' },
+  not_due: { label: 'Payout Not Due', tone: 'muted' },
+  queued: { label: 'Queued', tone: 'neutral' },
+  sending: { label: 'Sending', tone: 'info' },
+  sent: { label: 'Sent', tone: 'success' },
+  skipped: { label: 'Skipped', tone: 'muted' },
 };
+
+export function formatDate(date) {
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export const PILLAR_LABEL = { grow: 'Grow', run: 'Run', visibility: 'Visibility', finance: 'Finance' };
 

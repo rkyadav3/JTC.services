@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { ChatDrawer } from './Chat.jsx';
 import { Link, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import Drawer, { Modal } from './Drawer.jsx';
+import { Modal } from './Drawer.jsx';
 import { Field, FormError } from './Field.jsx';
 import { useToast } from './Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
-import { timeAgo } from '../lib/format.js';
-import {
-  KIND_LABEL, TYPE_LABEL, chatHistory, getListings, myChats, openListingChat, openSupportChat, placeMarketRequest, sendChat,
-} from '../lib/market.js';
+import { KIND_LABEL, TYPE_LABEL, getListings, openListingChat, placeMarketRequest } from '../lib/market.js';
 
 const BUY_LABEL = { software: 'Buy License', hardware: 'Buy Product', service: 'Buy Service', product: 'Buy Product' };
 const TYPE_TONE = { software: 'text-light-secondary', hardware: 'text-light-tertiary', service: 'text-light-primary', product: 'text-light-tertiary' };
@@ -35,7 +33,7 @@ export function ListingCard({ listing, onBuy, onEnquire, onChat, compact = false
         </div>
         <h3 className="font-title text-title-md text-light-on-surface">{listing.title}</h3>
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          By {listing.provider}{listing.summary && !compact ? ` · ${listing.summary}` : ''}
+          {listing.byPlatform ? 'By Jaipur Technology' : `By ${listing.provider} · via Jaipur Technology`}{listing.summary && !compact ? ` · ${listing.summary}` : ''}
         </p>
         {listing.category && !compact && <p className="font-label text-label-sm text-light-on-surface-variant">{listing.category}</p>}
       </div>
@@ -44,7 +42,7 @@ export function ListingCard({ listing, onBuy, onEnquire, onChat, compact = false
           <button type="button" onClick={() => onEnquire(listing)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Enquire</button>
           {onChat && (
             <button type="button" onClick={() => onChat(listing)} className="inline-flex items-center gap-1 font-label text-label-sm text-light-tertiary hover:underline">
-              <Icon name="chat" className="text-[15px]" />Chat
+              <Icon name="chat" className="text-[15px]" />Ask
             </button>
           )}
           {adminAction}
@@ -67,37 +65,36 @@ export function useMarketActions({ buyerRole = 'manufacturer' } = {}) {
   const [enquire, setEnquire] = useState(null); // listing
   const [chat, setChat] = useState(null); // { threadId } | { inbox: true }
 
+  // Rules R1.1: only customer logins buy. Providers, banks and the team use a customer login to buy.
+  const NOT_CUSTOMER = { provider: 'Provider logins sell through Jaipur Technology and do not buy. Use a separate customer login to buy.',
+    partner: 'Bank and NBFC logins cannot buy in the marketplace. Use a customer login.' };
   const gate = (why) => {
     if (!user) { setSignIn(why); return false; }
-    if (user.role === 'partner') { toast('Partner bank accounts cannot buy in the marketplace. Use a customer account.', 'error'); return false; }
+    if (user.role !== 'customer') { toast(NOT_CUSTOMER[user.role] || 'Jaipur Technology team logins cannot place orders. Use a customer login.', 'error'); return false; }
     return true;
   };
   const onBuy = (l) => {
     if (!gate(`Please sign in to purchase "${l.title}" (${TYPE_LABEL[l.itemType] || l.itemType}).`)) return;
-    if (user.role !== 'customer') { toast('Superadmin accounts cannot place orders. Use a customer account.', 'error'); return; }
-    if (l.ownerId === user.id) { toast('This is your own listing.', 'error'); return; }
     setBuy(l);
   };
   const onEnquire = (l) => {
     if (!gate(`Please sign in to send an enquiry about "${l.title}".`)) return;
-    if (user.role !== 'customer') { toast('Superadmin accounts cannot place enquiries. Use a customer account.', 'error'); return; }
-    if (l.ownerId === user.id) { toast('This is your own listing.', 'error'); return; }
     setEnquire(l);
   };
+  // Questions about a listing go to Jaipur Technology (Rules R2.4)
   const onChat = async (l) => {
-    if (!gate(`Please sign in to chat with ${l.provider}.`)) return;
-    if (l.ownerId === user.id) { toast('This is your own listing.', 'error'); return; }
+    if (!gate(`Please sign in to ask Jaipur Technology about ${l.title}.`)) return;
     try { setChat({ threadId: await openListingChat(l.id) }); } catch (e) { toast(e.message, 'error'); }
   };
   const openInbox = () => {
-    if (!gate('Please sign in to use platform chat.')) return;
+    if (!user) { setSignIn('Please sign in to use platform chat.'); return; }
     setChat({ inbox: true });
   };
 
   const Dialogs = (
     <>
       <Modal open={!!signIn} title="Sign In to Buy" onClose={() => setSignIn(null)}>
-        <p className="font-body text-body-md text-light-on-surface-variant">{signIn} You must be signed in to buy, enquire or chat with Jaipur Technology providers.</p>
+        <p className="font-body text-body-md text-light-on-surface-variant">{signIn} You must be signed in to buy, enquire or ask Jaipur Technology about an offering.</p>
         <div className="flex justify-end gap-gutter-sm">
           <button type="button" onClick={() => setSignIn(null)} className="jt-btn-secondary">Cancel</button>
           <Link to="/login" state={{ from: location.pathname + location.hash }} className="jt-btn-primary">Go to Sign In</Link>
@@ -105,7 +102,7 @@ export function useMarketActions({ buyerRole = 'manufacturer' } = {}) {
       </Modal>
       <OrderDialog listing={buy} buyerRole={buyerRole} onClose={() => setBuy(null)} />
       <EnquiryDialog listing={enquire} buyerRole={buyerRole} onClose={() => setEnquire(null)} />
-      <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat({ threadId: id })} />
+      <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
     </>
   );
   return { onBuy, onEnquire, onChat, openInbox, Dialogs };
@@ -115,18 +112,20 @@ function OrderDialog({ listing, buyerRole, onClose }) {
   const { user } = useAuth();
   const toast = useToast();
   const [notes, setNotes] = useState('');
+  const [shipTo, setShipTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
-  useEffect(() => { setNotes(''); setError(''); setDone(null); }, [listing]);
+  useEffect(() => { setNotes(''); setShipTo(''); setError(''); setDone(null); }, [listing]);
+  const physical = listing && ['hardware', 'product'].includes(listing.itemType);
   if (!listing) return null;
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await placeMarketRequest({ kind: 'order', listingId: listing.id, buyerRole, company: user.company, contactEmail: user.email, notes });
+      const r = await placeMarketRequest({ kind: 'order', listingId: listing.id, buyerRole, company: user.company, contactEmail: user.email, notes, shipTo });
       setDone(r);
-      toast(`Purchase order #${r.ref} sent to ${listing.provider}.`);
+      toast(`Purchase order #${r.ref} sent to Jaipur Technology.`);
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   return (
@@ -134,7 +133,7 @@ function OrderDialog({ listing, buyerRole, onClose }) {
       {done ? (
         <div className="flex flex-col gap-gutter-md">
           <p className="font-body text-body-md text-light-on-surface">
-            Order <span className="font-mono">#{done.ref}</span> for {listing.title} went to {listing.provider}. They confirm it and share how to pay. No payment is taken on this portal.
+            Order <span className="font-mono">#{done.ref}</span> for {listing.title} went to Jaipur Technology. We check it with {listing.byPlatform ? 'our team' : listing.provider} and confirm it. Once it is accepted, My Requests shows how to pay Jaipur Technology. No payment is taken on this portal.
           </p>
           <div className="flex justify-end gap-gutter-sm">
             <button type="button" onClick={onClose} className="jt-btn-secondary">Keep Browsing</button>
@@ -151,8 +150,13 @@ function OrderDialog({ listing, buyerRole, onClose }) {
           <Field label="Quantity & delivery details" htmlFor="order-notes" hint="For example: 4 units for Sitapura Line 2, needed in 3 weeks.">
             <textarea id="order-notes" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} className="jt-input" placeholder="Specify quantity, delivery timeline, or integration scope..." />
           </Field>
+          {physical && (
+            <Field label="Delivery address" htmlFor="order-ship" hint="Where the hardware should be delivered. Only Jaipur Technology and the shipper see it.">
+              <textarea id="order-ship" required minLength={10} rows={2} maxLength={400} value={shipTo} onChange={(e) => setShipTo(e.target.value)} className="jt-input" placeholder="Plot, area, city, PIN code" />
+            </Field>
+          )}
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            This sends a purchase order to {listing.provider} as {user.company || user.name}. No money is charged here; the provider confirms the order and shares their payment details with you.
+            This sends a purchase order to Jaipur Technology as {user.company || user.name}. Jaipur Technology handles the order with {listing.byPlatform ? 'its own team' : listing.provider}, and you pay Jaipur Technology once it is accepted. No money is charged here.
           </p>
           <FormError error={error} />
           <div className="flex justify-end gap-gutter-sm">
@@ -178,7 +182,7 @@ function EnquiryDialog({ listing, buyerRole, onClose }) {
     setBusy(true); setError('');
     try {
       const r = await placeMarketRequest({ kind: 'enquiry', listingId: listing.id, buyerRole, company: form.company, contactEmail: form.email, notes: form.notes });
-      toast(`Enquiry #${r.ref} sent to ${listing.provider}.`);
+      toast(`Enquiry #${r.ref} sent to Jaipur Technology.`);
       onClose();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -186,7 +190,7 @@ function EnquiryDialog({ listing, buyerRole, onClose }) {
   return (
     <Modal open title="Enquire About Offering" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-gutter-md">
-        <span className="font-mono text-label-sm text-light-tertiary">DIRECT PROVIDER ENQUIRY · SUPERADMIN TRACKED</span>
+        <span className="font-mono text-label-sm text-light-tertiary">ENQUIRY TO JAIPUR TECHNOLOGY · TRACKED</span>
         <Field label="Offering / Product" htmlFor="mkt-enq-item"><input id="mkt-enq-item" readOnly value={listing.title} className="jt-input bg-light-surface-container-low" /></Field>
         <Field label="Company / Provider" htmlFor="mkt-enq-provider"><input id="mkt-enq-provider" readOnly value={listing.provider} className="jt-input bg-light-surface-container-low" /></Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -206,108 +210,7 @@ function EnquiryDialog({ listing, buyerRole, onClose }) {
   );
 }
 
-// Inbox of my chat threads, or one thread. Messages refresh every few seconds while open.
-export function ChatDrawer({ state, onClose, onOpenThread }) {
-  const { user } = useAuth();
-  const [threads, setThreads] = useState(null);
-  const [thread, setThread] = useState(null);
-  const [text, setText] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const box = useRef(null);
-  const threadId = state?.threadId;
-
-  useEffect(() => {
-    if (!state) { setThread(null); setThreads(null); setError(''); return undefined; }
-    let alive = true;
-    const load = async () => {
-      try {
-        if (threadId) { const t = await chatHistory(threadId); if (alive) setThread(t); }
-        else { const list = await myChats(); if (alive) setThreads(list); }
-        if (alive) setError('');
-      } catch (e) { if (alive) setError(e.message); }
-    };
-    load();
-    const timer = setInterval(load, 5000);
-    return () => { alive = false; clearInterval(timer); };
-  }, [state, threadId]);
-
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [thread?.messages?.length]);
-
-  async function send(e) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setBusy(true);
-    try {
-      const m = await sendChat(threadId, text);
-      setThread((t) => ({ ...t, messages: [...(t?.messages || []), m] }));
-      setText('');
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
-  }
-  async function support() {
-    try { onOpenThread(await openSupportChat()); } catch (err) { setError(err.message); }
-  }
-
-  const title = threadId
-    ? (thread ? `${thread.other?.name || 'Chat'}${thread.topic ? ` · ${thread.topic}` : ''}` : 'Provider Chat')
-    : 'Platform Chat';
-  return (
-    <Drawer open={!!state} title={title} onClose={onClose}
-      footer={threadId ? (
-        <form onSubmit={send} className="flex gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
-          <input id="chat-input" aria-label="Message" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder="Message on platform..." className="jt-input flex-1" />
-          <button type="submit" disabled={busy || !text.trim()} className="jt-btn-primary">Send</button>
-        </form>
-      ) : null}>
-      <span className="font-mono text-label-sm text-light-tertiary">IN-PLATFORM CHAT · SECURE</span>
-      <FormError error={error} />
-      {threadId ? (
-        <div ref={box} className="flex-1 flex flex-col gap-gutter-sm overflow-y-auto max-h-[60vh]">
-          {state?.inboxBack !== false && (
-            <button type="button" onClick={() => onOpenThread(null)} className="self-start inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">
-              <Icon name="arrow_back" className="text-[16px]" />All chats
-            </button>
-          )}
-          {thread?.other?.company && <p className="font-body text-body-sm text-light-on-surface-variant">{thread.other.company}</p>}
-          {!thread && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading…</p>}
-          {thread?.messages?.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">No messages yet. Say hello.</p>}
-          {thread?.messages?.map((m) => {
-            const mine = m.senderId === user?.id;
-            return (
-              <div key={m.id} className={`max-w-[85%] rounded-lg px-gutter-md py-gutter-sm ${mine ? 'self-end bg-light-primary text-light-on-primary' : 'self-start bg-light-surface-container-low text-light-on-surface'}`}>
-                <p className={`font-label text-label-sm ${mine ? 'text-light-on-primary-container' : 'text-light-on-surface-variant'}`}>{mine ? 'You' : m.senderName} · {timeAgo(m.createdAt)}</p>
-                <p className="font-body text-body-md whitespace-pre-wrap break-words">{m.body}</p>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-gutter-sm">
-          {user?.role !== 'superadmin' && (
-            <button type="button" onClick={support} className="jt-btn-secondary self-start"><Icon name="support_agent" /><span>Message Jaipur Technology Superadmin</span></button>
-          )}
-          {threads === null && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading…</p>}
-          {threads?.length === 0 && (
-            <p className="font-body text-body-sm text-light-on-surface-variant">No chats yet. Open Chat on any listing to message its provider.</p>
-          )}
-          {threads?.map((t) => (
-            <button key={t.id} type="button" onClick={() => onOpenThread(t.id)}
-              className="text-left rounded-lg border border-light-outline-variant p-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="font-title text-title-md text-light-on-surface truncate">
-                  {t.mine ? t.other?.name : `${t.starter?.name} ↔ ${t.recipient?.name}`}
-                </span>
-                <span className="font-mono text-label-sm text-light-on-surface-variant shrink-0">{timeAgo(t.lastMessageAt)}</span>
-              </div>
-              {t.topic && <p className="font-label text-label-sm text-light-tertiary truncate">{t.topic}</p>}
-              {t.lastMessage && <p className="font-body text-body-sm text-light-on-surface-variant truncate">{t.lastMessage.senderName}: {t.lastMessage.body}</p>}
-            </button>
-          ))}
-        </div>
-      )}
-    </Drawer>
-  );
-}
+export { ChatDrawer } from './Chat.jsx';
 
 // "Grow Products, Software & Services" section on a pillar page
 export function PillarMarketplace({ pillar, title, tone = 'text-light-primary' }) {

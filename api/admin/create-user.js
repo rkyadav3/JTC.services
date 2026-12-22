@@ -1,10 +1,10 @@
 // Vercel serverless function: POST /api/admin/create-user
-// Lets a signed-in Superadmin create an account (partner bank officers, other
-// superadmins, or customers). It needs the service role key, so it runs on the
+// Lets a signed-in Superadmin create an account: customers, providers, bank or
+// NBFC officers, Jaipur Technology team members (staff) or other Superadmins. It needs the service role key, so it runs on the
 // server and never in the browser.
 import { createClient } from '@supabase/supabase-js';
 
-const ROLES = ['customer', 'partner', 'superadmin'];
+const ROLES = ['customer', 'provider', 'partner', 'staff', 'superadmin'];
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export default async function handler(req, res) {
