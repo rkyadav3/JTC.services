@@ -47,7 +47,25 @@ create table if not exists public.listings (
 create index if not exists listings_owner_idx on public.listings (owner_id);
 create index if not exists listings_pillar_idx on public.listings (pillar);
 
--- Purchase orders and enquiries from buyers to providers
+-- Type 1 provider profile: freelancer or organization, what they offer, and any
+-- support duties Jaipur Technology gave them (Rules R1.4, R1.6)
+create table if not exists public.provider_profiles (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  provider_kind text not null default 'organization' check (provider_kind in ('freelancer', 'organization')),
+  org_name text not null default '' check (char_length(org_name) <= 160),
+  capabilities text[] not null default '{}',
+  support_scopes text[] not null default '{}',
+  about text not null default '' check (char_length(about) <= 600),
+  updated_at timestamptz not null default now(),
+  check (capabilities <@ array['software', 'hardware', 'service', 'integration', 'visibility']::text[]),
+  check (support_scopes <@ array['hardware', 'software', 'service', 'delivery', 'visibility']::text[])
+);
+
+alter table public.seller_access add column if not exists provider_kind text not null default 'organization';
+alter table public.listings add column if not exists by_platform boolean not null default false;
+
+-- Purchase orders and enquiries from buyers, received by Jaipur Technology and
+-- forwarded to the provider (Rules R2.1)
 create table if not exists public.market_requests (
   id uuid primary key default gen_random_uuid(),
   ref text not null unique,
@@ -63,12 +81,28 @@ create table if not exists public.market_requests (
   company text not null default '' check (char_length(company) <= 160),
   contact_email text not null default '' check (char_length(contact_email) <= 200),
   notes text not null default '' check (char_length(notes) <= 2000),
-  status text not null default 'placed' check (status in ('placed', 'accepted', 'declined', 'fulfilled', 'cancelled')),
+  status text not null default 'placed' check (status in ('placed', 'forwarded', 'accepted', 'declined', 'fulfilled', 'cancelled')),
   seller_note text not null default '' check (char_length(seller_note) <= 2000),
+  ship_to text not null default '' check (char_length(ship_to) <= 400),
+  forwarded_at timestamptz,
+  team_note text not null default '' check (char_length(team_note) <= 2000),
+  payout_status text not null default 'not_due' check (payout_status in ('not_due', 'pending', 'paid')),
   history jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Upgrade a v0.3 table: new columns and the wider status list
+alter table public.market_requests add column if not exists ship_to text not null default '';
+alter table public.market_requests add column if not exists forwarded_at timestamptz;
+alter table public.market_requests add column if not exists team_note text not null default '';
+alter table public.market_requests add column if not exists payout_status text not null default 'not_due';
+alter table public.market_requests drop constraint if exists market_requests_status_check;
+alter table public.market_requests add constraint market_requests_status_check
+  check (status in ('placed', 'forwarded', 'accepted', 'declined', 'fulfilled', 'cancelled'));
+alter table public.market_requests drop constraint if exists market_requests_payout_status_check;
+alter table public.market_requests add constraint market_requests_payout_status_check check (payout_status in ('not_due', 'pending', 'paid'));
+-- Orders a v0.3 seller had already answered count as forwarded
+update public.market_requests set forwarded_at = coalesce(forwarded_at, updated_at) where status in ('accepted', 'fulfilled', 'declined') and forwarded_at is null;
 create index if not exists market_requests_buyer_idx on public.market_requests (buyer_id);
 create index if not exists market_requests_seller_idx on public.market_requests (seller_id);
 
@@ -130,47 +164,55 @@ alter table public.market_requests enable row level security;
 alter table public.chat_threads enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.payout_details enable row level security;
+alter table public.provider_profiles enable row level security;
 
 do $$
 declare r record;
 begin
   for r in select policyname, tablename from pg_policies
            where schemaname = 'public'
-             and tablename in ('seller_access', 'listings', 'market_requests', 'chat_threads', 'chat_messages', 'payout_details') loop
+             and tablename in ('seller_access', 'listings', 'market_requests', 'chat_threads', 'chat_messages', 'payout_details', 'provider_profiles') loop
     execute format('drop policy %I on public.%I', r.policyname, r.tablename);
   end loop;
 end $$;
 
-create policy "own access requests or superadmin" on public.seller_access for select
-  using (user_id = auth.uid() or public.is_superadmin());
+create policy "own access requests or team" on public.seller_access for select
+  using (user_id = auth.uid() or public.is_team());
 
--- Anyone may browse live listings; owners and the Superadmin also see paused ones
+-- Anyone may browse live listings; owners and the team also see paused ones
 create policy "live listings are public" on public.listings for select
-  using ((active and not hidden_by_admin and public.seller_approved(owner_id, kind))
-         or owner_id = auth.uid() or public.is_superadmin());
+  using ((active and not hidden_by_admin and (by_platform or public.seller_approved(owner_id, kind)))
+         or owner_id = auth.uid() or public.is_team());
 
-create policy "buyer, seller or superadmin" on public.market_requests for select
-  using (buyer_id = auth.uid() or seller_id = auth.uid() or public.is_superadmin());
+-- Providers only see an order once Jaipur Technology has forwarded it (Rules R2.1)
+create policy "buyer, forwarded provider or team" on public.market_requests for select
+  using (buyer_id = auth.uid() or (seller_id = auth.uid() and forwarded_at is not null) or public.is_team());
 
-create policy "chat participants or superadmin" on public.chat_threads for select
-  using (starter_id = auth.uid() or other_id = auth.uid() or public.is_superadmin());
+-- Chat read rules are set in the platform file (participants table)
 
-create policy "messages in my threads" on public.chat_messages for select
-  using (exists (select 1 from public.chat_threads t where t.id = thread_id
-                 and (t.starter_id = auth.uid() or t.other_id = auth.uid() or public.is_superadmin())));
+create policy "own payout details or team" on public.payout_details for select
+  using (user_id = auth.uid() or public.is_team());
 
-create policy "own payout details or superadmin" on public.payout_details for select
-  using (user_id = auth.uid() or public.is_superadmin());
+create policy "own provider profile or team" on public.provider_profiles for select
+  using (user_id = auth.uid() or public.is_team());
 
 -- ───────────────────────────── JSON shapes ─────────────────────────────
+
+-- Name and company of someone on the other side; never their email or phone (Rules R2.3)
+create or replace function public.party_json(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', p.id, 'name', p.full_name, 'company', p.company,
+    'side', case when p.role in ('staff', 'superadmin') then 'team' when p.role = 'partner' then 'bank' else p.role end)
+  from public.profiles p where p.id = p_id
+$$;
 
 create or replace function public.listing_json(l public.listings) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'id', l.id, 'ownerId', l.owner_id, 'kind', l.kind, 'itemType', l.item_type, 'category', l.category,
     'pillar', l.pillar, 'title', l.title, 'summary', l.summary, 'price', l.price_text,
-    'provider', l.provider_name, 'active', l.active, 'hiddenByAdmin', l.hidden_by_admin,
-    'live', l.active and not l.hidden_by_admin and public.seller_approved(l.owner_id, l.kind),
+    'provider', l.provider_name, 'byPlatform', l.by_platform, 'active', l.active, 'hiddenByAdmin', l.hidden_by_admin,
+    'live', l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind)),
     'createdAt', l.created_at, 'updatedAt', l.updated_at)
 $$;
 
@@ -180,17 +222,20 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'id', m.id, 'type', 'market', 'ref', m.ref, 'kind', m.kind, 'listingId', m.listing_id,
     'title', m.listing_title, 'itemType', m.item_type, 'provider', m.provider_name, 'price', m.price_text,
-    'buyerRole', m.buyer_role, 'company', m.company, 'contactEmail', m.contact_email, 'notes', m.notes,
-    'status', m.status, 'sellerNote', m.seller_note, 'history', m.history,
-    'sellerId', m.seller_id, 'buyerId', m.buyer_id,
+    'buyerRole', m.buyer_role, 'company', m.company, 'notes', m.notes, 'shipTo', m.ship_to,
+    'status', m.status, 'sellerNote', m.seller_note, 'history', m.history, 'forwardedAt', m.forwarded_at,
     'createdAt', m.created_at, 'updatedAt', m.updated_at)
-  || case when p_view in ('seller', 'admin') then jsonb_build_object('buyer', public.user_json(m.buyer_id)) else '{}'::jsonb end
+  || case p_view
+       when 'buyer' then jsonb_build_object('contactEmail', m.contact_email)
+       when 'seller' then jsonb_build_object('buyer', public.party_json(m.buyer_id), 'payoutStatus', m.payout_status)
+       else jsonb_build_object('contactEmail', m.contact_email, 'buyer', public.user_json(m.buyer_id), 'seller', public.user_json(m.seller_id),
+                               'sellerId', m.seller_id, 'buyerId', m.buyer_id, 'teamNote', m.team_note, 'payoutStatus', m.payout_status) end
 $$;
 
 create or replace function public.access_json(a public.seller_access) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-    'id', a.id, 'kind', a.kind, 'orgName', a.org_name, 'focus', a.focus, 'gstId', a.gst_id, 'note', a.note,
+    'id', a.id, 'kind', a.kind, 'providerKind', a.provider_kind, 'orgName', a.org_name, 'focus', a.focus, 'gstId', a.gst_id, 'note', a.note,
     'status', a.status, 'decidedByName', a.decided_by_name, 'decidedAt', a.decided_at, 'createdAt', a.created_at,
     'user', public.user_json(a.user_id))
 $$;
@@ -198,30 +243,35 @@ $$;
 -- Live listings for the marketplace and pillar pages (same for every viewer)
 create or replace function public.market_listings(p_pillar text) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(public.listing_json(l) order by l.created_at desc), '[]'::jsonb)
+  select coalesce(jsonb_agg(public.listing_json(l) order by l.by_platform desc, l.created_at desc), '[]'::jsonb)
   from public.listings l
-  where l.active and not l.hidden_by_admin and public.seller_approved(l.owner_id, l.kind)
+  where l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind))
     and (nullif(p_pillar, '') is null or l.pillar = p_pillar)
 $$;
 
--- ───────────────────────────── Selling access ─────────────────────────────
+-- ───────────────────────────── Becoming a provider (Rules R1.4) ─────────────────────────────
 
-create or replace function public.request_seller_access(p_kind text, p_org text, p_focus text, p_gst text, p_note text)
+drop function if exists public.request_seller_access(text, text, text, text, text);
+create or replace function public.request_seller_access(p_kind text, p_org text, p_focus text, p_gst text, p_note text, p_provider_kind text default 'organization')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.profiles; a public.seller_access;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
+  me := public.require_role(array['customer', 'provider']);
   if p_kind not in ('vendor', 'pines', 'reseller') then
     raise exception 'Unknown seller type.' using errcode = '22023';
   end if;
+  if coalesce(p_provider_kind, 'organization') not in ('freelancer', 'organization') then
+    raise exception 'Pick freelancer or organization.' using errcode = '22023';
+  end if;
   if char_length(trim(coalesce(p_org, ''))) < 2 then
-    raise exception 'Enter your company or vendor name.' using errcode = '22023';
+    raise exception 'Enter your company or trading name.' using errcode = '22023';
   end if;
   if exists (select 1 from public.seller_access where user_id = me.id and kind = p_kind and status in ('pending', 'approved')) then
     raise exception 'You already have a request for this, or it is already approved.' using errcode = '23505';
   end if;
-  insert into public.seller_access (user_id, kind, org_name, focus, gst_id, note)
-  values (me.id, p_kind, trim(p_org), left(trim(coalesce(p_focus, '')), 120), left(trim(coalesce(p_gst, '')), 40), left(trim(coalesce(p_note, '')), 500))
+  insert into public.seller_access (user_id, kind, provider_kind, org_name, focus, gst_id, note)
+  values (me.id, p_kind, coalesce(p_provider_kind, 'organization'), trim(p_org), left(trim(coalesce(p_focus, '')), 120),
+          left(trim(coalesce(p_gst, '')), 40), left(trim(coalesce(p_note, '')), 500))
   returning * into a;
   return public.access_json(a);
 end $$;
@@ -231,32 +281,47 @@ create or replace function public.my_seller_status() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer', 'superadmin', 'partner']);
+  me := public.require_role(array['customer', 'provider', 'partner', 'staff', 'superadmin']);
   return jsonb_build_object(
     'vendor', (select public.access_json(a) from public.seller_access a where a.user_id = me.id and a.kind = 'vendor' order by a.created_at desc limit 1),
     'pines', (select public.access_json(a) from public.seller_access a where a.user_id = me.id and a.kind = 'pines' order by a.created_at desc limit 1),
     'reseller', (select public.access_json(a) from public.seller_access a where a.user_id = me.id and a.kind = 'reseller' order by a.created_at desc limit 1),
+    'role', me.role,
+    'team', me.role in ('staff', 'superadmin'),
     'superadmin', me.role = 'superadmin');
 end $$;
 
 create or replace function public.admin_seller_requests() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  perform public.require_role(array['superadmin']);
+  perform public.require_role(array['staff', 'superadmin']);
   return coalesce((select jsonb_agg(public.access_json(a) order by (a.status = 'pending') desc, a.created_at desc)
                    from public.seller_access a), '[]'::jsonb);
 end $$;
 
--- p_decision: approve | reject | revoke
+-- p_decision: approve | reject | revoke. Approving makes the login a provider.
 create or replace function public.admin_decide_seller_access(p_id uuid, p_decision text, p_note text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare me public.profiles; a public.seller_access;
+declare me public.profiles; a public.seller_access; u public.profiles; v_caps text[];
 begin
   me := public.require_role(array['superadmin']);
   select * into a from public.seller_access where id = p_id for update;
   if a.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
   if p_decision = 'approve' and a.status = 'pending' then
+    select * into u from public.profiles where id = a.user_id;
+    if u.role not in ('customer', 'provider') then
+      raise exception 'Only a customer or provider login can become a provider.' using errcode = '22023';
+    end if;
     update public.seller_access set status = 'approved' where id = p_id returning * into a;
+    update public.profiles set role = 'provider' where id = a.user_id and role = 'customer';
+    v_caps := case a.kind when 'vendor' then array['software', 'hardware'] when 'pines' then array['service'] else array['integration'] end;
+    insert into public.provider_profiles (user_id, provider_kind, org_name, capabilities)
+    values (a.user_id, a.provider_kind, a.org_name, v_caps)
+    on conflict (user_id) do update set
+      provider_kind = excluded.provider_kind,
+      org_name = case when provider_profiles.org_name in ('', u.company) then excluded.org_name else provider_profiles.org_name end,
+      capabilities = (select array_agg(distinct c) from unnest(provider_profiles.capabilities || excluded.capabilities) c),
+      updated_at = now();
   elsif p_decision = 'reject' and a.status = 'pending' then
     update public.seller_access set status = 'rejected' where id = p_id returning * into a;
   elsif p_decision = 'revoke' and a.status = 'approved' then
@@ -273,17 +338,20 @@ end $$;
 
 -- ───────────────────────────── Listings ─────────────────────────────
 
+-- Providers list what they were approved for. The team lists Jaipur Technology's
+-- own catalogue (Rules R2.5).
 create or replace function public.save_listing(
   p_id uuid, p_kind text, p_item_type text, p_category text, p_pillar text,
   p_title text, p_summary text, p_price text, p_active boolean
 ) returns jsonb language plpgsql security definer set search_path = public as $$
-declare me public.profiles; l public.listings; v_provider text;
+declare me public.profiles; l public.listings; v_provider text; v_team boolean;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
+  v_team := me.role in ('staff', 'superadmin');
   if p_kind not in ('vendor', 'pines', 'reseller') then
     raise exception 'Unknown listing type.' using errcode = '22023';
   end if;
-  if me.role <> 'superadmin' and not public.seller_approved(me.id, p_kind) then
+  if not v_team and not public.seller_approved(me.id, p_kind) then
     raise exception 'Your selling access for this is not approved yet.' using errcode = '42501';
   end if;
   if not ((p_kind = 'vendor' and p_item_type in ('software', 'hardware'))
@@ -300,21 +368,21 @@ begin
   if nullif(p_pillar, '') is not null and p_pillar not in ('grow', 'run', 'visibility', 'finance') then
     raise exception 'Unknown pillar.' using errcode = '22023';
   end if;
-  v_provider := coalesce(
+  v_provider := case when v_team then 'Jaipur Technology' else coalesce(
     (select a.org_name from public.seller_access a where a.user_id = me.id and a.kind = p_kind and a.status = 'approved' order by a.created_at desc limit 1),
-    nullif(me.company, ''), me.full_name);
+    nullif(me.company, ''), me.full_name) end;
 
   if p_id is null then
-    insert into public.listings (owner_id, kind, item_type, category, pillar, title, summary, price_text, provider_name, active)
+    insert into public.listings (owner_id, kind, item_type, category, pillar, title, summary, price_text, provider_name, active, by_platform)
     values (me.id, p_kind, p_item_type, left(trim(coalesce(p_category, '')), 60), nullif(p_pillar, ''), left(trim(p_title), 140),
-            left(trim(coalesce(p_summary, '')), 600), left(trim(p_price), 60), left(v_provider, 160), coalesce(p_active, true))
+            left(trim(coalesce(p_summary, '')), 600), left(trim(p_price), 60), left(v_provider, 160), coalesce(p_active, true), v_team)
     returning * into l;
   else
     update public.listings
     set item_type = p_item_type, category = left(trim(coalesce(p_category, '')), 60), pillar = nullif(p_pillar, ''),
         title = left(trim(p_title), 140), summary = left(trim(coalesce(p_summary, '')), 600), price_text = left(trim(p_price), 60),
         provider_name = left(v_provider, 160), active = coalesce(p_active, active), updated_at = now()
-    where id = p_id and owner_id = me.id and kind = p_kind
+    where id = p_id and kind = p_kind and (owner_id = me.id or (v_team and by_platform))
     returning * into l;
     if l.id is null then raise exception 'Listing not found.' using errcode = 'P0002'; end if;
   end if;
@@ -325,9 +393,9 @@ create or replace function public.set_listing_active(p_id uuid, p_active boolean
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; l public.listings;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
   update public.listings set active = p_active, updated_at = now()
-  where id = p_id and owner_id = me.id returning * into l;
+  where id = p_id and (owner_id = me.id or (by_platform and me.role in ('staff', 'superadmin'))) returning * into l;
   if l.id is null then raise exception 'Listing not found.' using errcode = 'P0002'; end if;
   return public.listing_json(l);
 end $$;
@@ -336,17 +404,27 @@ create or replace function public.delete_listing(p_id uuid) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
-  delete from public.listings where id = p_id and owner_id = me.id;
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
+  delete from public.listings where id = p_id and (owner_id = me.id or (by_platform and me.role in ('staff', 'superadmin')));
   if not found then raise exception 'Listing not found.' using errcode = 'P0002'; end if;
   return true;
+end $$;
+
+-- Every listing, for the team's catalogue view
+create or replace function public.my_listings() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare me public.profiles;
+begin
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
+  return coalesce((select jsonb_agg(public.listing_json(l) order by l.created_at desc) from public.listings l
+                   where l.owner_id = me.id or (l.by_platform and me.role in ('staff', 'superadmin'))), '[]'::jsonb);
 end $$;
 
 create or replace function public.admin_set_listing_hidden(p_id uuid, p_hidden boolean) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare l public.listings;
 begin
-  perform public.require_role(array['superadmin']);
+  perform public.require_role(array['staff', 'superadmin']);
   update public.listings set hidden_by_admin = p_hidden, updated_at = now() where id = p_id returning * into l;
   if l.id is null then raise exception 'Listing not found.' using errcode = 'P0002'; end if;
   return public.listing_json(l);
@@ -354,30 +432,40 @@ end $$;
 
 -- ───────────────────────────── Orders and enquiries ─────────────────────────────
 
+drop function if exists public.place_market_request(text, uuid, text, text, text, text);
 create or replace function public.place_market_request(
-  p_kind text, p_listing_id uuid, p_buyer_role text, p_company text, p_contact_email text, p_notes text
+  p_kind text, p_listing_id uuid, p_buyer_role text, p_company text, p_contact_email text, p_notes text, p_ship_to text default ''
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.profiles; l public.listings; m public.market_requests;
 begin
   me := public.require_role(array['customer']);
   if p_kind not in ('order', 'enquiry') then raise exception 'Unknown request type.' using errcode = '22023'; end if;
   select * into l from public.listings where id = p_listing_id;
-  if l.id is null or not (l.active and not l.hidden_by_admin and public.seller_approved(l.owner_id, l.kind)) then
+  if l.id is null or not (l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind))) then
     raise exception 'This offering is no longer available.' using errcode = 'P0002';
   end if;
   if l.owner_id = me.id then raise exception 'You cannot order your own listing.' using errcode = '22023'; end if;
   if p_kind = 'enquiry' and char_length(trim(coalesce(p_notes, ''))) < 3 then
-    raise exception 'Tell the provider what you need.' using errcode = '22023';
+    raise exception 'Tell us what you need.' using errcode = '22023';
+  end if;
+  if coalesce(trim(p_contact_email), '') <> '' and p_contact_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'Enter a valid work email.' using errcode = '22023';
+  end if;
+  if p_kind = 'order' and l.item_type in ('hardware', 'product') and char_length(trim(coalesce(p_ship_to, ''))) < 10 then
+    raise exception 'Enter the delivery address for this hardware.' using errcode = '22023';
   end if;
   insert into public.market_requests (ref, kind, buyer_id, listing_id, seller_id, listing_title, item_type, provider_name, price_text,
-                                      buyer_role, company, contact_email, notes, history)
+                                      buyer_role, company, contact_email, notes, ship_to, history, forwarded_at, status)
   values (public.next_ref(case when p_kind = 'order' then 'ORD' else 'MKT' end), p_kind, me.id, l.id, l.owner_id, l.title, l.item_type,
           l.provider_name, l.price_text,
           case when p_buyer_role in ('si', 'engineer', 'manufacturer') then p_buyer_role else 'manufacturer' end,
-          left(coalesce(nullif(trim(p_company), ''), me.company), 160), left(coalesce(nullif(trim(p_contact_email), ''), me.email), 200),
-          left(trim(coalesce(p_notes, '')), 2000),
+          left(coalesce(nullif(trim(p_company), ''), me.company), 160), left(coalesce(nullif(lower(trim(p_contact_email)), ''), me.email), 200),
+          left(trim(coalesce(p_notes, '')), 2000), left(trim(coalesce(p_ship_to, '')), 400),
           jsonb_build_array(public.history_entry(me.full_name, 'customer', 'placed',
-            case when p_kind = 'order' then 'Purchase order sent to ' else 'Enquiry sent to ' end || l.provider_name)))
+            case when p_kind = 'order' then 'Purchase order sent to Jaipur Technology for ' else 'Enquiry sent to Jaipur Technology about ' end || l.title)),
+          -- Jaipur Technology's own listings are handled by the team, so they skip forwarding
+          case when l.by_platform then now() end,
+          'placed')
   returning * into m;
   return public.market_json(m, 'buyer');
 end $$;
@@ -392,34 +480,42 @@ begin
                    from public.market_requests m where m.buyer_id = me.id), '[]'::jsonb);
 end $$;
 
--- Orders and enquiries for my listings
+-- Orders and enquiries Jaipur Technology forwarded to me
 create or replace function public.seller_requests() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
-  return coalesce((select jsonb_agg(public.market_json(m, 'seller') order by (m.status = 'placed') desc, m.created_at desc)
-                   from public.market_requests m where m.seller_id = me.id), '[]'::jsonb);
+  me := public.require_role(array['provider']);
+  return coalesce((select jsonb_agg(public.market_json(m, 'seller') order by (m.status = 'forwarded') desc, m.created_at desc)
+                   from public.market_requests m where m.seller_id = me.id and m.forwarded_at is not null), '[]'::jsonb);
 end $$;
 
--- p_status: accepted | declined | fulfilled
+-- Provider: forwarded → accepted | declined; accepted → fulfilled | declined.
+-- The team may do the same for Jaipur Technology's own listings.
 create or replace function public.seller_update_request(p_id uuid, p_status text, p_note text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles; m public.market_requests;
+declare me public.profiles; m public.market_requests; v_team boolean;
 begin
-  me := public.require_role(array['customer', 'superadmin']);
-  select * into m from public.market_requests where id = p_id and seller_id = me.id for update;
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
+  v_team := me.role in ('staff', 'superadmin');
+  select * into m from public.market_requests where id = p_id and forwarded_at is not null
+    and (seller_id = me.id or v_team) for update;
   if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
-  if not ((m.status = 'placed' and p_status in ('accepted', 'declined'))
+  if not ((m.status in ('placed', 'forwarded') and p_status in ('accepted', 'declined'))
        or (m.status = 'accepted' and p_status in ('fulfilled', 'declined'))) then
     raise exception 'You cannot change a request that is % to %.', m.status, p_status using errcode = '22023';
   end if;
+  if p_status = 'declined' and coalesce(trim(p_note), '') = '' then
+    raise exception 'Add a short reason for declining.' using errcode = '22023';
+  end if;
   update public.market_requests
   set status = p_status, updated_at = now(),
+      payout_status = case when p_status = 'fulfilled' and m.kind = 'order' and not v_team then 'pending' else payout_status end,
       seller_note = case when coalesce(trim(p_note), '') = '' then seller_note else left(trim(p_note), 2000) end,
-      history = history || public.history_entry(me.full_name, 'seller', p_status, coalesce(nullif(trim(p_note), ''), initcap(p_status)))
+      history = history || public.history_entry(me.full_name, case when v_team then me.role else 'seller' end, p_status,
+                                                coalesce(nullif(trim(p_note), ''), initcap(p_status)))
   where id = p_id returning * into m;
-  return public.market_json(m, 'seller');
+  return public.market_json(m, case when v_team then 'admin' else 'seller' end);
 end $$;
 
 create or replace function public.cancel_market_request(p_id uuid) returns jsonb
@@ -429,7 +525,7 @@ begin
   me := public.require_role(array['customer']);
   select * into m from public.market_requests where id = p_id and buyer_id = me.id for update;
   if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
-  if m.status not in ('placed', 'accepted') then
+  if m.status not in ('placed', 'forwarded', 'accepted') then
     raise exception 'This request is already %.', m.status using errcode = '22023';
   end if;
   update public.market_requests
@@ -439,31 +535,52 @@ begin
   return public.market_json(m, 'buyer');
 end $$;
 
--- The seller's payment details, for the buyer of an accepted or fulfilled order only
-create or replace function public.order_payment_details(p_id uuid) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-declare me public.profiles; m public.market_requests; d public.payout_details;
-begin
-  me := public.require_role(array['customer']);
-  select * into m from public.market_requests where id = p_id and buyer_id = me.id;
-  if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
-  if m.kind <> 'order' or m.status not in ('accepted', 'fulfilled') then return null; end if;
-  select * into d from public.payout_details where user_id = m.seller_id;
-  if d.user_id is null then return jsonb_build_object('configured', false); end if;
-  return jsonb_build_object('configured', true, 'beneficiary', d.beneficiary, 'upiId', d.upi_id,
-                            'accountNumber', d.account_number, 'ifsc', d.ifsc, 'gstin', d.gstin);
-end $$;
-
 create or replace function public.admin_market_requests() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  perform public.require_role(array['superadmin']);
-  return coalesce((select jsonb_agg(public.market_json(m, 'admin') || jsonb_build_object('seller', public.user_json(m.seller_id))
-                                    order by m.created_at desc)
+  perform public.require_role(array['staff', 'superadmin']);
+  return coalesce((select jsonb_agg(public.market_json(m, 'admin') order by (m.status = 'placed') desc, m.created_at desc)
                    from public.market_requests m), '[]'::jsonb);
 end $$;
 
--- ───────────────────────────── Payment details ─────────────────────────────
+-- Team: forward a placed request to its provider, or decline it (Rules R2.1)
+create or replace function public.admin_handle_market_request(p_id uuid, p_action text, p_note text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; m public.market_requests;
+begin
+  me := public.require_role(array['staff', 'superadmin']);
+  select * into m from public.market_requests where id = p_id for update;
+  if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
+  if p_action = 'forward' then
+    if m.status <> 'placed' or m.forwarded_at is not null then
+      raise exception 'This request has already been forwarded.' using errcode = '22023';
+    end if;
+    if m.seller_id is null or not exists (select 1 from public.profiles where id = m.seller_id and active) then
+      raise exception 'The provider of this listing is no longer active.' using errcode = '22023';
+    end if;
+    update public.market_requests set status = 'forwarded', forwarded_at = now(), updated_at = now(),
+      team_note = coalesce(nullif(left(trim(p_note), 2000), ''), team_note),
+      history = history || public.history_entry(me.full_name, me.role, 'forwarded',
+        'Checked by Jaipur Technology and sent to ' || m.provider_name || case when coalesce(trim(p_note), '') <> '' then ' · ' || trim(p_note) else '' end)
+    where id = p_id returning * into m;
+  elsif p_action = 'decline' then
+    if m.status not in ('placed', 'forwarded', 'accepted') then
+      raise exception 'This request is already %.', m.status using errcode = '22023';
+    end if;
+    if coalesce(trim(p_note), '') = '' then raise exception 'Add a short reason for the customer.' using errcode = '22023'; end if;
+    update public.market_requests set status = 'declined', updated_at = now(),
+      history = history || public.history_entry(me.full_name, me.role, 'declined', trim(p_note))
+    where id = p_id returning * into m;
+  elsif p_action = 'note' then
+    update public.market_requests set team_note = left(coalesce(trim(p_note), ''), 2000), updated_at = now()
+    where id = p_id returning * into m;
+  else
+    raise exception 'Unknown action.' using errcode = '22023';
+  end if;
+  return public.market_json(m, 'admin');
+end $$;
+
+-- ───────────────────────────── Payout details (provider → Jaipur Technology) ─────────────────────────────
 
 create or replace function public.save_payout_details(
   p_beneficiary text, p_upi text, p_account text, p_ifsc text, p_gstin text
@@ -474,7 +591,7 @@ declare me public.profiles; d public.payout_details;
   v_ifsc text := upper(trim(coalesce(p_ifsc, '')));
   v_gst text := upper(trim(coalesce(p_gstin, '')));
 begin
-  me := public.require_role(array['customer', 'superadmin']);
+  me := public.require_role(array['provider']);
   if v_upi <> '' and v_upi !~ '^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,40}$' then
     raise exception 'That UPI ID does not look right (for example name@bank).' using errcode = '22023';
   end if;
@@ -499,146 +616,23 @@ begin
                             'ifsc', d.ifsc, 'gstin', d.gstin, 'updatedAt', d.updated_at);
 end $$;
 
--- ───────────────────────────── Chat ─────────────────────────────
-
--- Find or start a thread with another person (optionally about a listing)
-create or replace function public.open_chat(p_other uuid, p_listing_id uuid, p_topic text) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare me public.profiles; v_other public.profiles; t public.chat_threads;
-begin
-  me := public.require_role(array['customer', 'superadmin']);
-  select * into v_other from public.profiles where id = p_other and active;
-  if v_other.id is null or v_other.id = me.id then raise exception 'That person cannot be reached.' using errcode = 'P0002'; end if;
-  -- Customers may only start chats with sellers of live listings, or the Superadmin
-  if me.role <> 'superadmin' and v_other.role <> 'superadmin' then
-    if p_listing_id is null or not exists (
-      select 1 from public.listings l where l.id = p_listing_id and l.owner_id = p_other
-        and l.active and not l.hidden_by_admin and public.seller_approved(l.owner_id, l.kind)) then
-      raise exception 'You can chat with a provider from one of their listings.' using errcode = '42501';
-    end if;
-  end if;
-  select * into t from public.chat_threads
-  where ((starter_id = me.id and other_id = p_other) or (starter_id = p_other and other_id = me.id))
-    and listing_id is not distinct from p_listing_id
-  order by created_at limit 1;
-  if t.id is null then
-    insert into public.chat_threads (starter_id, other_id, listing_id, topic)
-    values (me.id, p_other, p_listing_id, left(coalesce(trim(p_topic), ''), 160)) returning * into t;
-  end if;
-  return t.id;
-end $$;
-
--- Chat with whoever owns a listing
-create or replace function public.open_listing_chat(p_listing_id uuid) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare l public.listings;
-begin
-  select * into l from public.listings where id = p_listing_id;
-  if l.id is null then raise exception 'This offering is no longer available.' using errcode = 'P0002'; end if;
-  return public.open_chat(l.owner_id, l.id, l.title);
-end $$;
-
--- Chat between the buyer and seller of an order or enquiry (either side may open it)
-create or replace function public.open_request_chat(p_request_id uuid) returns uuid
-language plpgsql security definer set search_path = public as $$
-declare me public.profiles; m public.market_requests; v_other uuid; t public.chat_threads;
-begin
-  me := public.require_role(array['customer', 'superadmin']);
-  select * into m from public.market_requests where id = p_request_id and (buyer_id = me.id or seller_id = me.id);
-  if m.id is null or m.seller_id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
-  v_other := case when m.buyer_id = me.id then m.seller_id else m.buyer_id end;
-  if not exists (select 1 from public.profiles where id = v_other and active) then
-    raise exception 'That person cannot be reached.' using errcode = 'P0002';
-  end if;
-  select * into t from public.chat_threads
-  where ((starter_id = m.buyer_id and other_id = m.seller_id) or (starter_id = m.seller_id and other_id = m.buyer_id))
-    and listing_id is not distinct from m.listing_id
-  order by created_at limit 1;
-  if t.id is null then
-    insert into public.chat_threads (starter_id, other_id, listing_id, topic)
-    values (m.buyer_id, m.seller_id, m.listing_id, left(m.listing_title, 160)) returning * into t;
-  end if;
-  return t.id;
-end $$;
-
--- Chat with the first active Superadmin
-create or replace function public.open_support_chat() returns uuid
-language plpgsql security definer set search_path = public as $$
-declare v_admin uuid;
-begin
-  select id into v_admin from public.profiles where role = 'superadmin' and active order by created_at limit 1;
-  if v_admin is null then raise exception 'No Superadmin is available.' using errcode = 'P0002'; end if;
-  return public.open_chat(v_admin, null, 'Jaipur Technology Support');
-end $$;
-
-create or replace function public.send_chat(p_thread uuid, p_body text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare me public.profiles; t public.chat_threads; msg public.chat_messages;
-begin
-  me := public.require_role(array['customer', 'superadmin']);
-  select * into t from public.chat_threads where id = p_thread;
-  if t.id is null or not (t.starter_id = me.id or t.other_id = me.id or me.role = 'superadmin') then
-    raise exception 'Chat not found.' using errcode = 'P0002';
-  end if;
-  if char_length(trim(coalesce(p_body, ''))) = 0 then raise exception 'Type a message first.' using errcode = '22023'; end if;
-  insert into public.chat_messages (thread_id, sender_id, sender_name, body)
-  values (t.id, me.id, case when me.role = 'superadmin' then me.full_name || ' (Superadmin)' else me.full_name end, left(trim(p_body), 2000))
-  returning * into msg;
-  update public.chat_threads set last_message_at = now() where id = t.id;
-  return jsonb_build_object('id', msg.id, 'senderId', msg.sender_id, 'senderName', msg.sender_name, 'body', msg.body, 'createdAt', msg.created_at);
-end $$;
-
--- My threads (the Superadmin sees every thread)
-create or replace function public.my_chats() returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-declare me public.profiles;
-begin
-  me := public.require_role(array['customer', 'superadmin']);
-  return coalesce((
-    select jsonb_agg(jsonb_build_object(
-      'id', t.id, 'topic', t.topic, 'listingId', t.listing_id, 'lastMessageAt', t.last_message_at,
-      'other', public.user_json(case when t.starter_id = me.id then t.other_id else t.starter_id end),
-      'starter', public.user_json(t.starter_id), 'recipient', public.user_json(t.other_id),
-      'mine', t.starter_id = me.id or t.other_id = me.id,
-      'lastMessage', (select jsonb_build_object('senderName', m.sender_name, 'body', left(m.body, 140), 'createdAt', m.created_at)
-                      from public.chat_messages m where m.thread_id = t.id order by m.id desc limit 1)
-    ) order by t.last_message_at desc)
-    from public.chat_threads t
-    where t.starter_id = me.id or t.other_id = me.id or me.role = 'superadmin'
-  ), '[]'::jsonb);
-end $$;
-
-create or replace function public.chat_history(p_thread uuid) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
-declare me public.profiles; t public.chat_threads;
-begin
-  me := public.require_role(array['customer', 'superadmin']);
-  select * into t from public.chat_threads where id = p_thread;
-  if t.id is null or not (t.starter_id = me.id or t.other_id = me.id or me.role = 'superadmin') then
-    raise exception 'Chat not found.' using errcode = 'P0002';
-  end if;
-  return jsonb_build_object(
-    'id', t.id, 'topic', t.topic,
-    'other', public.user_json(case when t.starter_id = me.id then t.other_id else t.starter_id end),
-    'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'senderId', m.sender_id, 'senderName', m.sender_name,
-                                                              'body', m.body, 'createdAt', m.created_at) order by m.id)
-                          from (select * from public.chat_messages where thread_id = t.id order by id desc limit 200) m), '[]'::jsonb));
-end $$;
-
 -- ───────────────────────────── Grants ─────────────────────────────
+-- (Chat, payment details for buyers and everything else from v0.4 are in the platform file.)
+
+drop function if exists public.open_chat(uuid, uuid, text);
+drop function if exists public.open_request_chat(uuid);
 
 do $$
 declare f text;
 begin
   foreach f in array array[
-    'request_seller_access(text,text,text,text,text)', 'my_seller_status()', 'admin_seller_requests()',
+    'request_seller_access(text,text,text,text,text,text)', 'my_seller_status()', 'admin_seller_requests()',
     'admin_decide_seller_access(uuid,text,text)',
     'save_listing(uuid,text,text,text,text,text,text,text,boolean)', 'set_listing_active(uuid,boolean)', 'delete_listing(uuid)',
-    'admin_set_listing_hidden(uuid,boolean)',
-    'place_market_request(text,uuid,text,text,text,text)', 'my_market_requests()', 'seller_requests()',
-    'seller_update_request(uuid,text,text)', 'cancel_market_request(uuid)', 'order_payment_details(uuid)', 'admin_market_requests()',
-    'save_payout_details(text,text,text,text,text)',
-    'open_chat(uuid,uuid,text)', 'open_listing_chat(uuid)', 'open_request_chat(uuid)', 'open_support_chat()', 'send_chat(uuid,text)', 'my_chats()', 'chat_history(uuid)'
+    'my_listings()', 'admin_set_listing_hidden(uuid,boolean)',
+    'place_market_request(text,uuid,text,text,text,text,text)', 'my_market_requests()', 'seller_requests()',
+    'seller_update_request(uuid,text,text)', 'cancel_market_request(uuid)', 'admin_market_requests()',
+    'admin_handle_market_request(uuid,text,text)', 'save_payout_details(text,text,text,text,text)'
   ] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
@@ -647,7 +641,7 @@ begin
   execute 'grant execute on function public.seller_approved(uuid,text) to anon, authenticated';
   execute 'revoke execute on function public.market_listings(text) from public';
   execute 'grant execute on function public.market_listings(text) to anon, authenticated';
-  foreach f in array array['listing_json(public.listings)', 'market_json(public.market_requests,text)', 'access_json(public.seller_access)'] loop
+  foreach f in array array['listing_json(public.listings)', 'market_json(public.market_requests,text)', 'access_json(public.seller_access)', 'party_json(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;
@@ -660,7 +654,7 @@ create or replace function public.seed_marketplace_demo() returns text
 language plpgsql security definer set search_path = public as $$
 declare
   v_admin uuid; v_vikram uuid; v_meera uuid; v_apex uuid; v_mech uuid; v_raj uuid;
-  l_plc uuid; l_scada uuid; v_thread uuid; v_missing text;
+  l_plc uuid; l_scada uuid; v_missing text;
 begin
   select string_agg(e, ', ') into v_missing from unnest(array[
     'arjun.sharma@jaipurtech.in', 'vikram@aravalliprecision.in', 'meera@sitapuraauto.in',
@@ -675,18 +669,25 @@ begin
   delete from public.listings;
   delete from public.seller_access;
   delete from public.payout_details;
+  delete from public.provider_profiles;
   update public.ref_counters set last_value = case prefix when 'ORD' then 1001 when 'MKT' then 601 else last_value end
   where prefix in ('ORD', 'MKT');
 
   select id into v_admin from public.profiles where email = 'arjun.sharma@jaipurtech.in';
   select id into v_vikram from public.profiles where email = 'vikram@aravalliprecision.in';
   select id into v_meera from public.profiles where email = 'meera@sitapuraauto.in';
-  update public.profiles set role = 'customer', active = true, full_name = 'Karan Mehta', company = 'Apex Controls India', job_title = 'Sales Head', pillar_interest = 'run', last_seen_at = now() - interval '6 minutes'
+  update public.profiles set role = 'provider', active = true, full_name = 'Karan Mehta', company = 'Apex Controls India', job_title = 'Sales Head', pillar_interest = 'run', last_seen_at = now() - interval '6 minutes'
     where email = 'sales@apexcontrols.in' returning id into v_apex;
-  update public.profiles set role = 'customer', active = true, full_name = 'Priya Shekhawat', company = 'Jaipur Mechatronics', job_title = 'Services Lead', pillar_interest = 'grow', last_seen_at = now() - interval '15 minutes'
+  update public.profiles set role = 'provider', active = true, full_name = 'Priya Shekhawat', company = 'Jaipur Mechatronics', job_title = 'Services Lead', pillar_interest = 'grow', last_seen_at = now() - interval '15 minutes'
     where email = 'services@jaipurmechatronics.in' returning id into v_mech;
   update public.profiles set role = 'customer', active = true, full_name = 'Devendra Singh', company = 'Rajputana System Integrators', job_title = 'Managing Partner', pillar_interest = 'visibility', last_seen_at = now() - interval '33 minutes'
     where email = 'projects@rajputanasi.in' returning id into v_raj;
+
+  insert into public.provider_profiles (user_id, provider_kind, org_name, capabilities, support_scopes, about) values
+    (v_apex, 'organization', 'Apex Controls India', array['software', 'hardware'], array['hardware', 'delivery'], 'PLC, IIoT hardware and MES software from Jaipur.'),
+    (v_mech, 'organization', 'Jaipur Mechatronics', array['service', 'integration'], array['service'], 'Automation, retrofit and AMC services.')
+  on conflict (user_id) do update set provider_kind = excluded.provider_kind, org_name = excluded.org_name, capabilities = excluded.capabilities,
+    support_scopes = excluded.support_scopes, about = excluded.about;
 
   insert into public.seller_access (user_id, kind, org_name, focus, gst_id, note, status, decided_by_name, decided_at, created_at) values
     (v_apex, 'vendor', 'Apex Controls India', 'Selling Software & Hardware', '08AABCA4471K1Z2', 'PLC & IIoT hardware, MES and analytics software', 'approved', 'Arjun Sharma', now() - interval '3 days', now() - interval '4 days'),
@@ -713,26 +714,21 @@ begin
     (v_apex, 'Apex Controls India Pvt Ltd', 'apexcontrols@hdfcbank', '50200048192011', 'HDFC0001245', '08AABCA4471K1Z2');
 
   insert into public.market_requests (ref, kind, buyer_id, listing_id, seller_id, listing_title, item_type, provider_name, price_text, buyer_role,
-                                      company, contact_email, notes, status, seller_note, history, created_at, updated_at) values
+                                      company, contact_email, notes, status, seller_note, history, created_at, updated_at, forwarded_at, ship_to) values
     ('ORD-1001', 'order', v_vikram, l_plc, v_apex, 'Aravalli Edge PLC S40', 'hardware', 'Apex Controls India', '₹34,000 / unit', 'manufacturer',
      'Aravalli Precision Works', 'vikram@aravalliprecision.in', '4 units for Sitapura Line 2, delivery in 3 weeks', 'accepted',
      'Confirmed: 4 units ship from Jaipur in 12 working days.',
      jsonb_build_array(
-       jsonb_build_object('at', now() - interval '5 hours', 'byName', 'Vikram Rathore', 'byRole', 'customer', 'status', 'placed', 'note', 'Purchase order sent to Apex Controls India'),
+       jsonb_build_object('at', now() - interval '5 hours', 'byName', 'Vikram Rathore', 'byRole', 'customer', 'status', 'placed', 'note', 'Purchase order sent to Jaipur Technology for Aravalli Edge PLC S40'),
+       jsonb_build_object('at', now() - interval '4 hours', 'byName', 'Arjun Sharma', 'byRole', 'superadmin', 'status', 'forwarded', 'note', 'Checked by Jaipur Technology and sent to Apex Controls India'),
        jsonb_build_object('at', now() - interval '3 hours', 'byName', 'Karan Mehta', 'byRole', 'seller', 'status', 'accepted', 'note', 'Confirmed: 4 units ship from Jaipur in 12 working days.')),
-     now() - interval '5 hours', now() - interval '3 hours'),
+     now() - interval '5 hours', now() - interval '3 hours', now() - interval '4 hours', 'Plot G-112, Sitapura Industrial Area, Jaipur 302022'),
     ('MKT-601', 'enquiry', v_meera, l_scada, v_mech, 'SCADA & VFD Line Commissioning', 'service', 'Jaipur Mechatronics', '48-hr SLA', 'manufacturer',
      'Sitapura Auto Parts', 'meera@sitapuraauto.in', 'Need commissioning for 6 VFDs on the paint shop line next month.', 'placed', '',
-     jsonb_build_array(jsonb_build_object('at', now() - interval '50 minutes', 'byName', 'Meera Kulkarni', 'byRole', 'customer', 'status', 'placed', 'note', 'Enquiry sent to Jaipur Mechatronics')),
-     now() - interval '50 minutes', now() - interval '50 minutes');
+     jsonb_build_array(jsonb_build_object('at', now() - interval '50 minutes', 'byName', 'Meera Kulkarni', 'byRole', 'customer', 'status', 'placed', 'note', 'Enquiry sent to Jaipur Technology about SCADA & VFD Line Commissioning')),
+     now() - interval '50 minutes', now() - interval '50 minutes', null, '');
 
-  insert into public.chat_threads (starter_id, other_id, listing_id, topic, last_message_at, created_at)
-  values (v_vikram, v_apex, l_plc, 'Aravalli Edge PLC S40', now() - interval '2 hours', now() - interval '4 hours')
-  returning id into v_thread;
-  insert into public.chat_messages (thread_id, sender_id, sender_name, body, created_at) values
-    (v_thread, v_vikram, 'Vikram Rathore', 'Does the S40 support Profinet as well as Modbus TCP?', now() - interval '4 hours'),
-    (v_thread, v_apex, 'Karan Mehta', 'Modbus TCP and OPC-UA out of the box. Profinet needs the PN-2 add-on card.', now() - interval '2 hours');
-
+  -- Chats are created by seed_platform_demo() in the platform file.
   return 'Marketplace demo loaded';
 end $$;
 

@@ -15,7 +15,12 @@ import PartnerPortal from './pages/PartnerPortal.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import Marketplace from './pages/Marketplace.jsx';
 import SellerConsole from './pages/SellerConsole.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Messages from './pages/Messages.jsx';
+import Support from './pages/Support.jsx';
 import RequireRole from './components/RequireRole.jsx';
+
+const EVERYONE = ['customer', 'provider', 'partner', 'staff', 'superadmin'];
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -43,12 +48,15 @@ export default function App() {
         <Route path="/visibility/offerings" element={<Offerings key="visibility" pillar="visibility" />} />
         <Route path="/finance/offerings" element={<Offerings key="finance" pillar="finance" />} />
         <Route path="/marketplace" element={<Marketplace />} />
-        <Route path="/vendor" element={<RequireRole roles={['customer', 'superadmin']}><SellerConsole key="vendor" kind="vendor" /></RequireRole>} />
-        <Route path="/pines" element={<RequireRole roles={['customer', 'superadmin']}><SellerConsole key="pines" kind="pines" /></RequireRole>} />
+        <Route path="/vendor" element={<RequireRole roles={['customer', 'provider', 'staff', 'superadmin']}><SellerConsole key="vendor" kind="vendor" /></RequireRole>} />
+        <Route path="/pines" element={<RequireRole roles={['customer', 'provider', 'staff', 'superadmin']}><SellerConsole key="pines" kind="pines" /></RequireRole>} />
+        <Route path="/dashboard" element={<RequireRole roles={EVERYONE}><Dashboard /></RequireRole>} />
+        <Route path="/messages" element={<RequireRole roles={EVERYONE}><Messages /></RequireRole>} />
+        <Route path="/support" element={<RequireRole roles={['customer', 'provider', 'partner']}><Support /></RequireRole>} />
         <Route path="/my-requests" element={<RequireRole roles={['customer']}><MyRequests /></RequireRole>} />
-        <Route path="/profile" element={<RequireRole roles={['customer', 'partner', 'superadmin']}><Profile /></RequireRole>} />
+        <Route path="/profile" element={<RequireRole roles={EVERYONE}><Profile /></RequireRole>} />
         <Route path="/partner" element={<RequireRole roles={['partner']}><PartnerPortal /></RequireRole>} />
-        <Route path="/admin" element={<RequireRole roles={['superadmin']}><AdminDashboard /></RequireRole>} />
+        <Route path="/admin" element={<RequireRole roles={['staff', 'superadmin']}><AdminDashboard /></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

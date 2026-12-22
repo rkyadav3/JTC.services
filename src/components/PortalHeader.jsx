@@ -2,12 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import { chatUnreadTotal, isTeam } from '../lib/platform.js';
+
+// Unread chats for the header badge (team: chats waiting for a reply)
+function useUnread(user) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!user) return undefined;
+    let alive = true;
+    const load = () => chatUnreadTotal().then((v) => alive && setN(v || 0)).catch(() => {});
+    load();
+    const t = setInterval(load, 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, [user]);
+  return n;
+}
 
 export function UserMenu() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
+  const unread = useUnread(user);
   useEffect(() => {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', onDoc);
@@ -22,23 +38,42 @@ export function UserMenu() {
     );
   }
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-  const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.name;
-  const links = [
-    ...(user.role === 'customer' ? [{ to: '/my-requests', icon: 'assignment', label: 'My Requests' }] : []),
-    ...(user.role === 'partner' ? [{ to: '/partner', icon: 'account_balance', label: 'Partner Portal' }] : []),
-    ...(user.role === 'superadmin' ? [{ to: '/admin', icon: 'admin_panel_settings', label: 'Superadmin Dashboard' }] : []),
-    ...(user.role !== 'partner' ? [
+  const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.role === 'staff' ? 'JT Team' : user.name;
+  const msgs = { to: '/messages', icon: 'forum', label: unread ? `Messages (${unread})` : 'Messages' };
+  const byRole = {
+    customer: [
+      { to: '/dashboard', icon: 'space_dashboard', label: 'My Dashboard' },
+      { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
+      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
+      { to: '/vendor', icon: 'how_to_reg', label: 'Become a Provider' },
+    ],
+    provider: [
+      { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
+      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/vendor', icon: 'inventory_2', label: 'Vendor Console' },
       { to: '/pines', icon: 'engineering', label: 'Pines Console' },
-    ] : []),
-    { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' },
-  ];
+      { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
+    ],
+    partner: [
+      { to: '/partner', icon: 'account_balance', label: 'Partner Portal' },
+      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
+    ],
+    team: [
+      { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
+      msgs, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
+      { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
+    ],
+  };
+  const links = [...(byRole[isTeam(user) ? 'team' : user.role] || []), { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' }];
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
         className="inline-flex items-center gap-gutter-sm pl-1 pr-gutter-sm py-1 min-h-[40px] rounded-full bg-light-surface-container-low hover:bg-light-surface-container transition-colors duration-state-change">
-        <span className="w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">{initials}</span>
+        <span className="relative w-8 h-8 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">
+          {initials}
+          {unread > 0 && <span aria-label={`${unread} unread`} className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-tertiary text-light-on-tertiary font-mono text-[10px] leading-[18px] text-center">{unread > 99 ? '99+' : unread}</span>}
+        </span>
         <span className="hidden md:inline font-label text-label-md text-light-on-surface max-w-[160px] truncate">{label}</span>
         <Icon name="expand_more" className="text-[18px] text-light-on-surface-variant" />
       </button>

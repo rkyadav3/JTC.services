@@ -22,6 +22,7 @@ if (!url || !key) {
 export const DEMO_PASSWORD = 'Demo@1234';
 const ACCOUNTS = [
   ['arjun.sharma@jaipurtech.in', 'Arjun Sharma'],
+  ['pooja.rathi@jaipurtech.in', 'Pooja Rathi'],
   ['vikram@aravalliprecision.in', 'Vikram Rathore'],
   ['meera@sitapuraauto.in', 'Meera Kulkarni'],
   ['rohan@kukasforgings.in', 'Rohan Deshmukh'],
@@ -72,10 +73,17 @@ if (market.error) {
   console.error('Have you run supabase/migrations/20261221110000_marketplace.sql?');
   process.exit(1);
 }
-console.log(`\n${data}. ${market.data}. All demo accounts use the password ${DEMO_PASSWORD}`);
-console.log('  Superadmin: arjun.sharma@jaipurtech.in (User Login)');
-console.log('  Customer:   vikram@aravalliprecision.in (User Login)');
-console.log('  Partner:    credit.desk@hdfcbank-partner.in (Partner Login → HDFC Bank Industrial Desk)');
-console.log('  Vendor:     sales@apexcontrols.in (User Login → Vendor Console)');
-console.log('  Pines:      services@jaipurmechatronics.in (User Login → Pines Console)');
-console.log('  Reseller:   projects@rajputanasi.in (User Login; access waiting for Superadmin approval)');
+const platform = await sb.rpc('seed_platform_demo');
+if (platform.error) {
+  console.error('Loading platform demo data failed:', platform.error.message);
+  console.error('Have you run the whole jaipur-portal-supabase-schema.sql?');
+  process.exit(1);
+}
+console.log(`\n${data}. ${market.data}. ${platform.data}. All demo accounts use the password ${DEMO_PASSWORD}`);
+console.log('  Type 3 Superadmin: arjun.sharma@jaipurtech.in (User Login → Operations Center)');
+console.log('  Type 3 Team:       pooja.rathi@jaipurtech.in (User Login → Operations Center)');
+console.log('  Type 2 Customer:   vikram@aravalliprecision.in (User Login → My Dashboard)');
+console.log('  Type 1 Bank:       credit.desk@hdfcbank-partner.in (Partner Login → HDFC Bank Industrial Desk)');
+console.log('  Type 1 Provider:   sales@apexcontrols.in (User Login → Provider Dashboard)');
+console.log('  Type 1 Provider:   services@jaipurmechatronics.in (User Login → Provider Dashboard)');
+console.log('  Applicant:         projects@rajputanasi.in (User Login; provider application waiting for the Superadmin)');

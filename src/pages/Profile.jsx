@@ -12,7 +12,8 @@ import { useToast } from '../components/Toast.jsx';
 import { formatDateTime, timeAgo } from '../lib/format.js';
 import { MyListingsCard, PaymentDetailsCard } from '../components/ProfileMarket.jsx';
 
-const ROLE_LABEL = { superadmin: 'Superadmin', partner: 'Partner Bank', customer: 'Customer' };
+import { ROLE_LABEL } from '../lib/platform.js';
+import { EmailPreferencesCard } from '../components/EmailPreferences.jsx';
 const PREFS = [
   ['plcAlerts', 'PLC Alerts Automation Escalation', 'Send immediate SMS and email alerts for critical PLC-402 faults in the Run division.'],
   ['autoSave', 'Superadmin Drag-and-Drop Auto-Save', 'Automatically persist Card and Text Box edits across all four pillar pages.', 'superadmin'],
@@ -162,13 +163,15 @@ export default function Profile() {
         <div className="flex justify-end"><button type="submit" disabled={!dirty || busy} className="jt-btn-primary">{busy ? 'Saving…' : 'Save Changes'}</button></div>
       </form>
 
-      {user.role !== 'partner' && <MyListingsCard />}
-      {user.role !== 'partner' && <PaymentDetailsCard />}
+      {['provider', 'staff', 'superadmin'].includes(user.role) && <MyListingsCard />}
+      {user.role === 'provider' && <PaymentDetailsCard />}
+
+      <EmailPreferencesCard />
 
       <section className="jt-section-card">
         <div className="border-b border-light-outline-variant pb-gutter-sm">
           <h2 className="font-title text-title-lg text-light-on-surface">Operational &amp; Portal Preferences</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">Saved to your account. Notifications by SMS or email are not sent in this version.</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Saved to your account. Email choices are in Email Notifications above. SMS is not sent in this version.</p>
         </div>
         <ul className="divide-y divide-light-outline-variant">
           {PREFS.filter(([, , , role]) => !role || role === user.role).map(([key, title, desc]) => (

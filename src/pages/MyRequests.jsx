@@ -7,8 +7,9 @@ import Drawer from '../components/Drawer.jsx';
 import Timeline from '../components/Timeline.jsx';
 import Segmented from '../components/Segmented.jsx';
 import { myRequests, withdrawRequest } from '../lib/db.js';
-import { cancelMarketRequest, myMarketRequests, openRequestChat, orderPaymentDetails } from '../lib/market.js';
-import { ChatDrawer } from '../components/Market.jsx';
+import { cancelMarketRequest, myMarketRequests, orderPaymentDetails } from '../lib/market.js';
+import { ChatDrawer } from '../components/Chat.jsx';
+import { openLoanChat, openOrderChat } from '../lib/platform.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { requestTag, requestTitle, timeAgo, formatDateTime } from '../lib/format.js';
@@ -24,15 +25,15 @@ const ICON = { run: 'precision_manufacturing', finance: 'account_balance', grow:
 
 function subline(item) {
   if (item.type === 'market') {
-    const who = `${item.kind === 'order' ? 'Purchase order' : 'Enquiry'} to ${item.provider}`;
+    const who = `${item.kind === 'order' ? 'Purchase order' : 'Enquiry'} through Jaipur Technology · ${item.provider}`;
     return [who, item.price, item.sellerNote].filter(Boolean).join(' · ');
   }
   if (item.type === 'loan') {
-    if (item.status === 'submitted') return `Sent to Superadmin · for ${item.bank?.name || 'bank'}`;
-    return `Routed via Superadmin to ${item.bank?.name || 'bank'}`;
+    if (item.status === 'submitted') return `With Jaipur Technology · for ${item.bank?.name || 'bank'}`;
+    return `Sent by Jaipur Technology to ${item.bank?.name || 'bank'}`;
   }
   const parts = [item.notes?.split('\n')[0]?.slice(0, 80)];
-  parts.push(item.assignedTo ? `Assigned to ${item.assignedTo}` : 'Sent to Superadmin');
+  parts.push(item.assignedTo ? `Assigned to ${item.assignedTo}` : 'With Jaipur Technology');
   return parts.filter(Boolean).join(' · ');
 }
 
@@ -61,7 +62,7 @@ export default function MyRequests() {
     filter === 'all' ? true : filter === 'services' ? ['grow', 'visibility'].includes(i.pillar) : i.pillar === filter);
 
   async function withdraw(item) {
-    const who = item.type === 'market' ? item.provider : 'The Superadmin and bank';
+    const who = item.type === 'market' ? 'Jaipur Technology' : 'Jaipur Technology and the bank';
     if (!window.confirm(`${item.type === 'market' ? 'Cancel' : 'Withdraw'} #${item.ref}? ${who} will see it as ${item.type === 'market' ? 'cancelled' : 'withdrawn'}.`)) return;
     try {
       if (item.type === 'market') await cancelMarketRequest(item.id);
@@ -72,9 +73,9 @@ export default function MyRequests() {
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  const canWithdraw = (i) => (i.type === 'market' ? ['placed', 'accepted'] : i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review']).includes(i.status);
-  async function chatProvider(item) {
-    try { setChat({ threadId: await openRequestChat(item.id), inboxBack: false }); } catch (e) { toast(e.message, 'error'); }
+  const canWithdraw = (i) => (i.type === 'market' ? ['placed', 'forwarded', 'accepted'] : i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review']).includes(i.status);
+  async function chatAbout(item) {
+    try { setChat({ threadId: await (item.type === 'loan' ? openLoanChat(item.id) : openOrderChat(item.id)), inboxBack: false }); } catch (e) { toast(e.message, 'error'); }
   }
 
   return (
@@ -85,7 +86,7 @@ export default function MyRequests() {
         <span className="font-mono text-label-sm text-light-primary">USER REQUEST TRACKER</span>
         <h1 className="font-headline text-headline-lg text-light-on-surface">My Requests &amp; Enquiries</h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">
-          Track every Grow, Run, Visibility, and Finance form you submitted, plus your marketplace orders and enquiries.
+          Track every Grow, Run, Visibility, and Finance form you submitted, plus your marketplace orders and enquiries. Projects, deliveries and services are on <Link to="/dashboard" className="text-light-primary hover:underline">My Dashboard</Link>.
         </p>
       </section>
 
@@ -167,7 +168,7 @@ export default function MyRequests() {
             )}
             {pay && (
               <div className="rounded border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
-                <p className="font-label text-label-md text-light-on-surface">How to pay {open.provider}</p>
+                <p className="font-label text-label-md text-light-on-surface">How to pay Jaipur Technology</p>
                 {pay.configured ? (
                   <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-1 font-body text-body-sm">
                     {pay.beneficiary && <><dt className="text-light-on-surface-variant">Beneficiary</dt><dd>{pay.beneficiary}</dd></>}
@@ -176,12 +177,13 @@ export default function MyRequests() {
                     {pay.ifsc && <><dt className="text-light-on-surface-variant">IFSC</dt><dd className="font-mono">{pay.ifsc}</dd></>}
                     {pay.gstin && <><dt className="text-light-on-surface-variant">GSTIN</dt><dd className="font-mono">{pay.gstin}</dd></>}
                   </dl>
-                ) : <p className="font-body text-body-sm text-light-on-surface-variant">{open.provider} hasn't added payment details yet. Ask them in chat.</p>}
-                <p className="font-body text-body-sm text-light-on-surface-variant">Check the amount and these details with {open.provider} before you pay. Jaipur Technology doesn't take payments.</p>
+                ) : <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology will share payment details in the chat for this order.</p>}
+                {pay.note && <p className="font-body text-body-sm text-light-on-surface">{pay.note}</p>}
+                <p className="font-body text-body-sm text-light-on-surface-variant">You pay Jaipur Technology, never the provider directly. Quote {pay.reference || `#${open.ref}`} as the payment reference. If anyone asks you to pay somewhere else, tell us in chat first.</p>
               </div>
             )}
-            {open.type === 'market' && open.listingId !== null && (
-              <button type="button" onClick={() => chatProvider(open)} className="jt-btn-soft self-start"><Icon name="chat" className="text-[16px]" />Chat with {open.provider}</button>
+            {(open.type === 'market' || open.type === 'loan') && (
+              <button type="button" onClick={() => chatAbout(open)} className="jt-btn-soft self-start"><Icon name="chat" className="text-[16px]" />Chat about #{open.ref}</button>
             )}
             <h4 className="font-label text-label-lg text-light-on-surface pt-gutter-sm">Timeline</h4>
             <Timeline history={open.history} />

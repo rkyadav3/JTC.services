@@ -1,0 +1,430 @@
+// /dashboard: each profile type gets its own dashboard (Rules R1).
+// Type 2 customers: projects, orders, deliveries, services, applications, support.
+// Type 1 providers: clients, orders, projects, deliveries, services, support, catalogue, payouts.
+// Banks go to /partner and Jaipur Technology goes to /admin.
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import Icon from '../components/Icon.jsx';
+import { PageShell } from '../components/PortalHeader.jsx';
+import Segmented from '../components/Segmented.jsx';
+import { FormError, Field } from '../components/Field.jsx';
+import { PillarChip, StatusBadge } from '../components/Badges.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { ChatDrawer } from '../components/Chat.jsx';
+import { DeliveryCard, Empty, NewTicketForm, ProjectCard, ServiceCard, StatTile, TicketCard } from '../components/Work.jsx';
+import { useTabParam } from '../components/Ops.jsx';
+import { PaymentDetailsCard } from '../components/ProfileMarket.jsx';
+import { useAuth } from '../lib/auth.jsx';
+import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
+import { SELLER, sellerUpdateRequest } from '../lib/market.js';
+import {
+  CAPABILITIES, SUPPORT_SCOPES, TYPE_OF_ROLE, customerOverview, isTeam, openLoanChat, openOrderChat, openProjectChat, openSupportChat,
+  providerOverview, saveMyProviderAbout,
+} from '../lib/platform.js';
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  if (isTeam(user)) return <Navigate to="/admin" replace />;
+  if (user.role === 'partner') return <Navigate to="/partner" replace />;
+  return user.role === 'provider' ? <ProviderDashboard /> : <CustomerDashboard />;
+}
+
+function useOverview(fn) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => { try { setData(await fn()); setError(''); } catch (e) { setError(e.message); } }, [fn]);
+  useEffect(() => { load(); }, [load]);
+  return { data, error, reload: load };
+}
+
+function useChat() {
+  const toast = useToast();
+  const [chat, setChat] = useState(null);
+  const open = async (fn) => { try { setChat({ threadId: await fn() }); } catch (e) { toast(e.message, 'error'); } };
+  const drawer = <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />;
+  return { open, setChat, drawer };
+}
+
+function Header({ eyebrow, title, text, children }) {
+  return (
+    <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg animate-fade-up">
+      <div className="flex flex-col gap-gutter-sm max-w-3xl">
+        <span className="font-mono text-label-sm text-light-primary">{eyebrow}</span>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">{title}</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{text}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// ───────────────────────────── Type 2: Customer ─────────────────────────────
+
+function CustomerDashboard() {
+  const { user } = useAuth();
+  const { data, error, reload } = useOverview(customerOverview);
+  const [tab, setTab] = useTabParam('overview');
+  const chat = useChat();
+  const s = data?.stats || {};
+  const needs = data ? [
+    ...data.projects.filter((p) => p.status === 'review').map((p) => ({ key: p.id, icon: 'rate_review', text: `${p.ref} ${p.title} is ready for you to check`, tab: 'projects' })),
+    ...data.deliveries.filter((d) => d.status === 'delivered' && !d.receivedAt).map((d) => ({ key: d.id, icon: 'inventory', text: `Confirm you received ${d.ref} (${d.items})`, tab: 'orders' })),
+    ...data.orders.filter((o) => o.kind === 'order' && o.status === 'accepted').map((o) => ({ key: o.id, icon: 'payments', text: `${o.ref} was accepted. Pay Jaipur Technology to proceed`, to: '/my-requests' })),
+    ...data.tickets.filter((t) => t.status === 'waiting_on_user').map((t) => ({ key: t.id, icon: 'support_agent', text: `Support is waiting for your reply on ${t.ref}`, tab: 'support' })),
+    ...data.services.filter((x) => x.status === 'active' && ['down', 'degraded'].includes(x.health)).map((x) => ({ key: x.id, icon: 'warning', text: `${x.name} is ${x.health}. Jaipur Technology is on it`, tab: 'services' })),
+  ] : [];
+  const visibility = (data?.projects || []).filter((p) => p.pillar === 'visibility');
+  return (
+    <PageShell section="My Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
+      <Header eyebrow={`${TYPE_OF_ROLE.customer.toUpperCase()} · MY DASHBOARD`} title={`Welcome, ${user.name.split(' ')[0]}`}
+        text="Your projects, orders, deliveries, services and applications in one place. Jaipur Technology runs everything for you and works with its partners behind the scenes. For anything at all, message us or open a support ticket." />
+      <FormError error={error} />
+      <nav aria-label="Dashboard sections" className="overflow-x-auto">
+        <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['projects', 'Projects & Goals'], ['orders', 'Orders & Deliveries'], ['services', 'Services'], ['applications', 'Applications'], ['support', 'Support']]} />
+      </nav>
+      {!data && !error && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
+
+      {data && tab === 'overview' && (
+        <>
+          <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <StatTile icon="account_tree" label="Active projects" value={s.projectsActive} note={s.projectsReview ? `${s.projectsReview} ready for your review` : 'Grow and Visibility work'} onClick={() => setTab('projects')} />
+            <StatTile icon="local_shipping" label="Orders & deliveries" value={s.ordersOpen} note={`${s.deliveriesMoving} deliveries on the way`} tone="text-light-tertiary" onClick={() => setTab('orders')} />
+            <StatTile icon="monitor_heart" label="Services" value={s.servicesActive} note={s.servicesIssues ? `${s.servicesIssues} need attention` : 'All working'} tone={s.servicesIssues ? 'text-light-error' : 'text-success'} onClick={() => setTab('services')} />
+            <StatTile icon="description" label="Applications" value={s.applicationsOpen} note="Enquiries and loans in progress" tone="text-light-secondary" onClick={() => setTab('applications')} />
+          </section>
+          <section className="jt-section-card">
+            <h2 className="font-title text-title-lg text-light-on-surface">What needs you</h2>
+            {needs.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">Nothing needs you right now.</p>}
+            <ul className="flex flex-col gap-gutter-xs">
+              {needs.map((n) => (
+                <li key={n.key}>
+                  {n.to ? (
+                    <Link to={n.to} className="flex items-center gap-gutter-sm rounded-md bg-light-surface-container-low px-gutter-md py-gutter-sm hover:bg-light-surface-container font-body text-body-md"><Icon name={n.icon} className="text-light-primary" />{n.text}</Link>
+                  ) : (
+                    <button type="button" onClick={() => setTab(n.tab)} className="w-full text-left flex items-center gap-gutter-sm rounded-md bg-light-surface-container-low px-gutter-md py-gutter-sm hover:bg-light-surface-container font-body text-body-md"><Icon name={n.icon} className="text-light-primary" />{n.text}</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-gutter-sm">
+              <button type="button" onClick={() => chat.open(openSupportChat)} className="jt-btn-secondary"><Icon name="support_agent" />Message Jaipur Technology</button>
+              <button type="button" onClick={() => setTab('support')} className="jt-btn-secondary"><Icon name="confirmation_number" />Open a Support Ticket</button>
+              <Link to="/marketplace" className="jt-btn-secondary"><Icon name="storefront" />Marketplace</Link>
+            </div>
+          </section>
+          {visibility.length > 0 && (
+            <section className="jt-section-card">
+              <h2 className="font-title text-title-lg text-light-on-surface">Visibility goals</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                {visibility.map((p) => <ProjectCard key={p.id} project={p} view="customer" onChanged={reload} onChat={(x) => chat.open(() => openProjectChat(x.id))} />)}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {data && tab === 'projects' && (
+        <section className="flex flex-col gap-gutter-md">
+          {data.projects.length === 0 && <Empty>No projects yet. When Jaipur Technology starts work from one of your enquiries, it shows here with milestones and updates.</Empty>}
+          {data.projects.map((p) => <ProjectCard key={p.id} project={p} view="customer" onChanged={reload} onChat={(x) => chat.open(() => openProjectChat(x.id))} />)}
+        </section>
+      )}
+
+      {data && tab === 'orders' && (
+        <>
+          <section className="jt-section-card">
+            <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <h2 className="font-title text-title-lg text-light-on-surface">Marketplace orders and enquiries</h2>
+              <Link to="/my-requests" className="font-label text-label-md text-light-primary hover:underline">Payment details and full history →</Link>
+            </div>
+            {data.orders.length === 0 && <Empty>No orders yet. Browse the marketplace to buy or ask about anything.</Empty>}
+            <ul className="flex flex-col divide-y divide-light-outline-variant">
+              {data.orders.map((o) => (
+                <li key={o.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-light-on-surface">{o.title}</p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{o.ref} · {o.kind === 'order' ? 'Order' : 'Enquiry'} · {o.price} · {timeAgo(o.createdAt)}</p>
+                  </div>
+                  <span className="flex items-center gap-gutter-sm">
+                    <StatusBadge status={o.status} />
+                    <button type="button" onClick={() => chat.open(() => openOrderChat(o.id))} className="jt-btn-soft"><Icon name="chat" />Chat</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="flex flex-col gap-gutter-md">
+            <h2 className="font-title text-title-lg text-light-on-surface">Deliveries</h2>
+            {data.deliveries.length === 0 && <Empty>No deliveries yet.</Empty>}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+              {data.deliveries.map((d) => <DeliveryCard key={d.id} delivery={d} view="customer" onChanged={reload} />)}
+            </div>
+          </section>
+        </>
+      )}
+
+      {data && tab === 'services' && (
+        <section className="flex flex-col gap-gutter-md">
+          {data.services.length === 0 && <Empty>No services yet. Services you use through Run appear here with their health.</Empty>}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+            {data.services.map((x) => <ServiceCard key={x.id} service={x} view="customer" />)}
+          </div>
+        </section>
+      )}
+
+      {data && tab === 'applications' && (
+        <section className="jt-section-card">
+          <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
+            <div>
+              <h2 className="font-title text-title-lg text-light-on-surface">Enquiries and loan applications</h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">Grow, Run, Visibility and Finance requests and where each one stands.</p>
+            </div>
+            <Link to="/my-requests" className="font-label text-label-md text-light-primary hover:underline">Open My Requests →</Link>
+          </div>
+          {data.requests.length === 0 && <Empty>No applications yet.</Empty>}
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {data.requests.map((r) => (
+              <li key={r.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="min-w-0">
+                  <p className="font-title text-title-md text-light-on-surface">{requestTitle(r)}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{r.ref} · {requestTag(r)} · {timeAgo(r.createdAt)}</p>
+                </div>
+                <span className="flex items-center gap-gutter-sm">
+                  <PillarChip pillar={r.pillar} />
+                  <StatusBadge status={r.status} />
+                  {r.type === 'loan' && <button type="button" onClick={() => chat.open(() => openLoanChat(r.id))} className="jt-btn-soft"><Icon name="chat" />Chat</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {data && tab === 'support' && <SupportSection tickets={data.tickets} onChanged={reload} onOpenThread={(id) => chat.setChat({ threadId: id })} />}
+      {chat.drawer}
+    </PageShell>
+  );
+}
+
+function SupportSection({ tickets, assigned, onChanged, onOpenThread }) {
+  const [creating, setCreating] = useState(false);
+  return (
+    <>
+      {assigned && (
+        <section className="jt-section-card">
+          <h2 className="font-title text-title-lg text-light-on-surface">Tickets Jaipur Technology assigned to you</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">You handle these for Jaipur Technology because of your support duties. Customers see your name and company, not your contact details.</p>
+          {assigned.length === 0 && <Empty>No tickets assigned to you.</Empty>}
+          <div className="flex flex-col gap-gutter-sm">{assigned.map((t) => <TicketCard key={t.id} ticket={t} view="assignee" onChanged={onChanged} onOpenChat={onOpenThread} />)}</div>
+        </section>
+      )}
+      <section className="jt-section-card">
+        <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
+          <div>
+            <h2 className="font-title text-title-lg text-light-on-surface">My support tickets</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology replies within 2 hours for urgent tickets, 8 for high, 24 for normal and 72 for low.</p>
+          </div>
+          <button type="button" onClick={() => setCreating((c) => !c)} className="jt-btn-primary"><Icon name="add" />New Ticket</button>
+        </div>
+        {creating && <NewTicketForm onCreated={(t) => { setCreating(false); onChanged(); if (t.threadId) onOpenThread(t.threadId); }} />}
+        {tickets.length === 0 && !creating && <Empty>No tickets yet.</Empty>}
+        <div className="flex flex-col gap-gutter-sm">{tickets.map((t) => <TicketCard key={t.id} ticket={t} view="opener" onChanged={onChanged} onOpenChat={onOpenThread} />)}</div>
+      </section>
+    </>
+  );
+}
+
+// ───────────────────────────── Type 1: Provider ─────────────────────────────
+
+const DECISION = { accepted: 'Accept', fulfilled: 'Mark Fulfilled', declined: 'Decline' };
+
+function ProviderDashboard() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const { data, error, reload } = useOverview(providerOverview);
+  const [tab, setTab] = useTabParam('overview');
+  const chat = useChat();
+  const [decision, setDecision] = useState(null);
+  const [note, setNote] = useState('');
+  const [about, setAbout] = useState(null);
+  useEffect(() => { if (data && about === null) setAbout(data.profile.about); }, [data, about]);
+  const s = data?.stats || {};
+  const prof = data?.profile;
+  async function decide(e) {
+    e.preventDefault();
+    try { await sellerUpdateRequest(decision.order.id, decision.status, note); toast(`${decision.order.ref} ${decision.status}.`); setDecision(null); setNote(''); reload(); } catch (err) { toast(err.message, 'error'); }
+  }
+  const kinds = [...new Set((data?.listings || []).map((l) => l.kind))];
+  return (
+    <PageShell section="Provider Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
+      <Header eyebrow={`${TYPE_OF_ROLE.provider.toUpperCase()} · ${prof?.providerKind === 'freelancer' ? 'FREELANCER' : 'ORGANIZATION'}`} title={prof?.orgName || user.company || user.name}
+        text="Work Jaipur Technology sends you: orders, projects, deliveries, services and support. You serve customers through Jaipur Technology. Customers pay Jaipur Technology, and Jaipur Technology pays you." />
+      <FormError error={error} />
+      <nav aria-label="Dashboard sections" className="overflow-x-auto">
+        <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['orders', `Orders${s.ordersNew ? ` (${s.ordersNew})` : ''}`], ['projects', 'Projects'], ['deliveries', 'Deliveries'], ['services', 'Services'], ['support', 'Support'], ['catalogue', 'Catalogue'], ['payouts', 'Payouts']]} />
+      </nav>
+      {!data && !error && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
+
+      {data && tab === 'overview' && (
+        <>
+          <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <StatTile icon="shopping_cart" label="New orders" value={s.ordersNew} note={`${s.ordersOpen} accepted, not yet fulfilled`} onClick={() => setTab('orders')} />
+            <StatTile icon="account_tree" label="Active projects" value={s.projectsActive} tone="text-light-secondary" onClick={() => setTab('projects')} />
+            <StatTile icon="local_shipping" label="Deliveries to update" value={s.deliveriesOpen} tone="text-light-tertiary" onClick={() => setTab('deliveries')} />
+            <StatTile icon="monitor_heart" label="Services" value={s.servicesTotal} note={s.servicesDown ? `${s.servicesDown} need attention` : 'All working'} tone={s.servicesDown ? 'text-light-error' : 'text-success'} onClick={() => setTab('services')} />
+            <StatTile icon="confirmation_number" label="Tickets assigned" value={s.ticketsOpen} onClick={() => setTab('support')} />
+            <StatTile icon="payments" label="Payouts due from JT" value={s.payoutsPending} tone="text-success" onClick={() => setTab('payouts')} />
+          </section>
+          <section className="jt-section-card">
+            <h2 className="font-title text-title-lg text-light-on-surface">My clients through Jaipur Technology</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">Customers you serve on the platform. Contact goes through Jaipur Technology, so emails and phone numbers are not shown.</p>
+            {data.clients.length === 0 && <Empty>No clients yet. They appear here once Jaipur Technology sends you work.</Empty>}
+            {data.clients.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left min-w-[560px]">
+                  <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">{['CLIENT', 'ORDERS', 'PROJECTS', 'SERVICES', 'DELIVERIES'].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}</tr></thead>
+                  <tbody className="divide-y divide-light-outline-variant">
+                    {data.clients.map((c) => (
+                      <tr key={c.id}>
+                        <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{c.company || c.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{c.name}</p></td>
+                        {[c.orders, c.projects, c.services, c.deliveries].map((v, i) => <td key={i} className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{v}</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          <section className="jt-section-card">
+            <h2 className="font-title text-title-lg text-light-on-surface">My provider profile</h2>
+            <p className="font-body text-body-md text-light-on-surface">
+              {prof.providerKind === 'freelancer' ? 'Freelancer' : 'Organization'} · Offers: {prof.capabilities.map((c) => CAPABILITIES.find(([v]) => v === c)?.[1] || c).join(', ') || 'not set'}
+            </p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              {prof.supportScopes.length ? `Support duties for Jaipur Technology: ${prof.supportScopes.map((c) => SUPPORT_SCOPES.find(([v]) => v === c)?.[1] || c).join(', ')}.` : 'No support duties. Jaipur Technology can give you some, for example hardware support or deliveries.'}
+            </p>
+            <form className="flex flex-col gap-gutter-xs" onSubmit={async (e) => { e.preventDefault(); try { await saveMyProviderAbout(about); toast('Saved.'); reload(); } catch (err) { toast(err.message, 'error'); } }}>
+              <Field label="About you (shown to Jaipur Technology)" htmlFor="pv-about"><textarea id="pv-about" rows={2} maxLength={600} value={about || ''} onChange={(e) => setAbout(e.target.value)} className="jt-input" /></Field>
+              <button type="submit" className="jt-btn-secondary self-start">Save</button>
+            </form>
+          </section>
+        </>
+      )}
+
+      {data && tab === 'orders' && (
+        <section className="jt-section-card">
+          <h2 className="font-title text-title-lg text-light-on-surface">Orders and enquiries from Jaipur Technology</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology checks every request first and sends it here. Accept or decline it, then mark it fulfilled when done.</p>
+          {data.orders.length === 0 && <Empty>No orders yet.</Empty>}
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {data.orders.map((o) => (
+              <li key={o.id} className="py-gutter-md flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+                <div className="flex flex-col gap-gutter-xs min-w-0">
+                  <span className="flex flex-wrap items-center gap-gutter-xs">
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{o.ref}</span>
+                    <span className="font-label text-label-sm text-light-tertiary">{o.kind === 'order' ? 'Purchase order' : 'Enquiry'}</span>
+                    <StatusBadge status={o.status} />
+                    {o.payoutStatus && o.payoutStatus !== 'not_due' && <span className="font-label text-label-sm text-light-on-surface-variant">Payout: {o.payoutStatus}</span>}
+                  </span>
+                  <p className="font-title text-title-md text-light-on-surface">{o.title}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">For {o.buyer?.company || o.company} ({o.buyer?.name}) · {timeAgo(o.forwardedAt || o.createdAt)}{o.shipTo ? ` · Ship to ${o.shipTo}` : ''}</p>
+                  {o.notes && <p className="font-body text-body-sm text-light-on-surface">“{o.notes}”</p>}
+                </div>
+                <div className="flex flex-wrap gap-gutter-xs shrink-0">
+                  <button type="button" onClick={() => chat.open(() => openOrderChat(o.id))} className="jt-btn-soft"><Icon name="chat" />Chat</button>
+                  {o.status === 'forwarded' && <button type="button" onClick={() => setDecision({ order: o, status: 'accepted' })} className="jt-btn-primary">Accept</button>}
+                  {o.status === 'accepted' && <button type="button" onClick={() => setDecision({ order: o, status: 'fulfilled' })} className="jt-btn-primary">Mark Fulfilled</button>}
+                  {['forwarded', 'accepted'].includes(o.status) && <button type="button" onClick={() => setDecision({ order: o, status: 'declined' })} className="jt-btn-secondary">Decline</button>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {data && tab === 'projects' && (
+        <section className="flex flex-col gap-gutter-md">
+          {data.projects.length === 0 && <Empty>No projects yet. Jaipur Technology adds you to projects that need your skills.</Empty>}
+          {data.projects.map((p) => <ProjectCard key={p.id} project={p} view="member" onChanged={reload} onChat={(x) => chat.open(() => openProjectChat(x.id))} />)}
+        </section>
+      )}
+
+      {data && tab === 'deliveries' && (
+        <section className="flex flex-col gap-gutter-md">
+          {data.deliveries.length === 0 && <Empty>No deliveries to ship.</Empty>}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">{data.deliveries.map((d) => <DeliveryCard key={d.id} delivery={d} view="shipper" onChanged={reload} />)}</div>
+        </section>
+      )}
+
+      {data && tab === 'services' && (
+        <section className="flex flex-col gap-gutter-md">
+          {data.services.length === 0 && <Empty>No services assigned to you.</Empty>}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">{data.services.map((x) => <ServiceCard key={x.id} service={x} view="provider" onChanged={reload} />)}</div>
+        </section>
+      )}
+
+      {data && tab === 'support' && <SupportSection tickets={data.myTickets} assigned={data.assignedTickets} onChanged={reload} onOpenThread={(id) => chat.setChat({ threadId: id })} />}
+
+      {data && tab === 'catalogue' && (
+        <section className="jt-section-card">
+          <h2 className="font-title text-title-lg text-light-on-surface">My products, services and hardware</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{data.listings.length} listings, {data.listings.filter((l) => l.live).length} live in the marketplace. Manage them in each console.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            {['vendor', 'pines', 'reseller'].map((k) => (
+              <Link key={k} to={SELLER[k].path} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs hover:bg-light-surface-container-low">
+                <span className="font-mono text-label-sm text-light-primary">{SELLER[k].label.toUpperCase()}</span>
+                <span className="font-title text-title-md text-light-on-surface">{SELLER[k].console}</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">{data.listings.filter((l) => l.kind === k).length} listings{kinds.includes(k) ? '' : ' · apply or list here'}</span>
+              </Link>
+            ))}
+          </div>
+          <ul className="flex flex-col divide-y divide-light-outline-variant">
+            {data.listings.map((l) => (
+              <li key={l.id} className="py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span className="font-body text-body-md text-light-on-surface">{l.title} <span className="text-light-on-surface-variant">· {l.price}</span></span>
+                <span className={`font-mono text-label-sm ${l.hiddenByAdmin ? 'text-light-error' : l.live ? 'text-success' : 'text-light-on-surface-variant'}`}>{l.hiddenByAdmin ? 'Hidden by Jaipur Technology' : l.live ? 'Live' : 'Paused'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {data && tab === 'payouts' && (
+        <>
+          <PaymentDetailsCard />
+          <section className="jt-section-card">
+            <h2 className="font-title text-title-lg text-light-on-surface">Payouts from Jaipur Technology</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">A payout becomes due when you fulfil an order or a customer accepts a project. Jaipur Technology marks it paid.</p>
+            <ul className="flex flex-col divide-y divide-light-outline-variant">
+              {data.orders.filter((o) => o.kind === 'order' && o.payoutStatus !== 'not_due').map((o) => (
+                <li key={o.id} className="py-gutter-sm flex items-center justify-between gap-gutter-sm"><span className="font-body text-body-md">{o.ref} · {o.title}</span><StatusBadge status={o.payoutStatus} /></li>
+              ))}
+              {data.projects.flatMap((p) => p.members.filter((m) => m.id === user.id && m.payoutStatus && m.payoutStatus !== 'not_due').map((m) => (
+                <li key={p.id} className="py-gutter-sm flex items-center justify-between gap-gutter-sm"><span className="font-body text-body-md">{p.ref} · {p.title}</span><StatusBadge status={m.payoutStatus} /></li>
+              )))}
+            </ul>
+            {s.payoutsPending === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">Nothing due right now.</p>}
+          </section>
+        </>
+      )}
+
+      {decision && (
+        <div className="fixed inset-0 z-40 bg-light-scrim/40 flex items-center justify-center p-gutter-md" onMouseDown={(e) => e.target === e.currentTarget && setDecision(null)}>
+          <form role="dialog" aria-modal="true" aria-label={`${DECISION[decision.status]} ${decision.order.ref}`} onSubmit={decide} className="w-full max-w-lg jt-card p-gutter-lg flex flex-col gap-gutter-md animate-fade-up">
+            <h3 className="font-title text-title-lg text-light-on-surface">{DECISION[decision.status]} {decision.order.ref}</h3>
+            <p className="font-body text-body-md text-light-on-surface-variant">{decision.order.title} for {decision.order.buyer?.company}. The customer and Jaipur Technology see your note.</p>
+            <Field label={decision.status === 'declined' ? 'Reason' : 'Note'} htmlFor="pv-note">
+              <textarea id="pv-note" rows={3} maxLength={2000} required={decision.status === 'declined'} value={note} onChange={(e) => setNote(e.target.value)} className="jt-input" />
+            </Field>
+            <div className="flex justify-end gap-gutter-sm">
+              <button type="button" onClick={() => setDecision(null)} className="jt-btn-secondary">Cancel</button>
+              <button type="submit" className="jt-btn-primary">{DECISION[decision.status]}</button>
+            </div>
+          </form>
+        </div>
+      )}
+      {chat.drawer}
+    </PageShell>
+  );
+}
+

@@ -7,11 +7,12 @@ import { Field, FormError } from '../components/Field.jsx';
 import { StatusBadge } from '../components/Badges.jsx';
 import { Modal } from '../components/Drawer.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ChatDrawer } from '../components/Market.jsx';
+import { ChatDrawer } from '../components/Chat.jsx';
+import { isTeam, openOrderChat } from '../lib/platform.js';
 import { useAuth } from '../lib/auth.jsx';
 import { PILLAR_LABEL, timeAgo } from '../lib/format.js';
 import {
-  SELLER, TYPE_LABEL, deleteListing, getMyListings, getMyPayout, mySellerStatus, openRequestChat, requestSellerAccess,
+  SELLER, TYPE_LABEL, deleteListing, getMyListings, getMyPayout, mySellerStatus, requestSellerAccess,
   saveListing, sellerRequests, sellerUpdateRequest, setListingActive,
 } from '../lib/market.js';
 
@@ -46,13 +47,13 @@ export default function SellerConsole({ kind }) {
   const [filter, setFilter] = useState('all');
   const [form, setForm] = useState(EMPTY(kind));
   const [formOpen, setFormOpen] = useState(false);
-  const [req, setReq] = useState({ org: user?.company || '', focus: cfg.focus[0], gst: '' });
+  const [req, setReq] = useState({ org: user?.company || '', focus: cfg.focus[0], gst: '', providerKind: 'organization' });
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState(null); // { request, status }
   const [chat, setChat] = useState(null);
   const formRef = useRef(null);
 
-  const isAdmin = user?.role === 'superadmin';
+  const isAdmin = isTeam(user);
   const approved = isAdmin || status?.status === 'approved';
 
   const load = useCallback(async () => {
@@ -62,8 +63,9 @@ export default function SellerConsole({ kind }) {
       const mine = (await getMyListings(user.id)).filter((l) => l.kind === kind);
       setListings(mine);
       const ids = new Set(mine.map((l) => l.id));
-      setRequests((await sellerRequests()).filter((r) => ids.has(r.listingId) || (!r.listingId && r.sellerId === user.id)));
-      setPayout(await getMyPayout(user.id));
+      // Providers see orders once Jaipur Technology forwards them (Rules R2.1)
+      setRequests(s.role === 'provider' ? (await sellerRequests()).filter((r) => ids.has(r.listingId)) : []);
+      setPayout(s.role === 'provider' ? await getMyPayout(user.id) : undefined);
       setError('');
     } catch (e) { setError(e.message); }
   }, [kind, user.id]);
@@ -83,7 +85,7 @@ export default function SellerConsole({ kind }) {
     setBusy(true); setError('');
     try {
       await requestSellerAccess(kind, req);
-      toast('Selling-access request sent to Superadmin.');
+      toast('Your provider application was sent to the Jaipur Technology Superadmin.');
       load();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -105,10 +107,10 @@ export default function SellerConsole({ kind }) {
     try { await deleteListing(l.id); toast('Listing deleted.'); load(); } catch (err) { toast(err.message, 'error'); }
   }
   async function chatWith(r) {
-    try { setChat({ threadId: await openRequestChat(r.id), inboxBack: false }); } catch (err) { toast(err.message, 'error'); }
+    try { setChat({ threadId: await openOrderChat(r.id), inboxBack: false }); } catch (err) { toast(err.message, 'error'); }
   }
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const open = requests.filter((r) => ['placed', 'accepted'].includes(r.status)).length;
+  const open = requests.filter((r) => ['forwarded', 'accepted'].includes(r.status)).length;
 
   return (
     <PageShell section={c.section} action={
@@ -144,12 +146,17 @@ export default function SellerConsole({ kind }) {
           ) : (
             <>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                To list {kind === 'vendor' ? 'Software or Hardware products' : 'engineering, automation or AMC services'} on your page, submit a selling-access request. Once Superadmin approves your role, publishing unlocks automatically.
+                To list {kind === 'vendor' ? 'Software or Hardware products' : 'engineering, automation or AMC services'}, apply as a freelancer or an organization. Once the Superadmin approves you, this login becomes a provider login with its own Provider Dashboard. Providers sell through Jaipur Technology and don&apos;t place orders, so keep a separate customer login if you also buy.
               </p>
               {status && ['rejected', 'revoked'].includes(status.status) && (
                 <p className="font-body text-body-sm text-light-error">Your last request was {status.status}{status.note ? `: ${status.note}` : '.'} You can send a new one.</p>
               )}
-              <form onSubmit={sendRequest} className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-end">
+              <form onSubmit={sendRequest} className="grid grid-cols-1 md:grid-cols-5 gap-gutter-md items-end">
+                <Field label="You are a" htmlFor="req-provider-kind">
+                  <select id="req-provider-kind" value={req.providerKind} onChange={(e) => setReq({ ...req, providerKind: e.target.value })} className="jt-input">
+                    <option value="organization">Organization</option><option value="freelancer">Freelancer</option>
+                  </select>
+                </Field>
                 <Field label="Company / Vendor Name" htmlFor="req-vendor-org"><input id="req-vendor-org" required minLength={2} maxLength={160} value={req.org} onChange={(e) => setReq({ ...req, org: e.target.value })} className="jt-input" placeholder="Company / Vendor Name" /></Field>
                 <Field label="What You Sell" htmlFor="req-vendor-focus">
                   <select id="req-vendor-focus" value={req.focus} onChange={(e) => setReq({ ...req, focus: e.target.value })} className="jt-input">
@@ -205,8 +212,8 @@ export default function SellerConsole({ kind }) {
 
       {approved && payout === null && (
         <div className="rounded bg-light-surface-container-low p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-          <p className="font-body text-body-sm text-light-on-surface-variant"><Icon name="info" className="text-[18px] text-light-tertiary mr-1" />Add your company payment details so buyers know how to pay you once you accept an order.</p>
-          <Link to="/profile#payment-details" className="font-label text-label-md text-light-primary hover:underline">Add Payment Details</Link>
+          <p className="font-body text-body-sm text-light-on-surface-variant"><Icon name="info" className="text-[18px] text-light-tertiary mr-1" />Buyers pay Jaipur Technology. Add your payout details so Jaipur Technology can pay you for fulfilled orders.</p>
+          <Link to="/dashboard?tab=payouts" className="font-label text-label-md text-light-primary hover:underline">Add Payout Details</Link>
         </div>
       )}
 
@@ -253,7 +260,7 @@ export default function SellerConsole({ kind }) {
       <section aria-labelledby="orders-heading" className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
         <div>
           <h2 id="orders-heading" className="font-title text-title-lg text-light-on-surface">Orders &amp; Enquiries for My {c.nounPlural}</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">Accept or decline each request. When you accept an order, the buyer sees your company payment details.</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology checks every order and enquiry first, then sends it here. Accept or decline each one. The buyer pays Jaipur Technology, and Jaipur Technology pays you once it is fulfilled.</p>
         </div>
         {requests.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No orders or enquiries yet.</p>}
         <ul className="flex flex-col divide-y divide-light-outline-variant">
@@ -266,15 +273,15 @@ export default function SellerConsole({ kind }) {
                   <StatusBadge status={r.status} />
                 </div>
                 <p className="font-title text-title-md text-light-on-surface">{r.title}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">{r.buyer?.name} · {r.company} · {r.contactEmail} · {timeAgo(r.createdAt)}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">{r.buyer?.name} · {r.buyer?.company || r.company} · {timeAgo(r.createdAt)}{r.shipTo ? ` · Ship to ${r.shipTo}` : ''}</p>
                 {r.notes && <p className="font-body text-body-sm text-light-on-surface">“{r.notes}”</p>}
                 {r.sellerNote && <p className="font-body text-body-sm text-light-secondary">Your note: {r.sellerNote}</p>}
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
                 <button type="button" onClick={() => chatWith(r)} className="jt-btn-soft"><Icon name="chat" className="text-[16px]" />Chat</button>
-                {r.status === 'placed' && <button type="button" onClick={() => setDecision({ request: r, status: 'accepted' })} className="jt-btn-primary">Accept</button>}
+                {r.status === 'forwarded' && <button type="button" onClick={() => setDecision({ request: r, status: 'accepted' })} className="jt-btn-primary">Accept</button>}
                 {r.status === 'accepted' && <button type="button" onClick={() => setDecision({ request: r, status: 'fulfilled' })} className="jt-btn-primary">Mark Fulfilled</button>}
-                {['placed', 'accepted'].includes(r.status) && <button type="button" onClick={() => setDecision({ request: r, status: 'declined' })} className="jt-btn-secondary">Decline</button>}
+                {['forwarded', 'accepted'].includes(r.status) && <button type="button" onClick={() => setDecision({ request: r, status: 'declined' })} className="jt-btn-secondary">Decline</button>}
               </div>
             </li>
           ))}
@@ -313,7 +320,7 @@ function DecisionDialog({ decision, onClose, onDone }) {
   return (
     <Modal open title={`${t.title} #${decision.request.ref}`} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-gutter-md">
-        <p className="font-body text-body-md text-light-on-surface-variant">{decision.request.title} for {decision.request.company}. The buyer sees your note in My Requests.</p>
+        <p className="font-body text-body-md text-light-on-surface-variant">{decision.request.title} for {decision.request.buyer?.company || decision.request.company}. The buyer and Jaipur Technology see your note.</p>
         <Field label="Note to the buyer" htmlFor="decision-note"><textarea id="decision-note" rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className="jt-input" placeholder={t.ph} /></Field>
         <FormError error={error} />
         <div className="flex justify-end gap-gutter-sm">

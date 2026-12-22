@@ -6,9 +6,10 @@
 --   * Reads are allowed by narrow SELECT policies (or through functions below).
 --   * There are NO insert/update/delete policies: every change goes through a
 --     SECURITY DEFINER function that checks who is calling and what they may do.
---   * Roles live in public.profiles.role (customer | partner | superadmin). A new
---     sign-up is always a customer; only a superadmin (or the service role) can
---     change roles.
+--   * Roles live in public.profiles.role. Type 1 partners: provider (freelancer or
+--     organization) and partner (bank or NBFC officer). Type 2: customer. Type 3,
+--     Jaipur Technology: staff and superadmin. A new sign-up is always a customer;
+--     only a superadmin (or the service role) can change roles. See Rules.md.
 
 -- ───────────────────────────── Tables ─────────────────────────────
 
@@ -52,7 +53,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   full_name text not null default '' check (char_length(full_name) <= 120),
-  role text not null default 'customer' check (role in ('customer', 'partner', 'superadmin')),
+  role text not null default 'customer' check (role in ('customer', 'provider', 'partner', 'staff', 'superadmin')),
   company text not null default '' check (char_length(company) <= 160),
   job_title text not null default '' check (char_length(job_title) <= 120),
   phone text not null default '' check (char_length(phone) <= 40),
@@ -119,9 +120,9 @@ do $$
 declare c record;
 begin
   -- Checks and the bank link, added only if missing (names match a fresh install).
-  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_role_check') then
-    alter table public.profiles add constraint profiles_role_check check (role in ('customer', 'partner', 'superadmin'));
-  end if;
+  -- The role list grew in v0.4 (provider, staff), so this check is always replaced.
+  alter table public.profiles drop constraint if exists profiles_role_check;
+  alter table public.profiles add constraint profiles_role_check check (role in ('customer', 'provider', 'partner', 'staff', 'superadmin'));
   if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_pillar_interest_check') then
     alter table public.profiles add constraint profiles_pillar_interest_check check (pillar_interest in ('grow', 'run', 'visibility', 'finance'));
   end if;
@@ -251,6 +252,12 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.my_role() = 'superadmin', false)
 $$;
 
+-- Jaipur Technology team: staff and superadmin
+create or replace function public.is_team() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.my_role() in ('staff', 'superadmin'), false)
+$$;
+
 create or replace function public.my_bank() returns uuid
 language sql stable security definer set search_path = public as $$
   select bank_id from public.profiles where id = auth.uid() and active and role = 'partner'
@@ -371,20 +378,20 @@ alter table public.portal_content enable row level security;
 alter table public.ref_counters enable row level security;
 
 drop policy if exists "banks are public" on public.banks;
-create policy "banks are public" on public.banks for select using (active or public.is_superadmin());
+create policy "banks are public" on public.banks for select using (active or public.is_team());
 
 drop policy if exists "own profile or superadmin" on public.profiles;
-create policy "own profile or superadmin" on public.profiles for select using (id = auth.uid() or public.is_superadmin());
+create policy "own profile or team" on public.profiles for select using (id = auth.uid() or public.is_team());
 
 drop policy if exists "offers visible" on public.loan_offers;
 create policy "offers visible" on public.loan_offers for select using (
   (active and exists (select 1 from public.banks b where b.id = bank_id and b.active))
   or bank_id = public.my_bank()
-  or public.is_superadmin()
+  or public.is_team()
 );
 
 drop policy if exists "catalog is public" on public.catalog_items;
-create policy "catalog is public" on public.catalog_items for select using (active or public.is_superadmin());
+create policy "catalog is public" on public.catalog_items for select using (active or public.is_team());
 
 drop policy if exists "content is public" on public.portal_content;
 create policy "content is public" on public.portal_content for select using (true);
@@ -392,9 +399,9 @@ create policy "content is public" on public.portal_content for select using (tru
 -- Requests are read through my_requests(), partner_overview() and admin_requests(),
 -- so customers never see internal admin notes. Superadmin may also select directly.
 drop policy if exists "superadmin reads enquiries" on public.enquiries;
-create policy "superadmin reads enquiries" on public.enquiries for select using (public.is_superadmin());
+create policy "team reads enquiries" on public.enquiries for select using (public.is_team());
 drop policy if exists "superadmin reads loans" on public.loan_requests;
-create policy "superadmin reads loans" on public.loan_requests for select using (public.is_superadmin());
+create policy "team reads loans" on public.loan_requests for select using (public.is_team());
 -- ref_counters: no policies, so only functions can touch it.
 
 -- ───────────────────────────── JSON shapes used by the app ─────────────────────────────
@@ -426,7 +433,7 @@ language sql stable security definer set search_path = public as $$
   )
   || case p_view
        when 'admin' then jsonb_build_object('adminNote', l.admin_note, 'user', public.user_json(l.user_id))
-       when 'partner' then jsonb_build_object('applicant', (select jsonb_build_object('name', p.full_name, 'email', p.email) from public.profiles p where p.id = l.user_id))
+       when 'partner' then jsonb_build_object('applicant', (select jsonb_build_object('name', p.full_name, 'company', p.company) from public.profiles p where p.id = l.user_id))
        else '{}'::jsonb end
 $$;
 
@@ -584,7 +591,7 @@ begin
     'bank', (select jsonb_build_object('id', b.id, 'name', b.name, 'shortName', b.short_name) from public.banks b where b.id = me.bank_id),
     'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'rate', o.rate, 'cap', o.cap, 'description', o.description, 'active', o.active) order by o.created_at)
                         from public.loan_offers o where o.bank_id = me.bank_id), '[]'::jsonb),
-    -- Banks only see requests the Superadmin has routed to them
+    -- Banks only see requests Jaipur Technology has routed to them (Rules R2.1)
     'loans', coalesce((select jsonb_agg(public.loan_json(l, 'partner') order by l.routed_at desc nulls last)
                        from public.loan_requests l
                        where l.bank_id = me.bank_id and l.status in ('routed', 'term_sheet_issued', 'approved', 'declined')), '[]'::jsonb)
@@ -653,7 +660,7 @@ end $$;
 create or replace function public.admin_summary() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  perform public.require_role(array['superadmin']);
+  perform public.require_role(array['staff', 'superadmin']);
   return jsonb_build_object(
     'users', (select count(*) from public.profiles where active),
     'activeNow', (select count(*) from public.profiles where active and last_seen_at > now() - interval '15 minutes'),
@@ -668,7 +675,7 @@ end $$;
 create or replace function public.admin_requests(p_pillar text default 'all') returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
-  perform public.require_role(array['superadmin']);
+  perform public.require_role(array['staff', 'superadmin']);
   return coalesce((
     select jsonb_agg(x order by (x ->> 'createdAt') desc) from (
       select public.enquiry_json(e, true) as x from public.enquiries e where p_pillar = 'all' or e.pillar = p_pillar
@@ -683,7 +690,7 @@ returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; e public.enquiries; v_note text;
 begin
-  me := public.require_role(array['superadmin']);
+  me := public.require_role(array['staff', 'superadmin']);
   select * into e from public.enquiries where id = p_id for update;
   if e.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
   if e.status = 'withdrawn' then raise exception 'The customer withdrew this request.' using errcode = '22023'; end if;
@@ -703,7 +710,7 @@ begin
     status = e.status, assigned_to = e.assigned_to,
     admin_note = coalesce(left(p_admin_note, 2000), admin_note),
     updated_at = now(),
-    history = history || public.history_entry(me.full_name, 'superadmin', e.status, v_note)
+    history = history || public.history_entry(me.full_name, me.role, e.status, v_note)
   where id = e.id returning * into e;
   return public.enquiry_json(e, true);
 end $$;
@@ -712,7 +719,7 @@ create or replace function public.admin_route_loan(p_id uuid, p_note text defaul
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; l public.loan_requests; b public.banks;
 begin
-  me := public.require_role(array['superadmin']);
+  me := public.require_role(array['staff', 'superadmin']);
   select * into l from public.loan_requests where id = p_id for update;
   if l.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
   if l.status <> 'submitted' then raise exception 'This request is already %.', replace(l.status, '_', ' ') using errcode = '22023'; end if;
@@ -721,7 +728,7 @@ begin
   update public.loan_requests set
     bank_id = b.id, status = 'routed', routed_at = now(), updated_at = now(),
     admin_note = coalesce(nullif(left(trim(p_note), 2000), ''), admin_note),
-    history = history || public.history_entry(me.full_name, 'superadmin', 'routed',
+    history = history || public.history_entry(me.full_name, me.role, 'routed',
       'Routed to ' || b.name || case when coalesce(trim(p_note), '') <> '' then ' · ' || trim(p_note) else '' end)
   where id = l.id returning * into l;
   return public.loan_json(l, 'admin');
@@ -736,7 +743,7 @@ begin
   select * into u from public.profiles where id = p_id for update;
   if u.id is null then raise exception 'User not found.' using errcode = 'P0002'; end if;
   v_role := coalesce(p_role, u.role);
-  if v_role not in ('customer', 'partner', 'superadmin') then raise exception 'Unknown role.' using errcode = '22023'; end if;
+  if v_role not in ('customer', 'provider', 'partner', 'staff', 'superadmin') then raise exception 'Unknown role.' using errcode = '22023'; end if;
   if u.role = 'superadmin' and u.active and (v_role <> 'superadmin' or p_active = false) and not exists (
     select 1 from public.profiles where role = 'superadmin' and active and id <> u.id
   ) then

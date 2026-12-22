@@ -11,8 +11,12 @@ import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatDateTime, requestTitle, timeAgo } from '../lib/format.js';
 import { DIVISIONS } from '../data/divisions.js';
-import { MarketOrders, MarketplaceLinks, RoleApprovals, adminOpenChat } from '../components/AdminMarketplace.jsx';
-import { ChatDrawer } from '../components/Market.jsx';
+import { MarketplaceLinks, RoleApprovals } from '../components/AdminMarketplace.jsx';
+import { ChatDrawer } from '../components/Chat.jsx';
+import {
+  AttentionStrip, DeliveriesPanel, EmailPanel, OPS_TABS, OrdersPanel, ProjectsPanel, ServicesPanel, SettingsPanel, SupportPanel,
+  TrackingPanel, teamChatWith, useTabParam,
+} from '../components/Ops.jsx';
 
 const RUN_GROUP = Object.fromEntries(DIVISIONS.run.groups);
 const formName = (r) => (r.type === 'loan' ? 'Bank Loan Enquiry Form' : r.pillar === 'finance' ? 'Capital Offering Enquiry' : FORM_NAME[r.pillar]);
@@ -26,6 +30,10 @@ const DIVISION_LEADS = ['Grow Lead Architect', 'Run Automation Lead', 'Visibilit
 
 export default function AdminDashboard() {
   const toast = useToast();
+  const { user } = useAuth();
+  const isSuper = user?.role === 'superadmin';
+  const [area, setArea] = useTabParam('requests');
+  const [projectPrefill, setProjectPrefill] = useState(null);
   const [summary, setSummary] = useState(null);
   const [requests, setRequests] = useState([]);
   const [offers, setOffers] = useState([]);
@@ -34,7 +42,8 @@ export default function AdminDashboard() {
   const [productFilter, setProductFilter] = useState('all');
   const [inspect, setInspect] = useState(null);
   const [chat, setChat] = useState(null);
-  const chatWith = (u, topic) => adminOpenChat(u, topic, setChat, toast);
+  const chatWith = (u) => teamChatWith(u, setChat, toast);
+  const openThread = (id) => setChat({ threadId: id });
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -68,7 +77,7 @@ export default function AdminDashboard() {
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  if (error) return <PageShell section="Superadmin"><p className="text-light-error">{error}</p></PageShell>;
+  if (error) return <PageShell section="Operations Center"><p className="text-light-error">{error}</p></PageShell>;
 
   const KPI = summary ? [
     { label: 'ACTIVE SITE USERS', value: summary.users, note: `${summary.activeNow} active in the last 15 min`, tone: 'text-light-on-surface', noteTone: 'text-light-secondary' },
@@ -78,20 +87,37 @@ export default function AdminDashboard() {
   ] : [];
 
   return (
-    <PageShell section="Superadmin" action={
+    <PageShell section="Operations Center" action={
       <>
         <button type="button" onClick={() => setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
-        <a href="#offers" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add_card" /><span>List Bank Offer</span></a>
+        {isSuper && area === 'requests' && <a href="#offers" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add_card" /><span>List Bank Offer</span></a>}
       </>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
-        <span className="font-mono text-label-sm text-light-primary">SUPERADMIN COMMAND CENTER</span>
-        <h1 className="font-headline text-headline-lg text-light-on-surface">Users, Requests &amp; Product Enquiries</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">
-          Monitor active site users, inspect submitted pillar forms, manage Run digital &amp; physical product enquiries, and route Finance leads to partner Banks.
+        <span className="font-mono text-label-sm text-light-primary">{isSuper ? 'SUPERADMIN COMMAND CENTER' : 'JAIPUR TECHNOLOGY TEAM'} · TYPE 3</span>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">Operations Center</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl text-pretty">
+          Everything on the platform goes through Jaipur Technology: requests, orders, projects, deliveries, services, support and email. Track every customer, provider and bank from here.
         </p>
       </section>
 
+      <AttentionStrip onGo={(t) => (t === 'chat' ? setChat({ inbox: true }) : setArea(t))} />
+
+      <nav aria-label="Operations areas" className="sticky top-[68px] z-10 bg-light-background/95 backdrop-blur py-gutter-xs -mx-gutter-xs px-gutter-xs overflow-x-auto">
+        <Segmented value={area} onChange={setArea} options={OPS_TABS(user?.role)} />
+      </nav>
+
+      {area === 'tracking' && <TrackingPanel onChat={chatWith} />}
+      {area === 'orders' && <OrdersPanel onOpenThread={openThread} onChat={chatWith} />}
+      {area === 'projects' && <ProjectsPanel onOpenThread={openThread} prefill={projectPrefill} />}
+      {area === 'deliveries' && <DeliveriesPanel />}
+      {area === 'services' && <ServicesPanel />}
+      {area === 'support' && <SupportPanel onOpenThread={openThread} />}
+      {area === 'email' && <EmailPanel />}
+      {area === 'settings' && <SettingsPanel />}
+      {area === 'users' && isSuper && <UsersPanel banks={banks} onChange={() => adminSummary().then(setSummary).catch(() => {})} />}
+
+      {area === 'requests' && <>
       <section aria-label="Summary" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
         {(summary ? KPI : [1, 2, 3, 4]).map((k, i) => (
           <article key={k.label || i} style={{ animationDelay: `${i * 60}ms` }} className="jt-card p-gutter-lg flex flex-col gap-gutter-xs animate-fade-up transition-transform duration-state-change hover:-translate-y-0.5 min-h-[112px]">
@@ -182,7 +208,12 @@ export default function AdminDashboard() {
 
       {/* Offers + finance routing */}
       <section id="offers" className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl scroll-mt-24">
-        <OffersPanel offers={offers} banks={banks} onChange={load} />
+        {isSuper ? <OffersPanel offers={offers} banks={banks} onChange={load} /> : (
+          <div className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-sm">
+            <h2 className="font-title text-title-lg text-light-on-surface">Bank &amp; NBFC Offers</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">{offers.filter((o) => o.active).length} live offers. Only the Superadmin adds or changes offers.</p>
+          </div>
+        )}
         <div className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
           <div className="border-b border-light-outline-variant pb-gutter-sm">
             <h2 className="font-title text-title-lg text-light-on-surface">Finance Enquiries → Bank Routing</h2>
@@ -207,17 +238,16 @@ export default function AdminDashboard() {
       </section>
 
       <RoleApprovals onChat={chatWith} />
-      <MarketOrders onChat={chatWith} />
-
-      <UsersPanel banks={banks} onChange={() => adminSummary().then(setSummary).catch(() => {})} />
+      </>}
 
       <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
-      <InspectDrawer item={inspect} onClose={() => setInspect(null)} onUpdate={updateEnquiry} onRoute={routeLoan} />
+      <InspectDrawer item={inspect} onClose={() => setInspect(null)} onUpdate={updateEnquiry} onRoute={routeLoan}
+        onStartProject={(r) => { setInspect(null); setProjectPrefill({ customerId: r.user?.id, pillar: r.pillar === 'run' ? 'run' : r.pillar === 'visibility' ? 'visibility' : 'grow', title: r.item, summary: r.notes, sourceRef: r.ref }); setArea('projects'); }} />
     </PageShell>
   );
 }
 
-function InspectDrawer({ item, onClose, onUpdate, onRoute }) {
+function InspectDrawer({ item, onClose, onUpdate, onRoute, onStartProject }) {
   const [assignee, setAssignee] = useState('');
   const [note, setNote] = useState('');
   useEffect(() => { setAssignee(item?.assignedTo || ''); setNote(''); }, [item?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -257,6 +287,7 @@ function InspectDrawer({ item, onClose, onUpdate, onRoute }) {
           </Field>
           <div className="flex flex-wrap gap-gutter-xs">
             {item.status !== 'closed' && <button type="button" onClick={() => onUpdate(item, { status: 'closed', note: note || 'Closed by Superadmin' }, `#${item.ref} closed.`)} className="jt-btn-soft">Mark Closed</button>}
+            {item.pillar !== 'finance' && <button type="button" onClick={() => onStartProject(item)} className="jt-btn-soft"><Icon name="account_tree" />Start Project</button>}
           </div>
         </>
       )}
@@ -335,7 +366,7 @@ function OffersPanel({ offers, banks, onChange }) {
   );
 }
 
-const ROLE_LABEL = { customer: 'Customer', partner: 'Partner Bank', superadmin: 'Superadmin' };
+const ROLE_LABEL = { customer: 'Customer (Type 2)', provider: 'Provider (Type 1)', partner: 'Bank / NBFC officer (Type 1)', staff: 'Jaipur Technology team (Type 3)', superadmin: 'Superadmin (Type 3)' };
 
 function UsersPanel({ banks, onChange }) {
   const { user: me } = useAuth();
@@ -372,12 +403,12 @@ function UsersPanel({ banks, onChange }) {
       <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
           <h2 className="font-title text-title-lg text-light-on-surface">User Accounts</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">Create partner bank officers, change roles, and deactivate or reactivate accounts.</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Add bank officers, providers and team members, change roles, and deactivate or reactivate accounts. Only the Superadmin can do this (Rules R1.3).</p>
         </div>
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <input aria-label="Search users" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, company" className="jt-input w-56" />
           <select aria-label="Role filter" value={role} onChange={(e) => setRole(e.target.value)} className="jt-input w-40">
-            <option value="all">All roles</option><option value="customer">Customers</option><option value="partner">Partner banks</option><option value="superadmin">Superadmins</option>
+            <option value="all">All roles</option><option value="customer">Customers</option><option value="provider">Providers</option><option value="partner">Bank officers</option><option value="staff">Team</option><option value="superadmin">Superadmins</option>
           </select>
           <button type="button" onClick={() => setAdding(true)} className="jt-btn-primary"><Icon name="person_add" /><span>Add User</span></button>
         </div>
@@ -400,7 +431,7 @@ function UsersPanel({ banks, onChange }) {
                   <select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === me.id}
                     onChange={(e) => {
                       const next = e.target.value;
-                      if (next === 'partner') return toast('To make someone a partner officer, add them with Add User and pick their bank.', 'error');
+                      if (next === 'partner') return toast('To make someone a bank officer, add them with Add User and pick their bank.', 'error');
                       if (window.confirm(`Change ${u.name} to ${ROLE_LABEL[next]}?`)) update(u, { role: next }, `${u.name} is now ${ROLE_LABEL[next]}.`);
                     }}
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest py-1 pl-2 pr-8 font-label text-label-sm">
@@ -426,7 +457,7 @@ function UsersPanel({ banks, onChange }) {
         <form onSubmit={create} className="flex flex-col gap-gutter-md">
           <Field label="Role" htmlFor="nu-role">
             <select id="nu-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="jt-input">
-              <option value="partner">Partner bank officer</option><option value="customer">Customer</option><option value="superadmin">Superadmin</option>
+              <option value="partner">Bank / NBFC officer</option><option value="customer">Customer</option><option value="provider">Provider</option><option value="staff">Jaipur Technology team member</option><option value="superadmin">Superadmin</option>
             </select>
           </Field>
           {form.role === 'partner' ? (

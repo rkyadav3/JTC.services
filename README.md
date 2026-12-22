@@ -1,50 +1,51 @@
-# Jaipur Technology Portal (v0.3: Marketplace on Supabase + Vercel)
+# Jaipur Technology Portal (v0.4: three profile types, chat, email and tracking)
 
-The Jaipur Technology business portal, built from the updated Stitch designs.
+The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
-- **Front end:** React 18 + Vite + Tailwind (the Stitch design system, colours and fonts kept as exported).
-- **Back end:** Supabase. Supabase Auth handles sign-up, login and password reset emails. Postgres holds the data, with Row Level Security on every table.
-- **Hosting:** Vercel. The site is a static build, plus one serverless function (`api/admin/create-user.js`) for the Superadmin "Add User" button.
+**Read `Rules.md` first.** It is the rulebook for the platform: who each profile type is, what they see, who can send what to whom, every status, and which database function enforces each rule.
 
-There is no Express server and no MongoDB any more. Version 0.1 (MERN) is still in its own folder if you need it.
+- **Front end:** React 18 + Vite + Tailwind (the Stitch design system).
+- **Back end:** Supabase. Auth for logins and password emails, Postgres for the data, Row Level Security on every table, and every change made through a checked database function.
+- **Hosting:** Vercel. A static build plus three serverless functions: Add User, the email sender and the service uptime checker.
 
-## What's in the app
+## The three profile types
 
-| Area | Who | What they can do |
+| Type | Who | Their dashboard |
 |---|---|---|
-| Landing page | Everyone | Four pillars (Grow, Run, Visibility, Finance) with modules. Superadmin can edit the cards in "Superadmin Mode". |
-| Grow / Run / Visibility pages | Everyone (forms need login) | Hero, 4-step interactive demo, enquiry form, link to the offerings catalogue. |
-| Offerings pages | Everyone (enquiry needs login) | `/grow/offerings` (19), `/run/offerings` (20), `/visibility/offerings` (19), `/finance/offerings` (21), with filters and an enquiry pop-up. |
-| Finance page | Everyone (forms need login) | Partner bank listings, "Capital & Bank Enquiry" (pick a core offering or a bank offer). |
-| My Requests | Customer | Track every enquiry and loan request, see the timeline, withdraw. |
-| Profile | Any signed-in user | Edit details, change email or password, deactivate the account. |
-| Partner portal | Partner bank officer | See loans routed to their bank, issue term sheet / approve / decline, post and pause loan offers. |
-| Superadmin dashboard | Superadmin | All users and requests, send quotes, assign, route loans to banks, change roles, deactivate users, add users, manage bank offers. Approve or reject sellers, hide listings, see every marketplace order, chat with anyone. |
-| Marketplace (`/marketplace`) | Everyone browses; customers buy | Every approved provider's software, hardware and services. Buy (places a purchase order), Enquire, Chat with the provider. System houses, SIs and engineers can request reseller access and list their own projects. |
-| Vendor Console (`/vendor`) | Signed-in customers | Request selling access; once approved, publish, edit and pause software and hardware products, and accept, decline or fulfil orders. |
-| Pines Console (`/pines`) | Signed-in customers | The same for engineering, automation and AMC services. |
-| Pillar pages | Everyone | Grow, Run and Visibility show up to 6 approved products and services for that pillar, with "Open Full Marketplace →". |
-| Profile | Customers and Superadmin | "My Listed Projects & Offerings" and "Company Payment & Settlement Details" (beneficiary, UPI ID, account number, IFSC, GSTIN). |
+| **Type 1: Partners** | Freelancers and organizations (providers) who build software, supply hardware and deliver services; banks and NBFCs (bank officers) who give finance. A provider can also take on support duties for Jaipur Technology (hardware, software, service, delivery, visibility). | Providers: `/dashboard` with Overview (their clients, their profile), Orders, Projects, Deliveries, Services, Support, Catalogue, Payouts. Banks: `/partner` with loans routed to their bank, offers, and chat with the applicant and Jaipur Technology. |
+| **Type 2: Customers** | Businesses that buy and enquire on Grow, run services on Run, grow their brand on Visibility, and get finance. | `/dashboard` with Overview, Projects & Goals, Orders & Deliveries, Services (health), Applications (loans and enquiries), Support. |
+| **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team (staff). | `/admin` Operations Center: Requests, Tracking (every provider, bank and customer and where their work stands), Orders, Projects, Deliveries, Services, Support, Email, Settings, and Users (Superadmin only). |
 
-Request references look like `#GRW-109`, `#RUN-210`, `#VIS-305`, `#FCO-501` (finance core offering), `#FIN-414` (bank loan), `#ORD-1002` (marketplace purchase order) and `#MKT-602` (marketplace enquiry).
+**Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-### How buying works
+## What's new in v0.4
 
-"Buy" sends a **purchase order request** to the provider; no money moves through the portal. The provider accepts or declines it in their console. Once they accept an order, the buyer sees the provider's payment details (UPI or bank account) in My Requests and pays them directly. Buyers and providers can chat on the platform about any listing or order, and the Superadmin can see and join every chat. Chat refreshes every 5 seconds while it's open.
+- **Providers are their own logins.** They sell and deliver; they don't buy. Approved v0.3 sellers become providers automatically when you run the new schema.
+- **Chat:** one inbox (`/messages`) for direct, listing, order, project, loan and ticket chats, with unread counts, live updates (Supabase Realtime, with a 5-second refresh as a fallback), hidden contact details, a limit of 30 messages a minute, and the team able to see and join every chat.
+- **Email:** every important change (order forwarded, project milestone, delivery dispatched, ticket reply, loan decision, and more) is queued in the database and sent through Resend. Each person can choose which emails they get in Profile → Email Preferences. The team can see the outbox, retry failed emails ("Send Again") and queue a test email from Operations → Email.
+- **Tracking:** projects with milestones, updates and goals (for Visibility work); deliveries with forward-only steps and customer confirmation; running services with health, history and automatic uptime checks; support tickets with reply-time targets (urgent 2 h, high 8 h, normal 24 h, low 72 h).
+- **Superadmin tracking:** how many orders, projects, applications, deliveries, services and tickets each individual, company and bank has, and what stage each is at, plus a "Needs attention" strip.
 
 ## Folder layout
 
 ```
-api/admin/create-user.js        Vercel serverless function (uses the service role key)
+Rules.md                        The platform rules (read this first)
+api/admin/create-user.js        Superadmin "Add User"
+api/email/flush.js              Sends queued emails through Resend
+api/health/check.js             Checks running services' health addresses
 scripts/seed.mjs                Creates the demo accounts and demo data
-supabase/migrations/            The whole database: tables, security rules, functions
-  20261221090000_jaipur_portal.sql
+scripts/build-schema.mjs        Rebuilds jaipur-portal-supabase-schema.sql from the migrations
+supabase/migrations/            The whole database, in order:
+  20261221090000_jaipur_portal.sql        Profiles, enquiries, banks, loans
   20261221090100_demo_seed_function.sql
-  20261221110000_marketplace.sql   Listings, selling access, orders, chat, payment details
-jaipur-portal-supabase-schema.sql  All three files above in one, for the SQL Editor
-src/                            React app (pages, components, lib/db.js talks to Supabase)
-vercel.json                     Vercel build settings and page routing
-.env.example                    The three settings you need
+  20261221110000_marketplace.sql          Providers, listings, orders
+  20261222090000_platform.sql             Chat, email, projects, deliveries, services, support, tracking
+  20261222090100_platform_demo_seed.sql
+jaipur-portal-supabase-schema.sql  All five files above in one, for the SQL Editor
+supabase/seed_full_demo.sql     Optional: fills every screen with demo data
+src/                            React app
+vercel.json                     Build settings, page routing and the two daily jobs
+.env.example                    Every setting the app needs
 ```
 
 ---
@@ -53,8 +54,8 @@ vercel.json                     Vercel build settings and page routing
 
 1. Create a project at [supabase.com](https://supabase.com) (the free plan is fine). Pick the Mumbai (ap-south-1) region if most users are in India.
 2. Create the database. Either way works:
-   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `jaipur-portal-supabase-schema.sql`, press Run. It holds the three files in `supabase/migrations/` in the right order.
-   - **Already ran the v0.2 schema?** Run the new `jaipur-portal-supabase-schema.sql` (or just `20261221110000_marketplace.sql`). It is safe to run again and keeps your data.
+   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `jaipur-portal-supabase-schema.sql`, press Run. It holds the five files in `supabase/migrations/` in the right order.
+   - **Already ran v0.2 or v0.3?** Run the new `jaipur-portal-supabase-schema.sql` over it. It is safe to run again and keeps your data. Approved sellers become providers, and existing marketplace chats move into the new chat system.
    - It works on a new project and on one that already has a `profiles` table, for example from Supabase's "User Management Starter". It adds the portal's columns to that table, keeps your existing users as customers, and replaces that table's old access rules with the portal's own.
    - **Supabase CLI:**
      ```
@@ -68,6 +69,10 @@ vercel.json                     Vercel build settings and page routing
    The password reset link goes to `/reset-password`, so it must be allowed here.
 4. Email confirmation is **on** by default, so new sign-ups must click a link before they can log in. The app handles this and tells them to check their inbox. For quick testing you can turn it off under Authentication → Sign In / Providers → Email → "Confirm email".
 5. Supabase's built-in email service only sends a few emails per hour and is meant for testing. Before real users arrive, add your own SMTP (Authentication → Emails → SMTP Settings), for example Resend, Brevo, Amazon SES or Zoho.
+
+6. **Optional: fill every screen with demo data.** After the schema, open SQL Editor → New query, paste the whole of `supabase/seed_full_demo.sql` (also shipped as `jaipur-portal-full-demo-seed.sql`) and press Run. It makes 63 confirmed demo logins (password `Demo@1234`), 8 banks with 15 offers, 124 pillar enquiries, 38 loans, 14 providers with 57 listings, 62 orders and enquiries, 28 projects, 9 deliveries, 34 services, 32 support tickets and 67 chats. It sends no emails. It **replaces** all requests, loans, banks, marketplace, project, delivery, service, ticket and chat data, so don't run it on a live site with real customers. Your own accounts, such as your superadmin, are kept. Bulk demo addresses end in `.example`, and all UPI, bank and GSTIN values are fake. It is safe to run again. The logins are written straight into Supabase's auth tables; if one ever won't sign in, use `npm run seed` or Authentication → Add user for that address instead.
+
+7. **Turn on live chat updates (optional).** The schema adds chat messages to Supabase Realtime when it can. If chats only refresh every 5 seconds, open Database → Publications → `supabase_realtime` and make sure `chat_messages` is ticked.
 
 ## 2. Run it on your computer
 
@@ -84,6 +89,7 @@ Fill in `.env.local` from Supabase → Project Settings → API Keys:
 | `VITE_SUPABASE_URL` | Project URL, like `https://abcd.supabase.co` | Yes |
 | `VITE_SUPABASE_ANON_KEY` | The `anon` public key (or the new "publishable" key) | Yes, Row Level Security protects the data |
 | `SUPABASE_SERVICE_ROLE_KEY` | The `service_role` key (or the new "secret" key) | **No.** Server only. Never add `VITE_` to this name. |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` | See "Emails from the platform" below. Optional for local testing. | **No.** Server only. |
 
 Then:
 
@@ -93,24 +99,25 @@ npm run seed      # creates the demo accounts and demo requests
 npm run dev       # http://localhost:5173
 ```
 
-`npm run dev` also runs the `/api` function locally, so "Add User" works without the Vercel CLI.
+`npm run dev` also runs the `/api` functions locally, so "Add User", email sending and Check Now work without the Vercel CLI.
 
 `npm run seed` can be run again at any time. It resets the demo accounts' passwords and replaces all requests, offers and banks with the demo set. **Don't run it on a live site with real data.**
 
 ### Demo accounts (password `Demo@1234`)
 
-| Role | Email | Where to log in |
-|---|---|---|
-| Superadmin | arjun.sharma@jaipurtech.in | User Login |
-| Customer | vikram@aravalliprecision.in | User Login |
-| Customers | meera@sitapuraauto.in, rohan@kukasforgings.in, ananya@bhiwadisteel.in | User Login |
-| Partner (HDFC) | credit.desk@hdfcbank-partner.in | Partner Login → HDFC Bank Industrial Desk |
-| Partner (SIDBI) | machinery@sidbi-partner.in | Partner Login → SIDBI Machinery Finance |
-| Partner (ICICI) | corporate@icici-partner.in | Partner Login → ICICI Corporate Credit |
-| Partner (SBI) | sme@sbi-partner.in | Partner Login → State Bank of India SME |
-| Vendor (approved) | sales@apexcontrols.in | User Login → Vendor Console |
-| Pines provider (approved) | services@jaipurmechatronics.in | User Login → Pines Console |
-| Reseller / SI (waiting for approval) | projects@rajputanasi.in | User Login → Marketplace |
+| Type | Role | Email | Where to log in |
+|---|---|---|---|
+| 3 | Superadmin | arjun.sharma@jaipurtech.in | User Login → Operations Center |
+| 3 | Jaipur Technology team (staff) | pooja.rathi@jaipurtech.in | User Login → Operations Center |
+| 2 | Customer | vikram@aravalliprecision.in | User Login → Dashboard |
+| 2 | Customers | meera@sitapuraauto.in, rohan@kukasforgings.in, ananya@bhiwadisteel.in | User Login → Dashboard |
+| 1 | Provider (organization, hardware and delivery duties) | sales@apexcontrols.in | User Login → Dashboard |
+| 1 | Provider (organization, service duty) | services@jaipurmechatronics.in | User Login → Dashboard |
+| 1 | Provider applicant (waiting for approval) | projects@rajputanasi.in | User Login → Marketplace |
+| 1 | Bank officer (HDFC) | credit.desk@hdfcbank-partner.in | Partner Login → HDFC Bank Industrial Desk |
+| 1 | Bank officers (SIDBI, ICICI, SBI) | machinery@sidbi-partner.in, corporate@icici-partner.in, sme@sbi-partner.in | Partner Login → their bank |
+
+The full demo seed adds about 50 more logins; it prints them at the end.
 
 Before going live, change these passwords or remove these accounts (Authentication → Users), and make your real Superadmin through the dashboard's "Add User".
 
@@ -122,13 +129,34 @@ Everyone who signs up on the site becomes a customer; nobody can make themselves
 update public.profiles set role = 'superadmin' where email = 'you@yourcompany.in';
 ```
 
+## Emails from the platform (Resend)
+
+Supabase still sends the login emails (confirm address, reset password). Everything else, like "your order was forwarded" or "new reply on SUP-5004", is queued in the `email_outbox` table and sent by `api/email/flush.js` through [Resend](https://resend.com). Until you set this up, emails simply wait in the queue; nothing breaks.
+
+1. Make a Resend account and verify your sending domain (Resend → Domains; it gives you DNS records to add where your domain is managed).
+2. Create an API key in Resend.
+3. In Vercel → Project Settings → Environment Variables add:
+   - `RESEND_API_KEY`: the key from step 2.
+   - `EMAIL_FROM`: like `Jaipur Technology <noreply@your-domain.in>`, on the domain you verified.
+   - `CRON_SECRET`: any long random string. Vercel uses it to run the daily jobs.
+4. Redeploy.
+5. Sign in as Superadmin → Operations Center → Settings and fill in the **site address** (your Vercel address, used for links in emails), the **support email**, and **Jaipur Technology's payment details** (what customers see when they pay for an accepted order). Then Operations → Email → "Queue Test Email".
+
+When someone makes a change in the app, the browser asks the server to send the queued emails a few seconds later, so emails normally go out within a minute. The daily Vercel job is a backstop. Failed emails are retried up to 5 times; the team can retry from Operations → Email. Demo addresses (`.example`, `.test`, `example.com` and the demo company domains) are never emailed.
+
+You can use another provider instead of Resend, but then `api/email/flush.js` needs changing.
+
+## Service health checks
+
+For each running service the team can add a public `https` health address. `api/health/check.js` calls each one; two failures in a row mark the service as down and email the customer and the team. Private and local addresses are refused. On Vercel's free Hobby plan the automatic check runs once a day (03:30 UTC); the team can press **Check Now** in Operations → Services at any time. For checks every few minutes you need Vercel Pro (change the schedule in `vercel.json`) or an outside cron service calling `/api/health/check` with the header `Authorization: Bearer YOUR_CRON_SECRET`.
+
 ## 3. Deploy to Vercel
 
 **From GitHub (recommended):**
 
 1. Put this folder in a GitHub repository (the `.gitignore` already keeps `.env.local` and `node_modules` out).
 2. In Vercel: Add New → Project → import the repository. Vercel detects Vite; leave the build settings as they are.
-3. Under Environment Variables add all three: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+3. Under Environment Variables add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and for emails `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`.
 4. Press Deploy.
 5. Copy the address Vercel gives you (like `https://jaipur-portal.vercel.app`) into Supabase → Authentication → URL Configuration: set it as Site URL and add `https://jaipur-portal.vercel.app/**` to Redirect URLs. If you add your own domain later, add that too.
 
@@ -140,37 +168,38 @@ vercel                    # first time: links the folder to a Vercel project
 vercel env add VITE_SUPABASE_URL
 vercel env add VITE_SUPABASE_ANON_KEY
 vercel env add SUPABASE_SERVICE_ROLE_KEY
+vercel env add RESEND_API_KEY
+vercel env add EMAIL_FROM
+vercel env add CRON_SECRET
 vercel --prod
 ```
 
 The `VITE_` values are baked into the site at build time, so redeploy after changing them.
 
-`vercel.json` sends every page address (like `/finance/offerings`) to the React app so refreshing a page works, keeps `/api/...` for the function, and adds basic security headers.
+`vercel.json` sends every page address (like `/finance/offerings`) to the React app so refreshing a page works, keeps `/api/...` for the functions, runs the email backstop (03:00 UTC) and health checks (03:30 UTC) once a day, and adds basic security headers.
 
 ---
 
 ## How the data is protected
 
-- Row Level Security is on for every table. The browser can only **read**: public catalogue, active banks and offers, the landing layout, and the user's own profile. A Superadmin can read everything.
-- Every change goes through a database function (`submit_enquiry`, `partner_decide`, `admin_route_loan` and so on). Each one checks who is calling, their role, that their account is active, and the allowed status changes. There are no direct insert, update or delete permissions for browsers.
-- Partner officers only see loans routed to their own bank, with the customer's contact details limited to what the bank needs.
-- New sign-ups are always customers, whatever the sign-up form sends.
-- The service role key is used only in `api/admin/create-user.js` (which first checks that the caller is an active Superadmin) and in `scripts/seed.mjs`.
+- Row Level Security is on for every table, and browsers can only read. Every change goes through a database function that checks who is calling, their role, that their account is active, and the allowed status changes.
+- Each person sees only their own work: customers their own orders, projects, deliveries, services, loans and tickets; providers only what Jaipur Technology forwarded or assigned to them; bank officers only loans routed to their bank. The Jaipur Technology team sees everything.
+- Customers never see a provider's payout details, and providers never see a customer's email or phone. Contact details typed into chats between outside parties are replaced with "[email hidden]" or "[phone hidden]".
+- Internal project notes are visible only to Jaipur Technology and the provider on the project, never to the customer.
+- New sign-ups are always customers. Only the Superadmin can approve a provider, change roles, set provider support duties or change platform settings. Staff can run day-to-day work.
+- The service role key is used only in the server functions and `scripts/seed.mjs`. The email and health jobs accept only the cron secret or a signed-in Jaipur Technology team member.
+- The health checker refuses private, local and non-https addresses.
 - The database won't let you remove or demote the last active Superadmin.
-- Marketplace listings are public only while the seller's access is approved, the seller's account is active, the listing is live and the Superadmin hasn't hidden it. Revoking a seller hides all their listings at once.
-- Orders, enquiries and chats are visible only to the buyer, the seller and the Superadmin. Payment details are visible to their owner and the Superadmin, and to a buyer only for an order that seller accepted.
-- Deactivating an account blocks every action in the portal at once and signs the person out of the app. Their Supabase login itself stays valid until it expires; to cut it off completely, also ban or delete the user in Supabase → Authentication → Users.
+- Deactivating an account blocks every action at once. To cut off the Supabase login completely, also ban or delete the user in Supabase → Authentication → Users.
 
 ## Notes
 
-- Figures in the demos (scores, limits, rates, offer terms) are sample content from the Stitch designs, not real bank terms.
-- The bank offers and the 4 partner banks come from the demo seed. Add real ones from the Superadmin dashboard.
-- The marketplace providers (Apex Controls India, Jaipur Mechatronics, Rajputana System Integrators), their listings and the sample payment details are demo data. `npm run seed` replaces **all** marketplace data with the demo set, so don't run it on a live site.
-- There is no Pines Dashboard screen in the Stitch export; `/pines` mirrors the Vendor Dashboard for services.
-- Prices and quotes are free text (for example `₹4.2 L for 3 licences`); amounts like `₹1.2 Cr` or `50 Lakh` are also read into a number for sorting.
+- Figures in the demos (scores, limits, rates, offer terms, prices) are sample content, not real terms. All UPI, bank and GSTIN values in the demo data are fake.
+- Prices and quotes are free text; amounts like `₹1.2 Cr` or `50 Lakh` are also read into a number for sorting.
+- Money does not move through the portal. It shows customers how to pay Jaipur Technology and tracks payout status to providers; the payments themselves happen outside.
 
 ## What was tested
 
-- The SQL files were applied (twice, to check they re-run cleanly) to a real PostgreSQL database with Supabase's roles and `auth` schema stubbed in. 16 groups of checks passed for the portal (security rules, role checks, the full loan journey, withdrawals, offers, layout editing, profile changes, amount parsing) and 10 for the marketplace (selling access, listings, orders and enquiries, payment-detail privacy and validation, moderation, chat privacy).
-- The app was clicked through in a headless Chrome against a local stand-in for Supabase's login and data API: sign-up, all four pillar forms, offerings pages and filters, bank loan and capital offering enquiries, My Requests and withdraw, Superadmin routing / quotes / Add User / layout editing, partner term sheet and approval, password reset by link, profile, and the role guards. A second walkthrough covered the marketplace: browsing as a visitor, buy and enquire and chat as a buyer, accept and chat and publish and edit as a vendor, payment details shown to the buyer, Superadmin approving a reseller who then lists a project, profile payment details, partners blocked from buying, and the mobile layout. No errors.
-- Not tested: a real Supabase project and a real Vercel deployment. Those need your accounts.
+- The database files were applied twice to a fresh PostgreSQL database (with Supabase's roles and `auth` schema stubbed in), and once over a v0.3 database full of data, which kept every row and moved sellers and chats over correctly. 18 groups of rule checks passed (every rule in `Rules.md`, including chat hiding, forwarding, payment details, projects, deliveries, services, tickets, email queue and preferences, tracking, and blocked direct writes), plus the 16 older portal checks. The full demo seed ran twice; every dashboard function was then called as each of its logins (299 calls, none failed, slowest 20 ms).
+- The app was clicked through in a headless Chrome against a local stand-in for Supabase as: a customer (dashboard, project update, masked order chat, new ticket, buying hardware with an address, asking Jaipur Technology about a listing, inbox, paying Jaipur Technology), staff (forwarding an order, tracking, creating a project with a provider, adding a service and being refused a local address, managing and answering a ticket, email outbox, settings locked), a provider (accepting the order, updating a delivery, answering an assigned ticket, payouts, being stopped from buying), a customer accepting finished work and confirming a delivery, a bank officer (loan chat, no customer emails shown), and the Superadmin (payment settings, approving a provider who then gets a provider dashboard, setting support duties). Phone-size screens were checked for sideways scrolling. No errors.
+- **Not tested:** a real Supabase project, a real Vercel deployment, Supabase Realtime live updates (the 5-second refresh was tested), real emails through Resend, the daily Vercel jobs, and health checks against real websites. Those need your accounts.

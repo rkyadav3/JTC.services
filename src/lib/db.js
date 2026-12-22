@@ -31,7 +31,27 @@ function check({ data, error }) {
   return data;
 }
 
-export const rpc = async (fn, args) => check(await supabase.rpc(fn, args));
+// Calls that only read data. Anything else may queue an email, so the app asks
+// the server to send queued emails a few seconds later (api/email/flush.js).
+const READ_ONLY = /^(my_|get_|public_|market_listings|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(requests|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
+let flushTimer = null;
+export function kickEmail() {
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) return;
+      await fetch('/api/email/flush', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    } catch { /* the daily job sends anything left */ }
+  }, 3000);
+}
+
+export const rpc = async (fn, args) => {
+  const out = check(await supabase.rpc(fn, args));
+  if (!READ_ONLY.test(fn)) kickEmail();
+  return out;
+};
 
 // ---- shapes ----
 export function toUser(p, authUser) {

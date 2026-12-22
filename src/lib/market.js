@@ -32,7 +32,7 @@ export const toListing = (l) => ({
   id: l.id, ownerId: l.owner_id ?? l.ownerId, kind: l.kind, itemType: l.item_type ?? l.itemType, category: l.category,
   pillar: l.pillar, title: l.title, summary: l.summary, price: l.price_text ?? l.price, provider: l.provider_name ?? l.provider,
   active: l.active, hiddenByAdmin: l.hidden_by_admin ?? l.hiddenByAdmin, createdAt: l.created_at ?? l.createdAt,
-  live: l.live ?? (l.active && !(l.hidden_by_admin ?? l.hiddenByAdmin)),
+  live: l.live ?? (l.active && !(l.hidden_by_admin ?? l.hiddenByAdmin)), byPlatform: l.by_platform ?? l.byPlatform ?? false,
 });
 
 // Live listings anyone can browse (the database only returns approved, active ones to visitors)
@@ -47,7 +47,9 @@ export async function adminListings() {
 }
 
 export const mySellerStatus = () => rpc('my_seller_status');
-export const requestSellerAccess = (kind, b) => rpc('request_seller_access', { p_kind: kind, p_org: b.org, p_focus: b.focus || '', p_gst: b.gst || '', p_note: b.note || '' });
+export const requestSellerAccess = (kind, b) => rpc('request_seller_access', {
+  p_kind: kind, p_org: b.org, p_focus: b.focus || '', p_gst: b.gst || '', p_note: b.note || '', p_provider_kind: b.providerKind || 'organization',
+});
 export const saveListing = (b) => rpc('save_listing', {
   p_id: b.id || null, p_kind: b.kind, p_item_type: b.itemType, p_category: b.category || '', p_pillar: b.pillar || '',
   p_title: b.title, p_summary: b.summary || '', p_price: b.price, p_active: b.active ?? true,
@@ -57,7 +59,7 @@ export const deleteListing = (id) => rpc('delete_listing', { p_id: id });
 
 export const placeMarketRequest = (b) => rpc('place_market_request', {
   p_kind: b.kind, p_listing_id: b.listingId, p_buyer_role: b.buyerRole || 'manufacturer',
-  p_company: b.company || '', p_contact_email: b.contactEmail || '', p_notes: b.notes || '',
+  p_company: b.company || '', p_contact_email: b.contactEmail || '', p_notes: b.notes || '', p_ship_to: b.shipTo || '',
 });
 export const myMarketRequests = () => rpc('my_market_requests');
 export const sellerRequests = () => rpc('seller_requests');
@@ -77,10 +79,5 @@ export const adminDecideSeller = (id, decision, note) => rpc('admin_decide_selle
 export const adminSetListingHidden = (id, hidden) => rpc('admin_set_listing_hidden', { p_id: id, p_hidden: hidden });
 export const adminMarketRequests = () => rpc('admin_market_requests');
 
-export const myChats = () => rpc('my_chats');
-export const chatHistory = (thread) => rpc('chat_history', { p_thread: thread });
-export const sendChat = (thread, body) => rpc('send_chat', { p_thread: thread, p_body: body });
-export const openListingChat = (listingId) => rpc('open_listing_chat', { p_listing_id: listingId });
-export const openSupportChat = () => rpc('open_support_chat');
-export const openRequestChat = (requestId) => rpc('open_request_chat', { p_request_id: requestId });
-export const openChatWith = (userId, topic) => rpc('open_chat', { p_other: userId, p_listing_id: null, p_topic: topic || '' });
+// Chat lives in platform.js (v0.4); these names stay for older imports
+export { myChats, chatHistory, sendChat, openListingChat, openSupportChat, openOrderChat as openRequestChat } from './platform.js';

@@ -91,7 +91,7 @@ export function PaymentDetailsCard() {
     try {
       const d = await savePayout(form);
       setSaved(d); setForm({ ...EMPTY, ...d });
-      toast('Payment details saved.');
+      toast('Payout details saved.');
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
   const configured = saved && (saved.upiId || saved.accountNumber);
@@ -99,9 +99,9 @@ export function PaymentDetailsCard() {
     <form id="payment-details" onSubmit={save} className="jt-section-card scroll-mt-24">
       <div className="flex flex-wrap items-start justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-sm">
         <div>
-          <h2 className="font-title text-title-lg text-light-on-surface">Company Payment &amp; Settlement Details</h2>
+          <h2 className="font-title text-title-lg text-light-on-surface">Payout Details</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant max-w-2xl">
-            Add your company&apos;s bank account, UPI ID, and GSTIN so buyers can settle payments directly with your company. Buyers see these only after you accept their order.
+            Customers pay Jaipur Technology, and Jaipur Technology pays you to this account once an order is fulfilled or a project is accepted. Customers never see these details.
           </p>
         </div>
         <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${configured ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>{configured ? 'Configured' : 'Not Configured'}</span>
@@ -117,8 +117,8 @@ export function PaymentDetailsCard() {
       </div>
       <FormError error={error} />
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <p className="font-body text-body-sm text-light-on-surface-variant">{saved?.updatedAt ? `Last saved ${formatDateTime(saved.updatedAt)}.` : 'Only you and the Superadmin can see these, plus buyers of orders you accept.'}</p>
-        <button type="submit" disabled={busy} className="jt-btn-primary">{busy ? 'Saving…' : 'Save Payment Details'}</button>
+        <p className="font-body text-body-sm text-light-on-surface-variant">{saved?.updatedAt ? `Last saved ${formatDateTime(saved.updatedAt)}.` : 'Only you and the Jaipur Technology team can see these.'}</p>
+        <button type="submit" disabled={busy} className="jt-btn-primary">{busy ? 'Saving…' : 'Save Payout Details'}</button>
       </div>
     </form>
   );
