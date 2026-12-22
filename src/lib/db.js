@@ -33,7 +33,7 @@ function check({ data, error }) {
 
 // Calls that only read data. Anything else may queue an email, so the app asks
 // the server to send queued emails a few seconds later (api/email/flush.js).
-const READ_ONLY = /^(my_|get_|public_|market_listings|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(requests|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
+const READ_ONLY = /^(my_|get_|enquiry_detail|meeting_detail|list_meetings|public_|market_listings|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(requests|find_work|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
 let flushTimer = null;
 export function kickEmail() {
   clearTimeout(flushTimer);

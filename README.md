@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.4: three profile types, chat, email and tracking)
+# Jaipur Technology Portal (v0.5: enquiry flow, Meeting Room and 1 lakh user testing)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -6,7 +6,8 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 - **Front end:** React 18 + Vite + Tailwind (the Stitch design system).
 - **Back end:** Supabase. Auth for logins and password emails, Postgres for the data, Row Level Security on every table, and every change made through a checked database function.
-- **Hosting:** Vercel. A static build plus three serverless functions: Add User, the email sender and the service uptime checker.
+- **Hosting:** Vercel. A static build plus four serverless functions: Add User, the email sender, the service uptime checker and the meeting join.
+- **Video meetings:** Daily (daily.co), shown inside the Meeting Room page.
 
 ## The three profile types
 
@@ -18,7 +19,13 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-## What's new in v0.4
+## What's new in v0.5
+
+- **From enquiry to project** (Grow, Run and Visibility). The team asks scoping questions in the enquiry's own chat, the enquiry shows "Gathering Details", and the customer or the team fills in a brief: goal, scope, budget, timeline and file links. The team then sends a proposal with scope, price and milestones. When the customer accepts it in My Requests, the project starts with those milestones already in it. They can also decline it with a reason, and the team sends a revised one. Run enquiries use the same flow in place of the old Send Quote.
+- **Meeting Room** (`/meetings`). Video meetings held on the platform. Jaipur Technology schedules them, from an enquiry or the Meetings tab, and invites customers, providers or bank officers. Anyone can ask for one. People join from the page up to 15 minutes before the start, and the team writes notes afterwards that everyone gets. See "Video meetings (Daily)" below.
+- **Ready for 1 lakh users.** Tested with 1,00,000 customers and lakhs of requests; the team lists that loaded everything now show the 300 that need attention first, plus a Find box for anything older. See `LOADTEST.md` for the results and how to test on your own Supabase project.
+
+## What was new in v0.4
 
 - **Providers are their own logins.** They sell and deliver; they don't buy. Approved v0.3 sellers become providers automatically when you run the new schema.
 - **Chat:** one inbox (`/messages`) for direct, listing, order, project, loan and ticket chats, with unread counts, live updates (Supabase Realtime, with a 5-second refresh as a fallback), hidden contact details, a limit of 30 messages a minute, and the team able to see and join every chat.
@@ -33,6 +40,7 @@ Rules.md                        The platform rules (read this first)
 api/admin/create-user.js        Superadmin "Add User"
 api/email/flush.js              Sends queued emails through Resend
 api/health/check.js             Checks running services' health addresses
+api/meetings/join.js            Checks who may join, then makes a private Daily video room and pass
 scripts/seed.mjs                Creates the demo accounts and demo data
 scripts/build-schema.mjs        Rebuilds jaipur-portal-supabase-schema.sql from the migrations
 supabase/migrations/            The whole database, in order:
@@ -41,7 +49,10 @@ supabase/migrations/            The whole database, in order:
   20261221110000_marketplace.sql          Providers, listings, orders
   20261222090000_platform.sql             Chat, email, projects, deliveries, services, support, tracking
   20261222090100_platform_demo_seed.sql
-jaipur-portal-supabase-schema.sql  All five files above in one, for the SQL Editor
+  20261223090000_enquiry_flow_meetings.sql  Enquiry flow, meetings, speed fixes for many users
+jaipur-portal-supabase-schema.sql  All six files above in one, for the SQL Editor
+LOADTEST.md                     1 lakh user test: results, how to run it, plan limits
+scripts/loadtest/               seed_1lakh.sql (staging data) and k6-portal.js (load test)
 supabase/seed_full_demo.sql     Optional: fills every screen with demo data
 src/                            React app
 vercel.json                     Build settings, page routing and the two daily jobs
@@ -54,8 +65,8 @@ vercel.json                     Build settings, page routing and the two daily j
 
 1. Create a project at [supabase.com](https://supabase.com) (the free plan is fine). Pick the Mumbai (ap-south-1) region if most users are in India.
 2. Create the database. Either way works:
-   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `jaipur-portal-supabase-schema.sql`, press Run. It holds the five files in `supabase/migrations/` in the right order.
-   - **Already ran v0.2 or v0.3?** Run the new `jaipur-portal-supabase-schema.sql` over it. It is safe to run again and keeps your data. Approved sellers become providers, and existing marketplace chats move into the new chat system.
+   - **SQL Editor (easiest):** open SQL Editor → New query, paste the whole of `jaipur-portal-supabase-schema.sql`, press Run. It holds the six files in `supabase/migrations/` in the right order.
+   - **Already ran v0.2, v0.3 or v0.4?** Run the new `jaipur-portal-supabase-schema.sql` over it. It is safe to run again and keeps your data. Approved sellers become providers, and existing marketplace chats move into the new chat system.
    - It works on a new project and on one that already has a `profiles` table, for example from Supabase's "User Management Starter". It adds the portal's columns to that table, keeps your existing users as customers, and replaces that table's old access rules with the portal's own.
    - **Supabase CLI:**
      ```
@@ -90,6 +101,7 @@ Fill in `.env.local` from Supabase → Project Settings → API Keys:
 | `VITE_SUPABASE_ANON_KEY` | The `anon` public key (or the new "publishable" key) | Yes, Row Level Security protects the data |
 | `SUPABASE_SERVICE_ROLE_KEY` | The `service_role` key (or the new "secret" key) | **No.** Server only. Never add `VITE_` to this name. |
 | `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET` | See "Emails from the platform" below. Optional for local testing. | **No.** Server only. |
+| `DAILY_API_KEY` | See "Video meetings (Daily)" below. Optional for local testing. | **No.** Server only. |
 
 Then:
 
@@ -146,6 +158,15 @@ When someone makes a change in the app, the browser asks the server to send the 
 
 You can use another provider instead of Resend, but then `api/email/flush.js` needs changing.
 
+## Video meetings (Daily)
+
+Scheduling, invites, requests and notes work without any setup. The video itself runs on [Daily](https://www.daily.co), inside the Meeting Room page, so nobody leaves the platform. Until you add a key, the room says that video isn't set up yet.
+
+1. Make a Daily account and copy your API key (Daily dashboard → Developers).
+2. In Vercel → Project Settings → Environment Variables add `DAILY_API_KEY`, then redeploy.
+
+Each meeting gets a private room. `api/meetings/join.js` first asks the database whether the person may join: they must be invited, or on the Jaipur Technology team, and it must be between 15 minutes before the start and an hour after the end. Only then does it make a pass for that one person, which stops working when the meeting's time is over. Team members join as hosts. Daily's free plan includes 10,000 participant minutes a month; after that it's $0.004 per participant minute (Daily's pricing page, December 2026).
+
 ## Service health checks
 
 For each running service the team can add a public `https` health address. `api/health/check.js` calls each one; two failures in a row mark the service as down and email the customer and the team. Private and local addresses are refused. On Vercel's free Hobby plan the automatic check runs once a day (03:30 UTC); the team can press **Check Now** in Operations → Services at any time. For checks every few minutes you need Vercel Pro (change the schedule in `vercel.json`) or an outside cron service calling `/api/health/check` with the header `Authorization: Bearer YOUR_CRON_SECRET`.
@@ -156,7 +177,7 @@ For each running service the team can add a public `https` health address. `api/
 
 1. Put this folder in a GitHub repository (the `.gitignore` already keeps `.env.local` and `node_modules` out).
 2. In Vercel: Add New → Project → import the repository. Vercel detects Vite; leave the build settings as they are.
-3. Under Environment Variables add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and for emails `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`.
+3. Under Environment Variables add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, for emails `RESEND_API_KEY`, `EMAIL_FROM` and `CRON_SECRET`, and for video meetings `DAILY_API_KEY`.
 4. Press Deploy.
 5. Copy the address Vercel gives you (like `https://jaipur-portal.vercel.app`) into Supabase → Authentication → URL Configuration: set it as Site URL and add `https://jaipur-portal.vercel.app/**` to Redirect URLs. If you add your own domain later, add that too.
 
@@ -171,6 +192,7 @@ vercel env add SUPABASE_SERVICE_ROLE_KEY
 vercel env add RESEND_API_KEY
 vercel env add EMAIL_FROM
 vercel env add CRON_SECRET
+vercel env add DAILY_API_KEY
 vercel --prod
 ```
 
@@ -199,6 +221,15 @@ The `VITE_` values are baked into the site at build time, so redeploy after chan
 - Money does not move through the portal. It shows customers how to pay Jaipur Technology and tracks payout status to providers; the payments themselves happen outside.
 
 ## What was tested
+
+**v0.5**
+- **Database:** the new schema applies twice on a fresh database and over a v0.4 database full of demo data, keeping every row. 11 new groups of rule checks pass for the enquiry flow and meetings: who can ask, brief, propose, accept, decline and withdraw, who can see, schedule, join and end a meeting, the email each step sends, and that nobody can write to the tables directly. The 18 v0.4 groups still pass.
+- **1 lakh users:** the database was filled with 1,00,000 customers and their data, and every dashboard call was timed as each kind of user. The slow team screens were fixed. With 20 people at once, the typical answer was 8 ms and 95% were under 28 ms, with no errors. Details are in `LOADTEST.md`.
+- **Browser:** clicked through in headless Chrome against a local stand-in for Supabase. A customer filled in the brief, chatted, asked for a meeting and accepted a proposal, which started the project. The team saw "Briefs ready", sent a proposal, scheduled meetings and confirmed a request. A second customer declined a proposal, and a provider and a bank officer saw only their own meetings. Phone-size screens fit. The v0.4 walkthroughs still pass. No errors.
+- **Meeting join:** checked against a stand-in for Daily's API. Invited people got a private room and their own pass, the team joined as host, someone not invited was refused, and the room said so when no key was set.
+- **Not tested:** real video calls (needs your Daily key), the k6 script against a real Supabase project (needs a staging project), and everything listed under v0.4 below.
+
+**v0.4**
 
 - The database files were applied twice to a fresh PostgreSQL database (with Supabase's roles and `auth` schema stubbed in), and once over a v0.3 database full of data, which kept every row and moved sellers and chats over correctly. 18 groups of rule checks passed (every rule in `Rules.md`, including chat hiding, forwarding, payment details, projects, deliveries, services, tickets, email queue and preferences, tracking, and blocked direct writes), plus the 16 older portal checks. The full demo seed ran twice; every dashboard function was then called as each of its logins (299 calls, none failed, slowest 20 ms).
 - The app was clicked through in a headless Chrome against a local stand-in for Supabase as: a customer (dashboard, project update, masked order chat, new ticket, buying hardware with an address, asking Jaipur Technology about a listing, inbox, paying Jaipur Technology), staff (forwarding an order, tracking, creating a project with a provider, adding a service and being refused a local address, managing and answering a ticket, email outbox, settings locked), a provider (accepting the order, updating a delivery, answering an assigned ticket, payouts, being stopped from buying), a customer accepting finished work and confirming a delivery, a bank officer (loan chat, no customer emails shown), and the Superadmin (payment settings, approving a provider who then gets a provider dashboard, setting support duties). Phone-size screens were checked for sideways scrolling. No errors.

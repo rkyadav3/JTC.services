@@ -136,6 +136,8 @@ Every tracked item has a reference number, a status and a dated history of who c
 
 **R7.4 No email addresses leave the platform in emails** to the other side: emails never include the other party's contact details, only a link back to the platform. *Enforced:* email bodies are built in `enqueue_email()` callers from names and references only.
 
+**R7.5 Enquiry and meeting emails** (v0.5): the customer is emailed when the team has questions and when a proposal or a revised proposal arrives; the team inbox is told when a brief is added or changed, a proposal is accepted or declined, or someone asks for a meeting. Everyone invited to a meeting is emailed when it's scheduled, moved or cancelled, and gets the notes afterwards. *Enforced:* `team_start_discovery()` (via `trg_enquiry_email()`), `save_enquiry_brief()`, `team_send_proposal()`, `decide_proposal()`, `request_meeting()`, `team_schedule_meeting()`, `team_cancel_meeting()`, `team_end_meeting()`.
+
 ---
 
 ## 8. Data and security rules
@@ -149,3 +151,45 @@ Every tracked item has a reference number, a status and a dated history of who c
 **R8.4** Server jobs (`api/email/flush.js`, `api/health/check.js`) only run for a signed-in user or with the `CRON_SECRET`. *Enforced:* both files check the request first.
 
 **R8.5** Deactivated logins can do nothing. *Enforced:* `require_role()` stops them; `my_role()` returns nothing for them.
+
+**R8.6 Lists stay fast with lakhs of rows.** The team's lists show the 300 that need attention first, and any older item is found by reference, company or title. People's own lists start from their own rows. *Enforced:* `admin_market_requests()`, `admin_projects()`, `admin_tickets()`, `admin_deliveries()`, `admin_services()`, `admin_requests()`, `admin_find_work()`, `my_chats()`. Measured in `LOADTEST.md`.
+
+---
+
+## 9. From enquiry to project (Grow, Run and Visibility enquiries)
+
+| Stage | Status | Who acts |
+|---|---|---|
+| Enquiry received | Submitted / In Review | Jaipur Technology |
+| Gathering details | Gathering Details | The team asks questions; the customer answers and fills in the brief |
+| Proposal | Proposal Sent | The customer accepts or declines |
+| Accepted | Accepted | Jaipur Technology adds providers to the project it started |
+| Declined | Proposal Declined | The team asks more or sends a revised proposal |
+
+**R9.1 Finance enquiries are not in this flow.** They go to a bank as before. *Enforced:* `team_start_discovery()`, `save_enquiry_brief()`, `team_send_proposal()` refuse finance.
+
+**R9.2 Questions happen in the enquiry chat**, between the customer and Jaipur Technology only. Starting it moves the enquiry to Gathering Details and emails the customer. *Enforced:* `team_start_discovery()`, `open_enquiry_chat()`, chat kind `enquiry`.
+
+**R9.3 The brief** (goal, scope, budget, timeline, up to 10 file links) can be filled in by the customer or the team until the customer accepts. File links must be `https://`; files themselves stay where the customer keeps them (Google Drive, Dropbox, OneDrive). Only the customer and the team can read it, and the team is told when the customer changes it. *Enforced:* `save_enquiry_brief()`, read rule on `enquiry_briefs`.
+
+**R9.4 Only Jaipur Technology sends proposals**, with scope, price, milestones (1 to 20), optional timeline, validity date and terms. A new proposal replaces the one still waiting. The team can take back a proposal the customer hasn't answered. *Enforced:* `team_send_proposal()`, `team_withdraw_proposal()`.
+
+**R9.5 Accepting starts the project.** When the customer accepts a proposal that hasn't expired, the project is created for them with the proposal's milestones, price and dates, and the enquiry is locked. Declining needs a reason, which goes to the team. *Enforced:* `decide_proposal()`.
+
+**R9.6 Withdrawing** is allowed until the customer accepts; a waiting proposal is withdrawn with it. *Enforced:* `withdraw_request()`.
+
+---
+
+## 10. Meetings
+
+**R10.1 Jaipur Technology schedules every meeting** and hosts it. The team picks the time (IST), length (15 minutes to 4 hours) and people (up to 20), and can link it to an enquiry, project, ticket, order or loan. Everyone invited is emailed, and a note goes into the linked chat. *Enforced:* `team_schedule_meeting()`.
+
+**R10.2 Anyone else asks for a meeting** about their own work, with times that suit them. Up to 5 requests can wait at once. The team confirms it with a time, moves it or cancels it with a reason; each change is emailed. *Enforced:* `request_meeting()`, `team_schedule_meeting()`, `team_cancel_meeting()`.
+
+**R10.3 Only the people invited, and the Jaipur Technology team, can join**, from 15 minutes before the start until an hour after the planned end. The database checks each person before the server makes a video pass that works for that one person and that meeting's time only. Someone who declined must accept first. *Enforced:* `meeting_join()`, `api/meetings/join.js` (private Daily room, personal meeting token).
+
+**R10.4 Only participants and the team can see a meeting.** *Enforced:* read rules on `meetings` and `meeting_participants`, `meeting_detail()`, `list_meetings()`.
+
+**R10.5 The team closes the meeting** and writes the notes, which are emailed to everyone who didn't decline and posted in the linked chat. *Enforced:* `team_end_meeting()`.
+
+**R10.6 Bank officers** can be in meetings about loans routed to their bank, and nothing else of the customer's. *Enforced:* `meeting_link_allowed()`.

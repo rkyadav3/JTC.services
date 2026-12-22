@@ -13,8 +13,10 @@ import { formatDateTime, requestTitle, timeAgo } from '../lib/format.js';
 import { DIVISIONS } from '../data/divisions.js';
 import { MarketplaceLinks, RoleApprovals } from '../components/AdminMarketplace.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
+import { EnquiryFlowPanel } from '../components/EnquiryFlow.jsx';
+import { MeetingsBoard } from '../components/Meetings.jsx';
 import {
-  AttentionStrip, DeliveriesPanel, EmailPanel, OPS_TABS, OrdersPanel, ProjectsPanel, ServicesPanel, SettingsPanel, SupportPanel,
+  AttentionStrip, FindWork, DeliveriesPanel, EmailPanel, OPS_TABS, OrdersPanel, ProjectsPanel, ServicesPanel, SettingsPanel, SupportPanel,
   TrackingPanel, teamChatWith, useTabParam,
 } from '../components/Ops.jsx';
 
@@ -44,6 +46,8 @@ export default function AdminDashboard() {
   const [chat, setChat] = useState(null);
   const chatWith = (u) => teamChatWith(u, setChat, toast);
   const openThread = (id) => setChat({ threadId: id });
+  const [workspace, setWorkspace] = useState(null);
+  const isFlow = (r) => r.type === 'enquiry' && r.pillar !== 'finance';
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -102,6 +106,7 @@ export default function AdminDashboard() {
       </section>
 
       <AttentionStrip onGo={(t) => (t === 'chat' ? setChat({ inbox: true }) : setArea(t))} />
+      <FindWork onGo={setArea} />
 
       <nav aria-label="Operations areas" className="sticky top-[68px] z-10 bg-light-background/95 backdrop-blur py-gutter-xs -mx-gutter-xs px-gutter-xs overflow-x-auto">
         <Segmented value={area} onChange={setArea} options={OPS_TABS(user?.role)} />
@@ -110,6 +115,7 @@ export default function AdminDashboard() {
       {area === 'tracking' && <TrackingPanel onChat={chatWith} />}
       {area === 'orders' && <OrdersPanel onOpenThread={openThread} onChat={chatWith} />}
       {area === 'projects' && <ProjectsPanel onOpenThread={openThread} prefill={projectPrefill} />}
+      {area === 'meetings' && <MeetingsBoard embedded />}
       {area === 'deliveries' && <DeliveriesPanel />}
       {area === 'services' && <ServicesPanel />}
       {area === 'support' && <SupportPanel onOpenThread={openThread} />}
@@ -163,7 +169,9 @@ export default function AdminDashboard() {
                   <td className="py-gutter-md pr-gutter-md font-body text-body-sm text-light-on-surface-variant">{requestTitle(r)}</td>
                   <td className="py-gutter-md pr-gutter-md"><StatusBadge status={r.status} /></td>
                   <td className="py-gutter-md pr-gutter-md font-mono text-label-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">{timeAgo(r.user?.lastSeenAt)}</td>
-                  <td className="py-gutter-md text-right"><button type="button" onClick={() => setInspect(r)} className="jt-btn-soft">Inspect</button></td>
+                  <td className="py-gutter-md text-right">{isFlow(r)
+                    ? <button type="button" onClick={() => setWorkspace(r)} className="jt-btn-soft">Open</button>
+                    : <button type="button" onClick={() => setInspect(r)} className="jt-btn-soft">Inspect</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -193,12 +201,9 @@ export default function AdminDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
                 <StatusBadge status={p.status} />
                 <div className="flex gap-gutter-xs">
-                  {['submitted', 'in_review'].includes(p.status) && (
-                    <button type="button" onClick={() => setInspect({ ...p, _quote: true })} className="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]">Send Quote</button>
-                  )}
-                  {['withdrawn', 'closed', 'quote_sent'].includes(p.status) ? (
-                    <button type="button" onClick={() => setInspect(p)} className="jt-btn-soft">View</button>
-                  ) : null}
+                  <button type="button" onClick={() => setWorkspace(p)} className={['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status)
+                    ? 'px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors active:scale-[0.98]' : 'jt-btn-soft'}>
+                    {['submitted', 'in_review', 'gathering_details', 'proposal_declined'].includes(p.status) ? 'Scope & Propose' : 'Open'}</button>
                 </div>
               </div>
             </article>
@@ -240,6 +245,18 @@ export default function AdminDashboard() {
       <RoleApprovals onChat={chatWith} />
       </>}
 
+      <Drawer open={!!workspace} wide onClose={() => setWorkspace(null)} title={workspace ? `#${workspace.ref} · ${workspace.company || workspace.user?.name || ''}` : ''}>
+        {workspace && <>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{formName(workspace)} · {requestTitle(workspace)} · from {workspace.user?.name} ({workspace.contactEmail || workspace.user?.email})</p>
+          {workspace.notes && <p className="font-body text-body-md text-light-on-surface whitespace-pre-line rounded bg-light-surface-container-low p-gutter-md">{workspace.notes}</p>}
+          <EnquiryFlowPanel enquiryId={workspace.id} who="team" onChanged={() => load()} onOpenThread={openThread} />
+          <div className="flex flex-wrap gap-gutter-xs border-t border-light-outline-variant pt-gutter-md">
+            <button type="button" onClick={() => { const r = workspace; setWorkspace(null); setInspect(r); }} className="jt-btn-soft">Assign, Close or Start Project Directly</button>
+          </div>
+          <h4 className="font-label text-label-lg text-light-on-surface pt-gutter-sm">Timeline</h4>
+          <Timeline history={workspace.history} />
+        </>}
+      </Drawer>
       <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(id) => setChat(id ? { threadId: id } : { inbox: true })} />
       <InspectDrawer item={inspect} onClose={() => setInspect(null)} onUpdate={updateEnquiry} onRoute={routeLoan}
         onStartProject={(r) => { setInspect(null); setProjectPrefill({ customerId: r.user?.id, pillar: r.pillar === 'run' ? 'run' : r.pillar === 'visibility' ? 'visibility' : 'grow', title: r.item, summary: r.notes, sourceRef: r.ref }); setArea('projects'); }} />

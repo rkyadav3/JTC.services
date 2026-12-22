@@ -12,6 +12,7 @@ import { ChatDrawer } from '../components/Chat.jsx';
 import { openLoanChat, openOrderChat } from '../lib/platform.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
+import { EnquiryFlowPanel } from '../components/EnquiryFlow.jsx';
 import { requestTag, requestTitle, timeAgo, formatDateTime } from '../lib/format.js';
 
 const TAG_TONE = {
@@ -32,6 +33,9 @@ function subline(item) {
     if (item.status === 'submitted') return `With Jaipur Technology · for ${item.bank?.name || 'bank'}`;
     return `Sent by Jaipur Technology to ${item.bank?.name || 'bank'}`;
   }
+  if (item.status === 'gathering_details') return 'Jaipur Technology has questions for you · open to reply and fill in the brief';
+  if (item.status === 'proposal_sent') return `Proposal ready${item.proposal?.priceText ? ` · ${item.proposal.priceText}` : ''} · open to accept or decline`;
+  if (item.status === 'accepted' && item.projectRef) return `Proposal accepted · project ${item.projectRef} started`;
   const parts = [item.notes?.split('\n')[0]?.slice(0, 80)];
   parts.push(item.assignedTo ? `Assigned to ${item.assignedTo}` : 'With Jaipur Technology');
   return parts.filter(Boolean).join(' · ');
@@ -73,7 +77,7 @@ export default function MyRequests() {
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  const canWithdraw = (i) => (i.type === 'market' ? ['placed', 'forwarded', 'accepted'] : i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review']).includes(i.status);
+  const canWithdraw = (i) => (i.type === 'market' ? ['placed', 'forwarded', 'accepted'] : i.type === 'loan' ? ['submitted', 'routed'] : ['submitted', 'in_review', 'gathering_details', 'proposal_sent', 'proposal_declined']).includes(i.status);
   async function chatAbout(item) {
     try { setChat({ threadId: await (item.type === 'loan' ? openLoanChat(item.id) : openOrderChat(item.id)), inboxBack: false }); } catch (e) { toast(e.message, 'error'); }
   }
@@ -135,7 +139,7 @@ export default function MyRequests() {
         </ul>
       </section>
 
-      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `#${open.ref}` : ''}
+      <Drawer open={!!open} onClose={() => setOpen(null)} title={open ? `#${open.ref}` : ''} wide={open?.type === 'enquiry' && open?.flow}
         footer={open && canWithdraw(open) ? (
           <button type="button" onClick={() => withdraw(open)} className="jt-btn-secondary w-full text-light-error border-light-error/40">{open.type === 'market' ? 'Cancel Order' : 'Withdraw Request'}</button>
         ) : null}>
@@ -181,6 +185,11 @@ export default function MyRequests() {
                 {pay.note && <p className="font-body text-body-sm text-light-on-surface">{pay.note}</p>}
                 <p className="font-body text-body-sm text-light-on-surface-variant">You pay Jaipur Technology, never the provider directly. Quote {pay.reference || `#${open.ref}`} as the payment reference. If anyone asks you to pay somewhere else, tell us in chat first.</p>
               </div>
+            )}
+            {open.type === 'enquiry' && open.flow && (
+              <EnquiryFlowPanel enquiryId={open.id} who="customer"
+                onChanged={(d) => { setOpen((o) => (o ? { ...o, status: d.status, history: d.history } : o)); load(); }}
+                onOpenThread={(id) => setChat({ threadId: id, inboxBack: false })} />
             )}
             {(open.type === 'market' || open.type === 'loan') && (
               <button type="button" onClick={() => chatAbout(open)} className="jt-btn-soft self-start"><Icon name="chat" className="text-[16px]" />Chat about #{open.ref}</button>

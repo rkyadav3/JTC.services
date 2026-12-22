@@ -18,6 +18,8 @@ import SellerConsole from './pages/SellerConsole.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Messages from './pages/Messages.jsx';
 import Support from './pages/Support.jsx';
+import Meetings from './pages/Meetings.jsx';
+import MeetingRoom from './pages/MeetingRoom.jsx';
 import RequireRole from './components/RequireRole.jsx';
 
 const EVERYONE = ['customer', 'provider', 'partner', 'staff', 'superadmin'];
@@ -52,6 +54,8 @@ export default function App() {
         <Route path="/pines" element={<RequireRole roles={['customer', 'provider', 'staff', 'superadmin']}><SellerConsole key="pines" kind="pines" /></RequireRole>} />
         <Route path="/dashboard" element={<RequireRole roles={EVERYONE}><Dashboard /></RequireRole>} />
         <Route path="/messages" element={<RequireRole roles={EVERYONE}><Messages /></RequireRole>} />
+        <Route path="/meetings" element={<RequireRole roles={EVERYONE}><Meetings /></RequireRole>} />
+        <Route path="/meetings/:id" element={<RequireRole roles={EVERYONE}><MeetingRoom /></RequireRole>} />
         <Route path="/support" element={<RequireRole roles={['customer', 'provider', 'partner']}><Support /></RequireRole>} />
         <Route path="/my-requests" element={<RequireRole roles={['customer']}><MyRequests /></RequireRole>} />
         <Route path="/profile" element={<RequireRole roles={EVERYONE}><Profile /></RequireRole>} />

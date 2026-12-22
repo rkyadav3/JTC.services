@@ -8,13 +8,14 @@ const parts = [
   ['20261221090000_jaipur_portal.sql', 'Part 1: portal tables, security rules, functions and the offerings catalogue'],
   ['20261221110000_marketplace.sql', 'Part 2: marketplace (providers, listings, orders through Jaipur Technology, payout details)'],
   ['20261222090000_platform.sql', 'Part 3: platform (projects, deliveries, services, support, chat, email, tracking)'],
-  ['20261221090100_demo_seed_function.sql', 'Part 4: seed_demo_data(), used only by npm run seed'],
-  ['20261222090100_platform_demo_seed.sql', 'Part 5: seed_platform_demo(), used only by npm run seed'],
+  ['20261223090000_enquiry_flow_meetings.sql', 'Part 4: enquiry flow (gathering details, brief, proposal, accept) and the Meeting Room'],
+  ['20261221090100_demo_seed_function.sql', 'Part 5: seed_demo_data(), used only by npm run seed'],
+  ['20261222090100_platform_demo_seed.sql', 'Part 6: seed_platform_demo(), used only by npm run seed'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.4, platform)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.5: enquiry flow and meetings)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
--- Works on a new project, on one with a starter "profiles" table, and on a v0.2 or v0.3 database.
+-- Works on a new project, on one with a starter "profiles" table, and on a v0.2, v0.3 or v0.4 database.
 -- The rules it enforces are written out in Rules.md.
 ${parts.map(([, t]) => `-- ${t}.`).join('\n')}
 `;

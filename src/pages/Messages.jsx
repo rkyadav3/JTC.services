@@ -29,7 +29,7 @@ export default function Messages() {
       </section>
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,380px)_1fr] gap-gutter-lg items-start">
         <div className="jt-card p-gutter-md flex flex-col gap-gutter-sm lg:max-h-[75vh] lg:overflow-y-auto">
-          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['unread', isTeam(user) ? 'Needs reply' : 'Unread'], ['ticket', 'Tickets'], ['project', 'Projects'], ['order', 'Orders']]} />
+          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['unread', isTeam(user) ? 'Needs reply' : 'Unread'], ['enquiry', 'Enquiries'], ['ticket', 'Tickets'], ['project', 'Projects'], ['order', 'Orders']]} />
           <ChatList threads={threads} error={error} selected={selected} filter={filter} onOpen={(id) => { setSelected(id); setTimeout(reload, 800); }} onSupport={support} />
         </div>
         <div className="jt-card p-gutter-lg flex flex-col min-h-[420px]">

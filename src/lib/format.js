@@ -46,6 +46,14 @@ export const STATUS = {
   sending: { label: 'Sending', tone: 'info' },
   sent: { label: 'Sent', tone: 'success' },
   skipped: { label: 'Skipped', tone: 'muted' },
+  gathering_details: { label: 'Gathering Details', tone: 'info' },
+  proposal_sent: { label: 'Proposal Sent', tone: 'teal' },
+  proposal_declined: { label: 'Proposal Declined', tone: 'warning' },
+  superseded: { label: 'Replaced', tone: 'muted' },
+  requested: { label: 'Requested', tone: 'warning' },
+  scheduled: { label: 'Scheduled', tone: 'info' },
+  live: { label: 'Live Now', tone: 'success' },
+  expired: { label: 'Expired', tone: 'muted' },
 };
 
 export function formatDate(date) {

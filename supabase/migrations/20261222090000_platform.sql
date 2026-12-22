@@ -245,7 +245,7 @@ alter table public.chat_threads alter column other_id drop not null;
 update public.chat_threads set kind = 'listing' where kind = 'direct' and listing_id is not null;
 update public.chat_threads set title = topic where title = '' and topic <> '';
 alter table public.chat_threads drop constraint if exists chat_threads_kind_check;
-alter table public.chat_threads add constraint chat_threads_kind_check check (kind in ('direct', 'listing', 'order', 'project', 'loan', 'ticket'));
+alter table public.chat_threads add constraint chat_threads_kind_check check (kind in ('direct', 'listing', 'order', 'project', 'loan', 'ticket', 'enquiry'));
 create unique index if not exists chat_threads_order_uq on public.chat_threads (order_id) where kind = 'order';
 create unique index if not exists chat_threads_project_uq on public.chat_threads (project_id) where kind = 'project';
 create unique index if not exists chat_threads_loan_uq on public.chat_threads (loan_id) where kind = 'loan';
@@ -989,7 +989,7 @@ begin
     -- Close the enquiry it came from
     update public.enquiries set status = 'closed', updated_at = now(),
       history = history || public.history_entry(me.full_name, me.role, 'closed', 'Project ' || pr.ref || ' started')
-    where ref = pr.source_ref and user_id = pr.customer_id and status in ('submitted', 'in_review', 'quote_sent');
+    where ref = pr.source_ref and user_id = pr.customer_id and status in ('submitted', 'in_review', 'quote_sent', 'gathering_details', 'proposal_sent', 'proposal_declined');
   else
     select * into pr from public.projects where id = (p ->> 'id')::uuid for update;
     if pr.id is null then raise exception 'Project not found.' using errcode = 'P0002'; end if;
@@ -1759,7 +1759,7 @@ begin
       'servicesActive', (select count(*) from public.customer_services where customer_id = me.id and status = 'active'),
       'servicesIssues', (select count(*) from public.customer_services where customer_id = me.id and status = 'active' and health in ('down', 'degraded')),
       'applicationsOpen', (select count(*) from public.loan_requests where user_id = me.id and status in ('submitted', 'routed', 'term_sheet_issued'))
-                        + (select count(*) from public.enquiries where user_id = me.id and status in ('submitted', 'in_review', 'quote_sent')),
+                        + (select count(*) from public.enquiries where user_id = me.id and status in ('submitted', 'in_review', 'quote_sent', 'gathering_details', 'proposal_sent', 'proposal_declined')),
       'ticketsOpen', (select count(*) from public.support_tickets where opener_id = me.id and status not in ('resolved', 'closed'))));
 end $$;
 

@@ -11,6 +11,8 @@ import { FormError, Field } from '../components/Field.jsx';
 import { PillarChip, StatusBadge } from '../components/Badges.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
+import { UpcomingMeetings } from '../components/Meetings.jsx';
+import { myRequests } from '../lib/db.js';
 import { DeliveryCard, Empty, NewTicketForm, ProjectCard, ServiceCard, StatTile, TicketCard } from '../components/Work.jsx';
 import { useTabParam } from '../components/Ops.jsx';
 import { PaymentDetailsCard } from '../components/ProfileMarket.jsx';
@@ -66,7 +68,11 @@ function CustomerDashboard() {
   const [tab, setTab] = useTabParam('overview');
   const chat = useChat();
   const s = data?.stats || {};
+  const [flow, setFlow] = useState([]);
+  useEffect(() => { myRequests().then((l) => setFlow(l.filter((r) => ['proposal_sent', 'gathering_details'].includes(r.status)))).catch(() => {}); }, []);
   const needs = data ? [
+    ...flow.map((r) => ({ key: r.id, icon: r.status === 'proposal_sent' ? 'request_quote' : 'quiz',
+      text: r.status === 'proposal_sent' ? `Your proposal for ${r.item} (${r.ref}) is ready to accept or decline` : `Jaipur Technology has questions about ${r.item} (${r.ref})`, to: '/my-requests' })),
     ...data.projects.filter((p) => p.status === 'review').map((p) => ({ key: p.id, icon: 'rate_review', text: `${p.ref} ${p.title} is ready for you to check`, tab: 'projects' })),
     ...data.deliveries.filter((d) => d.status === 'delivered' && !d.receivedAt).map((d) => ({ key: d.id, icon: 'inventory', text: `Confirm you received ${d.ref} (${d.items})`, tab: 'orders' })),
     ...data.orders.filter((o) => o.kind === 'order' && o.status === 'accepted').map((o) => ({ key: o.id, icon: 'payments', text: `${o.ref} was accepted. Pay Jaipur Technology to proceed`, to: '/my-requests' })),
@@ -92,6 +98,7 @@ function CustomerDashboard() {
             <StatTile icon="monitor_heart" label="Services" value={s.servicesActive} note={s.servicesIssues ? `${s.servicesIssues} need attention` : 'All working'} tone={s.servicesIssues ? 'text-light-error' : 'text-success'} onClick={() => setTab('services')} />
             <StatTile icon="description" label="Applications" value={s.applicationsOpen} note="Enquiries and loans in progress" tone="text-light-secondary" onClick={() => setTab('applications')} />
           </section>
+          <UpcomingMeetings />
           <section className="jt-section-card">
             <h2 className="font-title text-title-lg text-light-on-surface">What needs you</h2>
             {needs.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">Nothing needs you right now.</p>}
@@ -275,6 +282,7 @@ function ProviderDashboard() {
             <StatTile icon="confirmation_number" label="Tickets assigned" value={s.ticketsOpen} onClick={() => setTab('support')} />
             <StatTile icon="payments" label="Payouts due from JT" value={s.payoutsPending} tone="text-success" onClick={() => setTab('payouts')} />
           </section>
+          <UpcomingMeetings />
           <section className="jt-section-card">
             <h2 className="font-title text-title-lg text-light-on-surface">My clients through Jaipur Technology</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">Customers you serve on the platform. Contact goes through Jaipur Technology, so emails and phone numbers are not shown.</p>

@@ -12,7 +12,7 @@ function useUnread(user) {
     let alive = true;
     const load = () => chatUnreadTotal().then((v) => alive && setN(v || 0)).catch(() => {});
     load();
-    const t = setInterval(load, 30000);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 30000);
     return () => { alive = false; clearInterval(t); };
   }, [user]);
   return n;
@@ -40,28 +40,29 @@ export function UserMenu() {
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.role === 'staff' ? 'JT Team' : user.name;
   const msgs = { to: '/messages', icon: 'forum', label: unread ? `Messages (${unread})` : 'Messages' };
+  const meet = { to: '/meetings', icon: 'videocam', label: 'Meetings' };
   const byRole = {
     customer: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'My Dashboard' },
       { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
-      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
+      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/vendor', icon: 'how_to_reg', label: 'Become a Provider' },
     ],
     provider: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
-      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
+      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/vendor', icon: 'inventory_2', label: 'Vendor Console' },
       { to: '/pines', icon: 'engineering', label: 'Pines Console' },
       { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
     ],
     partner: [
       { to: '/partner', icon: 'account_balance', label: 'Partner Portal' },
-      msgs, { to: '/support', icon: 'support_agent', label: 'Support' },
+      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
     ],
     team: [
       { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
-      msgs, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
+      msgs, meet, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
     ],
   };

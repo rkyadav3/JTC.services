@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { ChatDrawer } from '../components/Chat.jsx';
 import { StatTile } from '../components/Work.jsx';
 import { openLoanChat, openSupportChat, partnerStats } from '../lib/platform.js';
+import { UpcomingMeetings } from '../components/Meetings.jsx';
 
 const EMPTY_OFFER = { title: '', rate: '', cap: '', description: '' };
 
@@ -99,6 +100,8 @@ export default function PartnerPortal() {
         <button type="button" onClick={() => openChat(openSupportChat)} className="jt-btn-secondary"><Icon name="support_agent" />Message Jaipur Technology</button>
         <Link to="/support" className="jt-btn-secondary"><Icon name="confirmation_number" />Support Tickets{stats?.ticketsOpen ? ` (${stats.ticketsOpen} open)` : ''}</Link>
       </div>
+
+      <UpcomingMeetings />
 
       {showOffer && (
         <section className="jt-card p-gutter-lg md:p-gutter-xl animate-fade-up">

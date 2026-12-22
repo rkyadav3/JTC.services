@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase.js';
 import { formatDateTime, timeAgo } from '../lib/format.js';
 import { adminListings, adminMarketRequests, adminSetListingHidden, SELLER } from '../lib/market.js';
 import {
+  adminFindWork,
   CAPABILITIES, PRIORITIES, SUPPORT_SCOPES, adminAttention, adminDeliveries, adminEmailLog, adminHandleMarketRequest, adminProfileActivity,
   adminProjects, adminRetryEmail, adminSendTestEmail, adminServices, adminSetProviderProfile, adminTickets, adminTracking, getSettings,
   openOrderChat, openProjectChat, runHealthCheck, saveSettings, teamAssignShipper, teamCreateDelivery, teamFindPeople, teamOpenDirectChat,
@@ -75,6 +76,10 @@ export function AttentionStrip({ onGo }) {
     ['ordersToForward', 'Orders to check and forward', 'orders', 'shopping_cart'],
     ['loansToRoute', 'Loans to route to a bank', 'requests', 'account_balance'],
     ['enquiriesNew', 'New enquiries', 'requests', 'inbox'],
+    ['briefsReady', 'Briefs ready for a proposal', 'requests', 'description'],
+    ['proposalsDeclined', 'Proposals declined', 'requests', 'thumb_down'],
+    ['meetingRequests', 'Meeting requests to schedule', 'meetings', 'event'],
+    ['meetingsToday', 'Meetings today', 'meetings', 'videocam'],
     ['providerApplications', 'Provider applications', 'requests', 'how_to_reg'],
     ['ticketsOverdue', 'Tickets past their reply time', 'support', 'alarm'],
     ['ticketsOpen', 'Open tickets', 'support', 'confirmation_number'],
@@ -778,7 +783,7 @@ export async function teamChatWith(person, setChat, toast) {
 }
 
 export const OPS_TABS = (role) => [
-  ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['deliveries', 'Deliveries'],
+  ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['meetings', 'Meetings'], ['deliveries', 'Deliveries'],
   ['services', 'Services'], ['support', 'Support'], ['email', 'Email'], ['settings', 'Settings'],
   ...(role === 'superadmin' ? [['users', 'Users']] : []),
 ];
@@ -792,4 +797,42 @@ export function useTabParam(defaultTab) {
     window.history.replaceState(null, '', u);
   };
   return [tab, setTab];
+}
+
+// Find any piece of work, however old (the lists show the 300 that need attention first)
+export function FindWork({ onGo }) {
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState(null);
+  const [err, setErr] = useState('');
+  const TAB = { enquiry: 'requests', loan: 'requests', order: 'orders', project: 'projects', ticket: 'support', delivery: 'deliveries', service: 'services', meeting: 'meetings' };
+  async function find(e) {
+    e.preventDefault(); setErr('');
+    try { setRes(await adminFindWork(q)); } catch (x) { setErr(x.message); setRes(null); }
+  }
+  return (
+    <section aria-label="Find work" className="jt-card p-gutter-lg flex flex-col gap-gutter-sm">
+      <form onSubmit={find} className="flex flex-wrap items-center gap-gutter-sm">
+        <label htmlFor="find-work" className="font-title text-title-md text-light-on-surface">Find</label>
+        <input id="find-work" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Reference (GRW-109, ORD-1001, SUP-5002), company or title" className="jt-input flex-1 min-w-[220px]" />
+        <button type="submit" className="jt-btn-secondary"><Icon name="search" />Search</button>
+      </form>
+      {err && <p className="font-body text-body-sm text-light-error">{err}</p>}
+      {res && res.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">Nothing found.</p>}
+      {res && res.length > 0 && (
+        <ul className="flex flex-col divide-y divide-light-outline-variant">
+          {res.map((r) => (
+            <li key={`${r.kind}-${r.id}`} className="py-gutter-xs flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span className="font-body text-body-sm"><span className="font-mono text-label-sm text-light-on-surface-variant">{r.ref}</span> {r.title}{r.who ? ` · ${r.who}` : ''}</span>
+              <span className="flex items-center gap-gutter-xs">
+                <StatusBadge status={r.status} />
+                {r.kind === 'meeting'
+                  ? <a href={`/meetings/${r.id}`} className="jt-btn-soft">Open</a>
+                  : <button type="button" onClick={() => onGo(TAB[r.kind])} className="jt-btn-soft">Go to {TAB[r.kind]}</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }

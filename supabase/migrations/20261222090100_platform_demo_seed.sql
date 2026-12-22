@@ -18,6 +18,10 @@ begin
     raise exception 'Create these sign-ins first (scripts/seed.mjs does it): %', v_missing;
   end if;
 
+  if to_regclass('public.meetings') is not null then
+    delete from public.meetings;
+    update public.ref_counters set last_value = 6003 where prefix = 'MTG';
+  end if;
   delete from public.chat_threads;
   delete from public.support_tickets;
   delete from public.service_checks;
@@ -214,6 +218,69 @@ begin
   t := public.open_support_chat_for(v_rohan);
   insert into public.chat_messages (thread_id, sender_id, sender_name, body, created_at) values
     (t, v_rohan, 'Rohan Deshmukh · Kukas Forgings Pvt Ltd', 'Can we add the Gujarat GeM portal to the tender alerts?', now() - interval '25 minutes');
+
+
+  -- v0.5: the enquiry flow and meetings (skipped if that part of the schema isn't there)
+  if to_regclass('public.enquiry_proposals') is not null then
+    -- GRW-108: Jaipur Technology is gathering details; Vikram has filled the brief
+    update public.enquiries set status = 'gathering_details', assigned_to = 'Pooja Rathi',
+      history = history || jsonb_build_array(jsonb_build_object('at', now() - interval '50 minutes', 'byName', 'Pooja Rathi', 'byRole', 'staff',
+        'status', 'gathering_details', 'note', 'Jaipur Technology has a few questions for you in the enquiry chat. You can also fill in the brief.'))
+    where ref = 'GRW-108';
+    insert into public.enquiry_briefs (enquiry_id, goal, scope, budget_text, timeline_text, links, updated_by, updated_by_name, updated_by_side, updated_at)
+    select e.id, 'Distributors see stock and place orders without calling us.',
+           'CRM for 3 distributors, ERP connector for orders and stock, move 4 legacy PLC lines without downtime.',
+           '₹5-8 Lakh', 'Live before the April sales season',
+           '[{"label": "Current distributor order sheet", "url": "https://drive.google.com/file/d/demo-order-sheet/view"}]'::jsonb,
+           v_vikram, 'Vikram Rathore', 'customer', now() - interval '20 minutes'
+    from public.enquiries e where e.ref = 'GRW-108';
+    t := public.chat_thread_for('enquiry', (select id from public.enquiries where ref = 'GRW-108'), 'GRW-108 · CRM', v_vikram);
+    perform public.chat_add(t, v_staff);
+    insert into public.chat_messages (thread_id, sender_id, sender_name, body, is_system, created_at) values
+      (t, null, 'Jaipur Technology', 'Talk to Jaipur Technology about CRM here. We ask what we need to know, then send you a proposal.', true, now() - interval '51 minutes'),
+      (t, v_staff, 'Pooja Rathi · Jaipur Technology', E'Thanks Vikram. A few questions before we write the proposal:\n1. Which ERP do you use today?\n2. How many people at each distributor will log in?\n3. Is there a date you must go live by?', false, now() - interval '50 minutes'),
+      (t, v_vikram, 'Vikram Rathore · Aravalli Precision Works', 'Tally Prime. About 5 people per distributor. We want it live before April. I have filled in the brief too.', false, now() - interval '20 minutes');
+
+    -- RUN-209: proposal sent to Meera, waiting for her answer
+    update public.enquiries set status = 'proposal_sent', assigned_to = 'Pooja Rathi',
+      history = history || jsonb_build_array(jsonb_build_object('at', now() - interval '3 minutes', 'byName', 'Pooja Rathi', 'byRole', 'staff',
+        'status', 'proposal_sent', 'note', 'Proposal sent: ₹1.9 Lakh + GST a year, 3 milestones'))
+    where ref = 'RUN-209';
+    insert into public.enquiry_briefs (enquiry_id, goal, scope, budget_text, timeline_text, updated_by, updated_by_name, updated_by_side, updated_at)
+    select e.id, 'Accurate attendance for 140 staff on 2 shifts.', 'Biometric devices at 2 gates, shift rules, monthly payroll export.',
+           'Under ₹2.5 Lakh a year', 'Before the next payroll cycle', v_staff, 'Pooja Rathi', 'team', now() - interval '6 minutes'
+    from public.enquiries e where e.ref = 'RUN-209';
+    insert into public.enquiry_proposals (enquiry_id, version, scope, price_text, price_rupees, timeline_text, valid_until, milestones, terms, created_by, created_by_name, created_at)
+    select e.id, 1, 'Run Attendance for 140 staff: 2 biometric devices at the Line 2 gates, shift and overtime rules, and a monthly payroll export. Includes setup, training for 2 supervisors and support through Jaipur Technology.',
+           '₹1.9 Lakh + GST a year', 190000, '3 weeks', current_date + 14,
+           jsonb_build_array(jsonb_build_object('title', 'Devices installed at both gates', 'dueOn', current_date + 7, 'amountText', '₹60,000'),
+                             jsonb_build_object('title', 'Shift rules and staff enrolled', 'dueOn', current_date + 14, 'amountText', ''),
+                             jsonb_build_object('title', 'First payroll export checked', 'dueOn', current_date + 21, 'amountText', '')),
+           'Billed yearly. Devices stay with Sitapura Auto Parts.', v_staff, 'Pooja Rathi', now() - interval '3 minutes'
+    from public.enquiries e where e.ref = 'RUN-209';
+    t := public.chat_thread_for('enquiry', (select id from public.enquiries where ref = 'RUN-209'), 'RUN-209 · Attendance', v_meera);
+    perform public.chat_system_message(t, 'Jaipur Technology sent a proposal (₹1.9 Lakh + GST a year). Open the enquiry in My Requests to read it and accept or decline.');
+
+    -- Meetings: one tomorrow, one waiting to be scheduled, one held yesterday with notes
+    insert into public.meetings (ref, title, agenda, status, starts_at, duration_min, host_id, enquiry_id, created_at)
+    select 'MTG-6001', 'CRM discovery call with Aravalli', 'Walk through the distributor order flow and the Tally setup.', 'scheduled',
+           date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata' + interval '1 day 11 hours', 45, v_staff, e.id, now() - interval '40 minutes'
+    from public.enquiries e where e.ref = 'GRW-108';
+    insert into public.meeting_participants (meeting_id, user_id, side, response)
+    select m.id, x.u, x.s, x.r from public.meetings m, (values (v_staff, 'team', 'accepted'), (v_vikram, 'customer', 'accepted')) x(u, s, r) where m.ref = 'MTG-6001';
+    insert into public.meetings (ref, title, agenda, status, preferred_times, requested_by, enquiry_id, created_at)
+    select 'MTG-6002', 'Walk through the attendance proposal', 'Questions on the devices and payroll export.', 'requested', 'Any weekday after 3 PM',
+           v_meera, e.id, now() - interval '2 minutes'
+    from public.enquiries e where e.ref = 'RUN-209';
+    insert into public.meeting_participants (meeting_id, user_id, side, response)
+    select m.id, v_meera, 'customer', 'accepted' from public.meetings m where m.ref = 'MTG-6002';
+    insert into public.meetings (ref, title, agenda, status, starts_at, duration_min, host_id, project_id, notes, started_at, ended_at, created_at)
+    values ('MTG-6003', 'PRJ-2001 weekly check-in', 'ERP connector progress and blockers.', 'ended', now() - interval '1 day', 30, v_staff, p1,
+            E'Sync fix for slow ERP API ships Thursday.\nVikram to share the distributor list by Friday.', now() - interval '1 day', now() - interval '1 day' + interval '28 minutes', now() - interval '3 days');
+    insert into public.meeting_participants (meeting_id, user_id, side, response, first_joined_at, last_joined_at)
+    select m.id, x.u, x.s, 'accepted', now() - interval '1 day', now() - interval '1 day'
+    from public.meetings m, (values (v_staff, 'team'), (v_vikram, 'customer'), (v_mech, 'provider')) x(u, s) where m.ref = 'MTG-6003';
+  end if;
 
   -- Thread times follow their latest message; read markers make some unread
   update public.chat_threads ct set last_message_at = coalesce((select max(created_at) from public.chat_messages m where m.thread_id = ct.id), ct.last_message_at);

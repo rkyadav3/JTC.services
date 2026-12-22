@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Icon from './Icon.jsx';
 
-export default function Drawer({ open, title, onClose, children, footer }) {
+export default function Drawer({ open, title, onClose, children, footer, wide = false }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -12,7 +12,7 @@ export default function Drawer({ open, title, onClose, children, footer }) {
   return (
     <div className="fixed inset-0 z-40 bg-light-scrim/40 flex justify-end animate-fade-in" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="w-full max-w-md bg-light-surface-container-lowest h-full p-gutter-lg sm:p-gutter-xl soft-card-shadow flex flex-col gap-gutter-lg animate-slide-in-right overflow-y-auto">
+        className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} bg-light-surface-container-lowest h-full p-gutter-lg sm:p-gutter-xl soft-card-shadow flex flex-col gap-gutter-lg animate-slide-in-right overflow-y-auto`}>
         <div className="flex items-center justify-between border-b border-light-outline-variant pb-gutter-md">
           <h3 className="font-title text-title-lg text-light-on-surface">{title}</h3>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1 text-light-on-surface-variant hover:text-light-on-surface">

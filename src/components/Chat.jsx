@@ -19,6 +19,7 @@ const KIND = {
   project: { icon: 'account_tree', label: 'Project' },
   loan: { icon: 'account_balance', label: 'Loan' },
   ticket: { icon: 'confirmation_number', label: 'Support ticket' },
+  enquiry: { icon: 'request_quote', label: 'Enquiry' },
 };
 const SIDE = { customer: 'Customer', provider: 'Provider', bank: 'Bank', team: 'Jaipur Technology' };
 
@@ -50,12 +51,19 @@ export function useThread(threadId) {
     setThread(null);
     if (!threadId) return undefined;
     load(true);
-    const timer = setInterval(() => load(false), 5000);
+    // Check every 5 seconds until live updates connect, then every 30 seconds as a
+    // safety net. Hidden tabs don't check at all (LOADTEST.md: fewer requests at scale).
+    let live = false; let ticks = 0;
+    const timer = setInterval(() => {
+      ticks += 1;
+      if (document.hidden || (live && ticks % 6 !== 0)) return;
+      load(false);
+    }, 5000);
     let channel = null;
     try {
       channel = supabase?.channel(`chat-${threadId}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `thread_id=eq.${threadId}` }, () => load(false))
-        .subscribe();
+        .subscribe((status) => { live = status === 'SUBSCRIBED'; });
     } catch { channel = null; }
     return () => { clearInterval(timer); if (channel) supabase.removeChannel(channel); };
   }, [threadId, load]);
@@ -189,7 +197,7 @@ export function useChatList(enabled = true) {
   useEffect(() => {
     if (!enabled) return undefined;
     load();
-    const t = setInterval(load, 10000);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 10000);
     return () => clearInterval(t);
   }, [enabled, load]);
   return { threads, error, reload: load };

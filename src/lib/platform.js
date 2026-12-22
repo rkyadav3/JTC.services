@@ -113,3 +113,46 @@ export const HEALTH = {
 export const DELIVERY_STEPS = ['preparing', 'dispatched', 'in_transit', 'out_for_delivery', 'delivered'];
 export const CAPABILITIES = [['software', 'Software'], ['hardware', 'Hardware'], ['service', 'Services'], ['integration', 'System integration'], ['visibility', 'Visibility & SEO']];
 export const SUPPORT_SCOPES = [['hardware', 'Hardware'], ['software', 'Software'], ['service', 'Service'], ['delivery', 'Delivery'], ['visibility', 'Visibility']];
+
+// v0.5 enquiry flow: gathering details → brief → proposal → accept (Rules R9)
+export const enquiryDetail = (id) => rpc('enquiry_detail', { p_id: id });
+export const openEnquiryChat = (id) => rpc('open_enquiry_chat', { p_id: id });
+export const teamStartDiscovery = (id, questions) => rpc('team_start_discovery', { p_id: id, p_questions: questions });
+export const saveEnquiryBrief = (id, b) => rpc('save_enquiry_brief', { p_id: id, p: b });
+export const teamSendProposal = (id, p) => rpc('team_send_proposal', { p_id: id, p });
+export const teamWithdrawProposal = (id) => rpc('team_withdraw_proposal', { p_proposal: id });
+export const decideProposal = (id, decision, reason = '') => rpc('decide_proposal', { p_proposal: id, p_decision: decision, p_reason: reason });
+export const FLOW_STEPS = [
+  ['submitted', 'Enquiry'], ['gathering_details', 'Gathering details'], ['proposal_sent', 'Proposal'], ['accepted', 'Accepted'],
+];
+export function flowStep(status) {
+  if (['accepted'].includes(status)) return 3;
+  if (['proposal_sent', 'quote_sent'].includes(status)) return 2;
+  if (['gathering_details', 'proposal_declined'].includes(status)) return 1;
+  return 0;
+}
+export const DISCOVERY_QUESTIONS = `Thanks for your enquiry. Before we write a proposal, a few questions:
+1. What result do you want, and how will you measure it?
+2. Who will use it, and how many people?
+3. Which systems must it work with (ERP, Tally, website, machines)?
+4. What budget range and go-live date do you have in mind?
+5. Do you have files we should see (price lists, drawings, current reports)? Add links in the brief.`;
+
+// v0.5 meetings (Rules R10)
+export const listMeetings = (scope = 'upcoming') => rpc('list_meetings', { p_scope: scope });
+export const meetingDetail = (id) => rpc('meeting_detail', { p_id: id });
+export const requestMeeting = (b) => rpc('request_meeting', { p: b });
+export const teamScheduleMeeting = (b) => rpc('team_schedule_meeting', { p: b });
+export const respondMeeting = (id, response) => rpc('respond_meeting', { p_id: id, p_response: response });
+export const teamCancelMeeting = (id, reason) => rpc('team_cancel_meeting', { p_id: id, p_reason: reason });
+export const teamEndMeeting = (id, notes) => rpc('team_end_meeting', { p_id: id, p_notes: notes });
+export async function getMeetingPass(meetingId, token) {
+  const r = await fetch('/api/meetings/join', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ meetingId }),
+  });
+  let data = {};
+  try { data = await r.json(); } catch { /* not json */ }
+  if (!r.ok) { const e = new Error(data.error || 'Could not open the meeting room.'); e.notConfigured = !!data.notConfigured; throw e; }
+  return data;
+}
+export const adminFindWork = (q) => rpc('admin_find_work', { p_q: q });
