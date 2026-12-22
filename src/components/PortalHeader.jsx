@@ -44,13 +44,29 @@ export function UserMenu() {
   const byRole = {
     customer: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'My Dashboard' },
+      { to: '/home', icon: 'apps', label: 'Grow, Run, Visibility, Finance' },
+      { to: '/problems', icon: 'report', label: 'Problems & Solutions' },
+      { to: '/deals', icon: 'handshake', label: 'Deals' },
+      { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
       { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
+      { to: '/business', icon: 'business', label: 'Business Profile' },
+      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
       msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/vendor', icon: 'how_to_reg', label: 'Become a Provider' },
     ],
     provider: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
+      { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
+      { to: '/quotes', icon: 'request_quote', label: 'Quote Requests' },
+      { to: '/deals', icon: 'handshake', label: 'Deals' },
+      { to: '/resell', icon: 'sell', label: 'Resell JTC Products' },
+      { to: '/home', icon: 'apps', label: 'Grow, Run, Visibility, Finance' },
+      { to: '/problems', icon: 'report', label: 'Problems & Solutions' },
+      { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
+      { to: '/my-requests', icon: 'shopping_bag', label: 'My Purchases & Requests' },
+      { to: '/business', icon: 'business', label: 'Business Profile' },
+      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
       msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
       { to: '/vendor', icon: 'inventory_2', label: 'Vendor Console' },
       { to: '/pines', icon: 'engineering', label: 'Pines Console' },
@@ -62,8 +78,10 @@ export function UserMenu() {
     ],
     team: [
       { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
+      { to: '/home', icon: 'apps', label: 'Portal Home' },
       msgs, meet, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
+      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
     ],
   };
   const links = [...(byRole[isTeam(user) ? 'team' : user.role] || []), { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' }];
@@ -79,7 +97,7 @@ export function UserMenu() {
         <Icon name="expand_more" className="text-[18px] text-light-on-surface-variant" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-gutter-sm w-60 bg-light-surface-container-lowest rounded-md soft-card-shadow border border-light-outline-variant py-gutter-xs z-30 animate-fade-up">
+        <div role="menu" className="absolute right-0 mt-gutter-sm w-64 max-h-[calc(100vh-90px)] overflow-y-auto bg-light-surface-container-lowest rounded-md soft-card-shadow border border-light-outline-variant py-gutter-xs z-30 animate-fade-up">
           <div className="px-gutter-md py-gutter-sm border-b border-light-outline-variant">
             <p className="font-label text-label-lg text-light-on-surface truncate">{user.name}</p>
             <p className="font-body text-body-sm text-light-on-surface-variant truncate">{user.email}</p>
@@ -101,7 +119,7 @@ export function UserMenu() {
 }
 
 // Sticky header used on every inner page: back button, brand + section, then actions
-export function PortalHeaderBase({ back = { to: '/', label: 'Back to Portal' }, section, action }) {
+export function PortalHeaderBase({ back = { to: '/home', label: 'Back to Portal' }, section, action }) {
   return (
     <header className="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-[68px] flex items-center justify-between gap-gutter-md">

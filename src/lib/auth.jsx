@@ -88,5 +88,5 @@ export function homeFor(user) {
   if (user.role === 'partner') return '/partner';
   if (user.role === 'provider') return '/dashboard';
   const landing = { grow: '/grow', run: '/run', visibility: '/visibility', finance: '/finance' };
-  return landing[user.defaultLanding] || '/'; // 'overview' = the four-pillar portal home
+  return landing[user.defaultLanding] || '/home'; // 'overview' = the four-section portal home
 }

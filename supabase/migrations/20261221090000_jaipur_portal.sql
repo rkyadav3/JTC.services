@@ -492,7 +492,7 @@ create or replace function public.submit_enquiry(
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; c public.catalog_items; e public.enquiries; v_prefix text;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into c from public.catalog_items where pillar = p_pillar and title = p_item and active;
   if c.id is null then raise exception 'That offering is not in the catalog.' using errcode = '22023'; end if;
   if p_pillar = 'run' and coalesce(trim(p_notes), '') = '' then
@@ -522,7 +522,7 @@ returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; o public.loan_offers; b public.banks; l public.loan_requests; v_amount bigint;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into o from public.loan_offers where id = p_offer_id and active;
   select * into b from public.banks where id = o.bank_id and active;
   if o.id is null or b.id is null then raise exception 'That bank offer is no longer available.' using errcode = '22023'; end if;
@@ -543,7 +543,7 @@ create or replace function public.my_requests() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return coalesce((
     select jsonb_agg(x order by (x ->> 'createdAt') desc) from (
       select public.enquiry_json(e, false) as x from public.enquiries e where e.user_id = me.id
@@ -557,7 +557,7 @@ create or replace function public.withdraw_request(p_type text, p_id uuid) retur
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; e public.enquiries; l public.loan_requests;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   if p_type = 'loan' then
     select * into l from public.loan_requests where id = p_id and user_id = me.id for update;
     if l.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;

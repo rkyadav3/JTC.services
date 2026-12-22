@@ -85,7 +85,7 @@ export default function MyRequests() {
 
   return (
     <PageShell section="My Requests" action={
-      <Link to="/" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add" /><span>New Enquiry</span></Link>
+      <Link to="/home" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add" /><span>New Enquiry</span></Link>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
         <span className="font-mono text-label-sm text-light-primary">USER REQUEST TRACKER</span>

@@ -65,12 +65,11 @@ export function useMarketActions({ buyerRole = 'manufacturer' } = {}) {
   const [enquire, setEnquire] = useState(null); // listing
   const [chat, setChat] = useState(null); // { threadId } | { inbox: true }
 
-  // Rules R1.1: only customer logins buy. Providers, banks and the team use a customer login to buy.
-  const NOT_CUSTOMER = { provider: 'Provider logins sell through Jaipur Technology and do not buy. Use a separate customer login to buy.',
-    partner: 'Bank and NBFC logins cannot buy in the marketplace. Use a customer login.' };
+  // Rules R1.1: businesses buy. Type 2 customers and Type 1 providers both buy; banks and the team do not.
+  const NOT_CUSTOMER = { partner: 'Bank and NBFC logins cannot buy in the marketplace. Use a business login.' };
   const gate = (why) => {
     if (!user) { setSignIn(why); return false; }
-    if (user.role !== 'customer') { toast(NOT_CUSTOMER[user.role] || 'Jaipur Technology team logins cannot place orders. Use a customer login.', 'error'); return false; }
+    if (!['customer', 'provider'].includes(user.role)) { toast(NOT_CUSTOMER[user.role] || 'Jaipur Technology team logins cannot place orders. Use a business login.', 'error'); return false; }
     return true;
   };
   const onBuy = (l) => {

@@ -79,7 +79,13 @@ if (platform.error) {
   console.error('Have you run the whole jaipur-portal-supabase-schema.sql?');
   process.exit(1);
 }
-console.log(`\n${data}. ${market.data}. ${platform.data}. All demo accounts use the password ${DEMO_PASSWORD}`);
+const b2b = await sb.rpc('seed_b2b_demo');
+if (b2b.error) {
+  console.error('Loading B2B demo data failed:', b2b.error.message);
+  console.error('Have you run the whole jaipur-portal-supabase-schema.sql?');
+  process.exit(1);
+}
+console.log(`\n${data}. ${market.data}. ${platform.data}. ${b2b.data}. All demo accounts use the password ${DEMO_PASSWORD}`);
 console.log('  Type 3 Superadmin: arjun.sharma@jaipurtech.in (User Login → Operations Center)');
 console.log('  Type 3 Team:       pooja.rathi@jaipurtech.in (User Login → Operations Center)');
 console.log('  Type 2 Customer:   vikram@aravalliprecision.in (User Login → My Dashboard)');

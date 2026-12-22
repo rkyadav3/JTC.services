@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.5.1: enquiry flow, Meeting Room and 1 lakh user testing)
+# Jaipur Technology Portal (v0.6: the B2B ecosystem)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -19,7 +19,22 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-## What's new in v0.5
+## What's new in v0.6: the Jaipur Technology group
+
+The portal is now a business-to-business group. Every deal runs through Jaipur Technology (see `Rules.md` sections 11 to 16).
+
+- **New public landing page** (`/`) with an animated picture of the group, live totals, how a requirement becomes a result, quality checks and the growth loop. Grow, Run, Visibility, Finance and the marketplace now need sign-in; the old four-section page is `/home`.
+- **Problems** (`/problems`): any business writes the problem it faces. Only Jaipur Technology sees it.
+- **Sourcing** (Operations Center → Sourcing): the team asks businesses in the group to quote, compares quotes against the market price and picks the best.
+- **Deals** (`/deals`): one offer to the client; when accepted, each side gets its own MOU with Jaipur Technology to sign. Commission is taken from both sides (5% and 5% by default, set by the Superadmin in Operations → Businesses). Each side sees only its own figure.
+- **Quality checks and engineers**: a Jaipur Technology engineer must pass every check before hand-over; businesses can ask for an engineer visit (`/engineers`).
+- **Type 1 also buys**: providers can buy, enquire, borrow, report problems and receive deals with their own login.
+- **Free business tools for Type 1** (`/tools`): inventory, CRM (clients) and HRM (team, attendance, leave). Private to the business.
+- **Resell** (`/resell`): Type 1 providers order Jaipur Technology's in-house products at partner prices and resell them to their own clients.
+- **Business profiles** (`/business`, `/businesses`): each business shows its relationship and growth with the group, with an invite link.
+- Operations Center has new tabs: Problems, Sourcing, Deals, Engineers, Partner Catalog and Businesses, and the Find box finds PRB, RFQ, JTD, ENG and RSL references.
+
+## What was new in v0.5
 
 - **From enquiry to project** (Grow, Run and Visibility). The team asks scoping questions in the enquiry's own chat, the enquiry shows "Gathering Details", and the customer or the team fills in a brief: goal, scope, budget, timeline and file links. The team then sends a proposal with scope, price and milestones. When the customer accepts it in My Requests, the project starts with those milestones already in it. They can also decline it with a reason, and the team sends a revised one. Run enquiries use the same flow in place of the old Send Quote.
 - **Meeting Room** (`/meetings`). Video meetings held on the platform. Jaipur Technology schedules them, from an enquiry or the Meetings tab, and invites customers, providers or bank officers. Anyone can ask for one. People join from the page up to 15 minutes before the start, and the team writes notes afterwards that everyone gets. See "Video meetings (Daily)" below.

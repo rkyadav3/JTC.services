@@ -497,7 +497,7 @@ create or replace function public.order_payment_details(p_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles; m public.market_requests; s public.platform_settings;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into m from public.market_requests where id = p_id and buyer_id = me.id;
   if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
   if m.kind <> 'order' or m.status not in ('accepted', 'fulfilled') then return null; end if;
@@ -669,7 +669,7 @@ create or replace function public.open_listing_chat(p_listing_id uuid) returns u
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; l public.listings; v uuid;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into l from public.listings where id = p_listing_id
     and active and not hidden_by_admin and (by_platform or public.seller_approved(owner_id, kind));
   if l.id is null then raise exception 'This offering is no longer available.' using errcode = 'P0002'; end if;
@@ -1136,7 +1136,7 @@ create or replace function public.customer_project_decision(p_project uuid, p_de
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; pr public.projects;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into pr from public.projects where id = p_project and customer_id = me.id for update;
   if pr.id is null then raise exception 'Project not found.' using errcode = 'P0002'; end if;
   if pr.status <> 'review' then raise exception 'You can accept the work once it is ready for review.' using errcode = '22023'; end if;
@@ -1158,7 +1158,7 @@ create or replace function public.my_projects() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return coalesce((select jsonb_agg(public.project_json(p, 'customer') order by p.updated_at desc)
                    from public.projects p where p.customer_id = me.id), '[]'::jsonb);
 end $$;
@@ -1309,7 +1309,7 @@ create or replace function public.confirm_delivery_received(p_id uuid, p_note te
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; d public.deliveries;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into d from public.deliveries where id = p_id and customer_id = me.id for update;
   if d.id is null then raise exception 'Delivery not found.' using errcode = 'P0002'; end if;
   if d.status <> 'delivered' then raise exception 'You can confirm once it shows as delivered.' using errcode = '22023'; end if;
@@ -1324,7 +1324,7 @@ create or replace function public.my_deliveries() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return coalesce((select jsonb_agg(public.delivery_json(d, 'customer') order by d.updated_at desc) from public.deliveries d where d.customer_id = me.id), '[]'::jsonb);
 end $$;
 
@@ -1449,7 +1449,7 @@ create or replace function public.my_services() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return coalesce((select jsonb_agg(public.service_json(s, 'customer') order by (s.status = 'ended'), s.name) from public.customer_services s where s.customer_id = me.id), '[]'::jsonb);
 end $$;
 
@@ -1747,7 +1747,7 @@ create or replace function public.customer_overview() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return jsonb_build_object(
     'projects', public.my_projects(), 'orders', public.my_market_requests(), 'deliveries', public.my_deliveries(),
     'services', public.my_services(), 'requests', public.my_requests(), 'tickets', public.my_tickets(),

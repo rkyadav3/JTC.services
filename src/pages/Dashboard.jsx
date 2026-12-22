@@ -25,6 +25,27 @@ import {
 } from '../lib/platform.js';
 import { ShowMore } from '../components/ShowMore.jsx';
 
+// Shortcuts into the Jaipur Technology group (v0.6): every business is a buyer, and Type 1 is also a seller and reseller
+function GroupShortcuts({ provider }) {
+  const links = provider
+    ? [['/tools', 'construction', 'Free business tools', 'Inventory, CRM and HRM'], ['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'],
+      ['/deals', 'handshake', 'Deals', 'Supplying and buying'], ['/resell', 'sell', 'Resell JTC products', 'At partner prices'],
+      ['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/my-requests', 'shopping_bag', 'Buying', 'Your purchases, enquiries and loans']]
+    : [['/problems', 'report', 'A problem you face', 'We arrange the fix at the best quote'], ['/deals', 'handshake', 'Deals', 'Offers, papers and quality checks'],
+      ['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits'], ['/business', 'business', 'Business profile', 'Your growth with the group']];
+  return (
+    <nav aria-label="Jaipur Technology group" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-sm">
+      {links.map(([to, icon, label, note]) => (
+        <Link key={to} to={to} className="jt-card p-gutter-md flex flex-col gap-1 hover:shadow-md transition-shadow duration-state-change">
+          <Icon name={icon} className="text-[22px] text-light-primary" />
+          <span className="font-label text-label-md text-light-on-surface">{label}</span>
+          <span className="font-body text-body-sm text-light-on-surface-variant">{note}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   if (isTeam(user)) return <Navigate to="/admin" replace />;
@@ -86,6 +107,7 @@ function CustomerDashboard() {
       <Header eyebrow={`${TYPE_OF_ROLE.customer.toUpperCase()} · MY DASHBOARD`} title={`Welcome, ${user.name.split(' ')[0]}`}
         text="Your projects, orders, deliveries, services and applications in one place. Jaipur Technology runs everything for you and works with its partners behind the scenes. For anything at all, message us or open a support ticket." />
       <FormError error={error} />
+      <GroupShortcuts />
       <nav aria-label="Dashboard sections" className="overflow-x-auto">
         <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['projects', 'Projects & Goals'], ['orders', 'Orders & Deliveries'], ['services', 'Services'], ['applications', 'Applications'], ['support', 'Support']]} />
       </nav>
@@ -282,8 +304,9 @@ function ProviderDashboard() {
   return (
     <PageShell section="Provider Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
       <Header eyebrow={`${TYPE_OF_ROLE.provider.toUpperCase()} · ${prof?.providerKind === 'freelancer' ? 'FREELANCER' : 'ORGANIZATION'}`} title={prof?.orgName || user.company || user.name}
-        text="Work Jaipur Technology sends you: orders, projects, deliveries, services and support. You serve customers through Jaipur Technology. Customers pay Jaipur Technology, and Jaipur Technology pays you." />
+        text="Work Jaipur Technology sends you, the free tools that run your business, and everything you buy through the group. Every deal goes through Jaipur Technology, with papers and a quality check." />
       <FormError error={error} />
+      <GroupShortcuts provider />
       <nav aria-label="Dashboard sections" className="overflow-x-auto">
         <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['orders', `Orders${s.ordersNew ? ` (${s.ordersNew})` : ''}`], ['projects', 'Projects'], ['deliveries', 'Deliveries'], ['services', 'Services'], ['support', 'Support'], ['catalogue', 'Catalogue'], ['payouts', 'Payouts']]} />
       </nav>

@@ -2,7 +2,7 @@
 
 These are the rules of the platform. Each rule says where the code enforces it, so a rule is never only a promise on paper. Database rules live in `supabase/migrations/` (all combined in `jaipur-portal-supabase-schema.sql`); the app only shows what those rules allow.
 
-The one idea behind every rule: **everything goes through Jaipur Technology.** Customers and partners never deal with each other directly. Jaipur Technology receives every request, hands work to partners, takes payment, runs support and can see and track everything.
+The one idea behind every rule: **everything goes through Jaipur Technology.** It is a business-to-business group: every deal, quote, MOU and payment runs between a business and Jaipur Technology, never straight between two businesses. Businesses may still chat and meet each other (R11.6). Jaipur Technology receives every request, sources it from the group, checks quality with its own engineers, takes payment, runs support and can see and track everything.
 
 ---
 
@@ -12,9 +12,10 @@ The one idea behind every rule: **everything goes through Jaipur Technology.** C
 |---|---|---|---|
 | **Type 1: Partners** | Freelancers and organizations who build custom software, supply hardware or deliver services; banks and NBFCs who give finance | `provider` (freelancer or organization), `partner` (bank or NBFC officer) | `/dashboard` (providers), `/partner` (banks) |
 | **Type 2: Customers** | Businesses who buy and enquire in Grow, use services in Run, grow their brand in Visibility and apply for money in Finance | `customer` | `/dashboard` |
-| **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team | `superadmin`, `staff` | `/admin` (Operations Center) |
+| **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team, including its engineers | `superadmin`, `staff` | `/admin` (Operations Center) |
+| **Type 4: a provider's own clients** | People a Type 1 provider sells to. They are not on the platform; only that provider knows them, in its private CRM | none | none |
 
-**R1.1 One profile, one type.** Every login has exactly one role. A provider who also wants to buy uses a separate customer login. *Enforced:* `profiles.role` check constraint; every function starts with `require_role(...)`.
+**R1.1 One profile, one type; every business also buys.** Every login has exactly one role. Since v0.6 a Type 1 provider is a business like any other: it can also buy in the marketplace, send enquiries, apply for loans, report problems and receive deals, with the same login. *Enforced:* `profiles.role` check constraint; buyer functions use `require_role(array['customer', 'provider'])`.
 
 **R1.2 Everyone signs up as a customer.** Nobody can pick their own role. *Enforced:* `handle_new_user()` always creates a `customer` profile; there are no insert or update policies on `profiles`.
 
@@ -193,3 +194,62 @@ Every tracked item has a reference number, a status and a dated history of who c
 **R10.5 The team closes the meeting** and writes the notes, which are emailed to everyone who didn't decline and posted in the linked chat. *Enforced:* `team_end_meeting()`.
 
 **R10.6 Bank officers** can be in meetings about loans routed to their bank, and nothing else of the customer's. *Enforced:* `meeting_link_allowed()`.
+
+---
+
+## 11. Businesses, sign-in and the group (v0.6)
+
+**R11.1 Sign in first.** Grow, Run, Visibility, Finance, their offerings and the marketplace open only to signed-in users. Visitors see the public landing page only. *Enforced:* `RequireRole` around those routes in `src/App.jsx`; the read rules on `listings`, `catalog_items` and `loan_offers` require `auth.uid()`.
+
+**R11.2 Every business has a profile** showing its relationship with Jaipur Technology: when it joined, its tier (member, growth partner, strategic partner), the quality-verified mark, deals done, quality checks passed, problems solved and its growth since joining (monthly revenue, team and clients it records itself). The business chooses whether to be listed in the group directory and whether to show growth. Tier and verified mark are set by the team only. *Enforced:* `business_profiles`, `business_growth`, `save_my_business()`, `save_growth()`, `team_set_business()`, `business_view()`, `business_directory()`.
+
+**R11.3 Invite link.** A business can share its sign-up link; the new business is recorded as brought in by it, once, within 14 days of joining. *Enforced:* `claim_referral()`.
+
+**R11.4 Public numbers only.** The landing page shows only totals (businesses, providers, deals delivered, checks passed, average saving, engineer visits, problems solved), never a name or a price. *Enforced:* `public_ecosystem_stats()`, the only function anonymous visitors can call.
+
+**R11.5 Type 1 and Type 2 see each other's business name in a deal, never each other's price** (R14.3).
+
+**R11.6 Chat and meetings are allowed between businesses.** A Type 2 business and a Type 1 provider may chat or meet. Deals, quotations and MOUs still only go through Jaipur Technology. As before, email addresses and phone numbers typed into chats are hidden (R2.3).
+
+## 12. Problems
+
+**R12.1 Any business can tell Jaipur Technology a problem** it faces: hardware or software, operational or not, people, finance, marketing or compliance. *Enforced:* `submit_problem()`.
+
+**R12.2 Only the business and Jaipur Technology see a problem.** No other business, Type 1 included, can read it. *Enforced:* read rule on `business_problems` (team only); `my_problems()` returns only the caller's.
+
+**R12.3 Jaipur Technology answers with one offer**, a deal (R14), after sourcing it from the group (R13). The business accepts or declines it. *Enforced:* `team_update_problem()`, `team_award_quote()`, `decide_deal()`.
+
+## 13. Sourcing from the group
+
+**R13.1 Jaipur Technology asks for quotes.** For a problem or any requirement, the team writes a request for quotes and invites up to 60 businesses, usually Type 1 providers and sometimes a Type 2 business that makes the item. The business that needs it is never invited. *Enforced:* `team_create_rfq()`, `team_invite_suppliers()`, `team_suggest_suppliers()`.
+
+**R13.2 Each quote goes only to Jaipur Technology.** A supplier sees the requirement, never the buyer's name, the market price or other quotes. *Enforced:* `my_quote_requests()`, `submit_quote()`, team-only read rules on `sourcing_*`.
+
+**R13.3 The team picks the best quote** and it becomes a draft deal. *Enforced:* `team_award_quote()`.
+
+## 14. Deals, MOUs and quality
+
+**R14.1 Every deal has two sides, both with Jaipur Technology**: the client with Jaipur Technology, and Jaipur Technology with the supplier. There is no agreement between the two businesses. *Enforced:* `deals` (one buyer, one supplier, Jaipur Technology in the middle).
+
+**R14.2 Commission from both sides.** The client pays the supplier's price plus the client commission; the supplier gets its price minus the supplier commission. Defaults are 5% and 5%, set by the Superadmin; the team can change them per deal before it is offered. *Enforced:* generated columns `buyer_price_rupees`, `provider_payout_rupees`; `b2b_settings()`, `admin_save_b2b_settings()`.
+
+**R14.3 Each side sees only its own figure.** The client sees what it pays. The supplier sees its quote, the commission and its payout. Only the team sees both and the margin. *Enforced:* `deal_detail()` and `deal_json()` shape the deal per side.
+
+**R14.4 Papers.** When the client accepts, each side gets its own MOU with Jaipur Technology (a printable template), signs it and adds a link to the signed copy. Work starts only when both MOUs are signed. The team adds purchase orders, invoices and reports for one side at a time. *Enforced:* `decide_deal()`, `record_signed_copy()`, `team_deal_status()`, `team_add_deal_document()`. The MOU template should be checked by a lawyer before real use.
+
+**R14.5 Quality check before hand-over.** A Jaipur Technology engineer is assigned, every check must pass before hand-over, a failed check sends the work back, and the deal can be completed 7 days after delivery (or when the client confirms). *Enforced:* `team_set_checks()`, `team_check_result()`, `team_deal_status()`, `confirm_deal()`.
+
+**R14.6 Engineers on request.** Any business can ask for a qualified Jaipur Technology engineer to inspect, install, repair, maintain, consult, check quality or train. The team books a team member as the engineer and records the visit report. *Enforced:* `request_engineer()`, `team_update_engineer_request()` (engineer must be staff or Superadmin).
+
+## 15. Reselling Jaipur Technology products
+
+**R15.1 Only Type 1 providers see the partner catalog** of Jaipur Technology's in-house products and services, with partner prices. *Enforced:* read rule on `partner_catalog`; `place_resale_order()` requires `provider`.
+
+**R15.2 The provider sells at its own price and pays Jaipur Technology the partner price.** Who it sells to (its Type 4 clients) stays in its private CRM; the order to Jaipur Technology has no client name. *Enforced:* `resale_orders` has no client column; `crm_deals.resale_order_id` links it only in the provider's own CRM.
+
+## 16. Free business tools
+
+**R16.1 Inventory, CRM and HRM are free for Type 1 providers**, or at a small monthly maintenance fee the Superadmin can set (0 by default). *Enforced:* `tools_me()`, `platform_settings.tools_fee_rupees`.
+
+**R16.2 A business's tool data is private to its login.** The Jaipur Technology team sees only whether each tool is in use, never what is inside. *Enforced:* "owner only" read rules on `inv_*`, `crm_*`, `hr_*`; `admin_businesses()` returns only yes or no per tool.
+

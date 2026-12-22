@@ -54,7 +54,49 @@ export const STATUS = {
   scheduled: { label: 'Scheduled', tone: 'info' },
   live: { label: 'Live Now', tone: 'success' },
   expired: { label: 'Expired', tone: 'muted' },
+  // v0.6 B2B
+  reviewing: { label: 'Being Reviewed', tone: 'info' },
+  sourcing: { label: 'Getting Quotes', tone: 'info' },
+  solution_offered: { label: 'Solution Ready', tone: 'teal' },
+  solved: { label: 'Solved', tone: 'success' },
+  draft: { label: 'Draft', tone: 'neutral' },
+  offered: { label: 'Offered', tone: 'teal' },
+  papers_sent: { label: 'Papers to Sign', tone: 'warning' },
+  quality_check: { label: 'Quality Check', tone: 'info' },
+  awarded: { label: 'Awarded', tone: 'success' },
+  invited: { label: 'Quote Requested', tone: 'warning' },
+  quoted: { label: 'Quoted', tone: 'info' },
+  not_selected: { label: 'Not Selected', tone: 'muted' },
+  visited: { label: 'Visited', tone: 'success' },
+  confirmed: { label: 'Confirmed', tone: 'info' },
+  pass: { label: 'Passed', tone: 'success' },
+  fail: { label: 'Needs Fixing', tone: 'error' },
+  lead: { label: 'Lead', tone: 'neutral' },
+  prospect: { label: 'Prospect', tone: 'info' },
+  client: { label: 'Client', tone: 'success' },
+  inactive: { label: 'Inactive', tone: 'muted' },
+  new: { label: 'New', tone: 'neutral' },
+  proposal: { label: 'Proposal', tone: 'info' },
+  negotiation: { label: 'Negotiation', tone: 'warning' },
+  won: { label: 'Won', tone: 'success' },
+  lost: { label: 'Lost', tone: 'muted' },
+  left: { label: 'Left', tone: 'muted' },
 };
+
+// ₹ in Indian grouping: 12,34,567
+export function rupees(n) {
+  if (n === null || n === undefined || n === '') return '—';
+  return '₹' + Math.round(Number(n)).toLocaleString('en-IN');
+}
+
+// ₹ in words people use: 2.4 Lakh, 1.2 Cr
+export function rupeesShort(n) {
+  if (n === null || n === undefined || n === '') return '—';
+  const v = Number(n);
+  if (v >= 1e7) return `₹${Number((v / 1e7).toFixed(2))} Cr`;
+  if (v >= 1e5) return `₹${Number((v / 1e5).toFixed(2))} Lakh`;
+  return rupees(v);
+}
 
 export function formatDate(date) {
   if (!date) return '—';

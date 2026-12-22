@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import { Field, FormError } from '../components/Field.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
@@ -23,6 +23,12 @@ export default function Signup() {
   const { refresh } = useAuth();
   const [confirmSent, setConfirmSent] = useState(false);
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Keep the inviting business's code until they are signed in; App links it once (Rules R11.3)
+  useEffect(() => {
+    const ref = (params.get('ref') || '').trim().toUpperCase();
+    if (/^[A-Z0-9-]{4,24}$/.test(ref)) { try { localStorage.setItem('jt-ref', ref); } catch { /* private mode */ } }
+  }, [params]);
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: typeof v === 'string' ? v : v.target.value }));
 
   async function submit(e) {
@@ -56,7 +62,7 @@ export default function Signup() {
   return (
     <AuthShell topLink={<Link to="/login" className="font-label text-label-md text-light-primary hover:text-light-primary-container">Log In</Link>}>
       <AuthHeading title="Create Account">
-        Register your company profile to request Grow, Run, Visibility, or Finance services and track product enquiries.
+        Register your business to join the Jaipur Technology group: tell us the problems you face, get competitive quotes through us, and track every deal in one place.
       </AuthHeading>
       {confirmSent ? (
         <div role="status" className="rounded bg-light-secondary-container text-light-on-secondary-container p-gutter-md flex flex-col gap-gutter-xs animate-fade-up">

@@ -27,6 +27,7 @@ begin
   raise notice 'Removing earlier load-test data';
   delete from public.meetings where title like 'LT %';
   delete from public.chat_threads where title like 'LT %';
+  delete from public.sourcing_requests where ref like 'LT-RFQ%';
   delete from auth.users where email like 'lt-%@loadtest.example';
   delete from public.profiles where email like 'lt-%@loadtest.example';
 
@@ -144,6 +145,53 @@ begin
          'Load test message ' || k, t.created_at + k * interval '20 minutes'
   from public.chat_threads t cross join generate_series(1, 5) k where t.title like 'LT %';
 
+  raise notice 'B2B: business profiles, growth, problems, quotes, deals, engineer visits, free tools';
+  insert into public.business_profiles (user_id, slug, display_name, business_type, city, joined_on, tier, verified)
+  select id, format('lt-%s-%s', role, n), company, case when role = 'provider' then 'vendor' else 'manufacturer' end, 'Jaipur',
+         current_date - (n % 700), case when n % 50 = 0 then 'growth' else 'member' end, n % 10 = 0
+  from lt_people where role in ('customer', 'provider') and n % 4 = 0 or role = 'provider'
+  on conflict (user_id) do nothing;
+  insert into public.business_growth (user_id, month, revenue_rupees, team_size, clients)
+  select b.user_id, (date_trunc('month', current_date) - k * interval '1 month')::date, 500000 + (12 - k) * 40000, 10 + (12 - k), 20 + (12 - k) * 2
+  from public.business_profiles b cross join generate_series(0, 11) k where b.slug like 'lt-provider-%'
+  on conflict do nothing;
+  insert into public.business_problems (ref, owner_id, title, details, category, nature, urgency, status, created_at)
+  select format('LT-PRB%s', c.n), c.id, format('LT problem %s', c.n), 'Load test problem: a machine on line two stops every night shift.',
+         (array['hardware', 'software', 'operations', 'people'])[1 + c.n % 4], case when c.n % 2 = 0 then 'operational' else 'non_operational' end,
+         'normal', (array['submitted', 'reviewing', 'sourcing', 'solution_offered', 'solved', 'closed'])[1 + c.n % 6], now() - (c.n % 300) * interval '1 hour'
+  from lt_c c where c.n % 5 = 0;
+  insert into public.sourcing_requests (ref, problem_id, buyer_id, title, spec, category, status, market_rupees, created_at)
+  select format('LT-RFQ%s', row_number() over ()), p.id, p.owner_id, 'LT ' || p.title, 'Load test requirement for quotes from the group.', 'hardware',
+         case when p.status in ('sourcing') then 'open' else 'awarded' end, 300000, p.created_at
+  from public.business_problems p where p.ref like 'LT-PRB%' and p.status in ('sourcing', 'solution_offered', 'solved');
+  insert into public.sourcing_invites (rfq_id, provider_id, status)
+  select r.id, pr.id, 'quoted' from (select id, row_number() over () rn from public.sourcing_requests where ref like 'LT-RFQ%') r
+  join lt_p pr on pr.n in (1 + (r.rn * 7) % n_providers, 1 + (r.rn * 13) % n_providers, 1 + (r.rn * 29) % n_providers)
+  on conflict do nothing;
+  insert into public.sourcing_quotes (rfq_id, provider_id, price_rupees, lead_days)
+  select i.rfq_id, i.provider_id, 220000 + (abs(hashtext(i.provider_id::text)) % 60000), 10 from public.sourcing_invites i
+  join public.sourcing_requests r on r.id = i.rfq_id where r.ref like 'LT-RFQ%';
+  insert into public.deals (ref, title, category, buyer_id, provider_id, problem_id, rfq_id, provider_price_rupees, market_rupees, status, created_at)
+  select format('LT-JTD%s', row_number() over ()), r.title, 'hardware', r.buyer_id,
+         (select q.provider_id from public.sourcing_quotes q where q.rfq_id = r.id order by q.price_rupees limit 1), r.problem_id, r.id, 230000, 300000,
+         (array['offered', 'papers_sent', 'in_progress', 'quality_check', 'delivered', 'completed'])[1 + (abs(hashtext(r.ref)) % 6)], r.created_at
+  from public.sourcing_requests r where r.ref like 'LT-RFQ%' and r.status = 'awarded';
+  insert into public.deal_quality_checks (deal_id, item, result, sort)
+  select d.id, x.item, case when d.status in ('delivered', 'completed') then 'pass' else 'pending' end, x.k
+  from public.deals d cross join (values (1, 'Model and specification match'), (2, 'Tested on site'), (3, 'Papers handed over')) x(k, item) where d.ref like 'LT-JTD%';
+  insert into public.engineer_requests (ref, requester_id, purpose, details, city, status, created_at)
+  select format('LT-ENG%s', c.n), c.id, 'inspection', 'Load test: please inspect the compressor.', 'Jaipur',
+         (array['requested', 'scheduled', 'visited', 'closed'])[1 + c.n % 4], now() - (c.n % 200) * interval '1 hour'
+  from lt_c c where c.n % 25 = 0;
+  insert into public.inv_items (owner_id, sku, name, unit, qty, reorder_level, cost_rupees, price_rupees)
+  select p.id, format('SKU-%s', k), format('Item %s', k), 'pcs', (k * 7) % 50, 10, 1000 + k, 1400 + k
+  from lt_p p cross join generate_series(1, 40) k;
+  insert into public.crm_contacts (owner_id, name, company, stage)
+  select p.id, format('Client %s', k), format('Client Company %s', k), (array['lead', 'prospect', 'client'])[1 + k % 3]
+  from lt_p p cross join generate_series(1, 30) k;
+  insert into public.hr_employees (owner_id, name, designation, joined_on)
+  select p.id, format('Person %s', k), 'Engineer', current_date - k * 30 from lt_p p cross join generate_series(1, 12) k;
+
   raise notice 'Meetings';
   insert into public.meetings (ref, title, status, starts_at, duration_min, host_id, created_at)
   select format('LT-M%s', g), format('LT meeting %s', g), (array['scheduled', 'ended', 'cancelled', 'scheduled'])[1 + g % 4],
@@ -163,4 +211,7 @@ union all select 'orders', count(*) from public.market_requests
 union all select 'projects', count(*) from public.projects
 union all select 'tickets', count(*) from public.support_tickets
 union all select 'chat messages', count(*) from public.chat_messages
-union all select 'meetings', count(*) from public.meetings;
+union all select 'meetings', count(*) from public.meetings
+union all select 'business problems', count(*) from public.business_problems
+union all select 'deals', count(*) from public.deals
+union all select 'free tool rows', (select count(*) from public.inv_items) + (select count(*) from public.crm_contacts);

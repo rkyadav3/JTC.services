@@ -41,6 +41,8 @@ With all of that, every call the Superadmin dashboard makes answers in under 0.2
 
 Customer screens (dashboard, My Requests, meetings, enquiry detail) answer in 0 to 3 ms each with 1 lakh users.
 
+**v0.6 (B2B) at 1 lakh users**, with 20,000 problems, 6,700 deals, 25,000 business profiles and 35,000 free-tool rows added by the seed: team Problems, Sourcing, Deals and Engineers tabs 0.03 to 0.07 s; Businesses tab 0.2 to 0.3 s; Needs attention 0.1 to 0.3 s; business screens (my problems, deals, quotes, free tools, profile) 0 to 11 ms; group directory 0.05 s; the landing page's public totals 0.04 s.
+
 Team lists now show the 300 that need attention first. Anything older is found with the Find box, which searches references, companies and titles (`admin_find_work`, 0.1 to 0.2 s).
 
 **Many users at once:** 20 connections acting as random customers (dashboard, My Requests, chats, meetings, plus chat messages sent), with one team member working alongside, for 20 seconds each run:

@@ -497,7 +497,7 @@ language plpgsql security definer set search_path = public as $$
 declare me public.profiles; pr public.enquiry_proposals; e public.enquiries; prj public.projects; m jsonb; i int := 0;
   v_due date; v uuid; b public.enquiry_briefs;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select p.* into pr from public.enquiry_proposals p join public.enquiries x on x.id = p.enquiry_id
   where p.id = p_proposal and x.user_id = me.id for update of p;
   if pr.id is null then raise exception 'Proposal not found.' using errcode = 'P0002'; end if;
@@ -550,7 +550,7 @@ create or replace function public.withdraw_request(p_type text, p_id uuid) retur
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; e public.enquiries; l public.loan_requests;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   if p_type = 'loan' then
     select * into l from public.loan_requests where id = p_id and user_id = me.id for update;
     if l.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;

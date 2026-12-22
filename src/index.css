@@ -54,3 +54,39 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
+
+/* ───────── Landing page motion (v0.6). Every animation stops under prefers-reduced-motion (rule above). ───────── */
+@keyframes jt-flow { to { stroke-dashoffset: -40; } }
+@keyframes jt-ring { 0% { transform: scale(0.85); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes jt-orbit { to { transform: rotate(360deg); } }
+@keyframes jt-orbit-rev { to { transform: rotate(-360deg); } }
+@keyframes jt-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes jt-draw { from { stroke-dashoffset: var(--len, 1000); } to { stroke-dashoffset: 0; } }
+@keyframes jt-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes jt-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes jt-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes jt-gauge { from { stroke-dashoffset: var(--len, 300); } to { stroke-dashoffset: var(--to, 0); } }
+
+.jt-flow { stroke-dasharray: 6 14; animation: jt-flow 1.6s linear infinite; }
+.jt-ring { transform-box: fill-box; transform-origin: center; animation: jt-ring 2.8s cubic-bezier(0.2, 0, 0, 1) infinite; }
+.jt-orbit { transform-box: view-box; transform-origin: 50% 50%; animation: jt-orbit 60s linear infinite; }
+.jt-orbit-rev { transform-box: fill-box; transform-origin: center; animation: jt-orbit-rev 60s linear infinite; }
+.jt-float { animation: jt-float 5s ease-in-out infinite; }
+.jt-sweep { animation: jt-sweep 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+/* Played once when the block scrolls into view */
+.jt-reveal { opacity: 0; transform: translateY(16px); transition: opacity 600ms cubic-bezier(0.2, 0, 0, 1), transform 600ms cubic-bezier(0.2, 0, 0, 1); }
+.jt-in .jt-reveal, .jt-reveal.jt-in { opacity: 1; transform: none; }
+.jt-draw { stroke-dasharray: var(--len, 1000); stroke-dashoffset: var(--len, 1000); }
+.jt-in .jt-draw { animation: jt-draw 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.jt-bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); }
+.jt-in .jt-bar { animation: jt-grow-y 900ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+.jt-tick { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0; }
+.jt-in .jt-tick { animation: jt-pop 420ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+.jt-gauge { stroke-dasharray: var(--len, 300); stroke-dashoffset: var(--len, 300); }
+.jt-in .jt-gauge { animation: jt-gauge 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .jt-reveal { opacity: 1; transform: none; }
+  .jt-draw, .jt-gauge { stroke-dashoffset: var(--to, 0); }
+  .jt-bar, .jt-tick { transform: none; opacity: 1; }
+  .jt-flow, .jt-ring, .jt-orbit, .jt-orbit-rev, .jt-float, .jt-sweep { animation: none !important; }
+}

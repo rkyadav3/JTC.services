@@ -89,6 +89,13 @@ export function AttentionStrip({ onGo }) {
     ['deliveriesFailed', 'Failed deliveries', 'deliveries', 'local_shipping'],
     ['projectsInReview', 'Projects waiting for the customer', 'projects', 'rate_review'],
     ['emailsFailed', 'Emails that failed', 'email', 'mail'],
+    ['problemsNew', 'New problems from businesses', 'problems', 'report'],
+    ['problemsDeclined', 'Offers the client declined', 'problems', 'thumb_down'],
+    ['quotesIn', 'Quote requests with quotes in', 'sourcing', 'request_quote'],
+    ['dealsToStart', 'Deals signed, ready to start', 'deals', 'handshake'],
+    ['dealsInQuality', 'Deals in quality check', 'deals', 'fact_check'],
+    ['engineerRequests', 'Engineer visits to book', 'engineers', 'engineering'],
+    ['resaleOrdersNew', 'Partner resale orders', 'catalog', 'storefront'],
   ].filter(([k]) => data[k] > 0);
   return (
     <section aria-label="Needs attention" className="jt-card p-gutter-lg flex flex-col gap-gutter-sm animate-fade-up">
@@ -818,6 +825,7 @@ export async function teamChatWith(person, setChat, toast) {
 }
 
 export const OPS_TABS = (role) => [
+  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['businesses', 'Businesses'],
   ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['meetings', 'Meetings'], ['deliveries', 'Deliveries'],
   ['services', 'Services'], ['support', 'Support'], ['email', 'Email'], ['settings', 'Settings'],
   ...(role === 'superadmin' ? [['users', 'Users']] : []),
@@ -839,7 +847,7 @@ export function FindWork({ onGo }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState(null);
   const [err, setErr] = useState('');
-  const TAB = { enquiry: 'requests', loan: 'requests', order: 'orders', project: 'projects', ticket: 'support', delivery: 'deliveries', service: 'services', meeting: 'meetings' };
+  const TAB = { enquiry: 'requests', loan: 'requests', order: 'orders', project: 'projects', ticket: 'support', delivery: 'deliveries', service: 'services', meeting: 'meetings', problem: 'problems', rfq: 'sourcing', deal: 'deals', engineer: 'engineers', resale: 'catalog' };
   async function find(e) {
     e.preventDefault(); setErr('');
     try { setRes(await adminFindWork(q)); } catch (x) { setErr(x.message); setRes(null); }
@@ -848,7 +856,7 @@ export function FindWork({ onGo }) {
     <section aria-label="Find work" className="jt-card p-gutter-lg flex flex-col gap-gutter-sm">
       <form onSubmit={find} className="flex flex-wrap items-center gap-gutter-sm">
         <label htmlFor="find-work" className="font-title text-title-md text-light-on-surface">Find</label>
-        <input id="find-work" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Reference (GRW-109, ORD-1001, SUP-5002), company or title" className="jt-input flex-1 min-w-[220px]" />
+        <input id="find-work" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Reference (PRB-901, JTD-702, ORD-1001), company or title" className="jt-input flex-1 min-w-[220px]" />
         <button type="submit" className="jt-btn-secondary"><Icon name="search" />Search</button>
       </form>
       {err && <p className="font-body text-body-sm text-light-error">{err}</p>}

@@ -11,11 +11,13 @@ const parts = [
   ['20261223090000_enquiry_flow_meetings.sql', 'Part 4: enquiry flow (gathering details, brief, proposal, accept) and the Meeting Room'],
   ['20261221090100_demo_seed_function.sql', 'Part 5: seed_demo_data(), used only by npm run seed'],
   ['20261222090100_platform_demo_seed.sql', 'Part 6: seed_platform_demo(), used only by npm run seed'],
+  ['20261224090000_b2b_ecosystem.sql', 'Part 7: B2B ecosystem (business profiles, problems, quotes, deals with MOU and quality checks, engineers, partner catalog, free tools)'],
+  ['20261224090100_b2b_demo_seed.sql', 'Part 8: seed_b2b_demo(), used only by the demo seeds'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.5: enquiry flow and meetings)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.6: the B2B ecosystem)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
--- Works on a new project, on one with a starter "profiles" table, and on a v0.2, v0.3 or v0.4 database.
+-- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.5 database.
 -- The rules it enforces are written out in Rules.md.
 ${parts.map(([, t]) => `-- ${t}.`).join('\n')}
 `;

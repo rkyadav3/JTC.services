@@ -20,6 +20,7 @@ import {
   TrackingPanel, teamChatWith, useTabParam,
 } from '../components/Ops.jsx';
 import { ShowMore } from '../components/ShowMore.jsx';
+import { BusinessesPanel, CatalogPanel, DealsPanel, EngineersPanel, ProblemsPanel, SourcingPanel } from '../components/OpsB2B.jsx';
 
 const RUN_GROUP = Object.fromEntries(DIVISIONS.run.groups);
 const formName = (r) => (r.type === 'loan' ? 'Bank Loan Enquiry Form' : r.pillar === 'finance' ? 'Capital Offering Enquiry' : FORM_NAME[r.pillar]);
@@ -113,6 +114,12 @@ export default function AdminDashboard() {
         <Segmented value={area} onChange={setArea} options={OPS_TABS(user?.role)} />
       </nav>
 
+      {area === 'problems' && <ProblemsPanel onGo={setArea} />}
+      {area === 'sourcing' && <SourcingPanel onGo={setArea} />}
+      {area === 'deals' && <DealsPanel />}
+      {area === 'engineers' && <EngineersPanel />}
+      {area === 'catalog' && <CatalogPanel />}
+      {area === 'businesses' && <BusinessesPanel />}
       {area === 'tracking' && <TrackingPanel onChat={chatWith} />}
       {area === 'orders' && <OrdersPanel onOpenThread={openThread} onChat={chatWith} />}
       {area === 'projects' && <ProjectsPanel onOpenThread={openThread} prefill={projectPrefill} />}

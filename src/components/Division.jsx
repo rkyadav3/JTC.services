@@ -159,12 +159,12 @@ export function useHashScroll(ready) {
 export function SignInPrompt({ what = 'send an enquiry' }) {
   const { user } = useAuth();
   const location = useLocation();
-  if (user && user.role !== 'customer') {
+  if (user && !['customer', 'provider'].includes(user.role)) {
     return (
       <div className="rounded bg-light-surface-container-low p-gutter-md flex items-start gap-gutter-sm">
         <Icon name="info" className="text-[20px] text-light-tertiary shrink-0" />
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          You are signed in as a {user.role === 'partner' ? 'partner bank officer' : 'Superadmin'}. Customer accounts {what}; you can review them from your {user.role === 'partner' ? 'Partner Portal' : 'dashboard'}.
+          You are signed in as a {user.role === 'partner' ? 'partner bank officer' : 'Superadmin'}. Business accounts {what}; you can review them from your {user.role === 'partner' ? 'Partner Portal' : 'dashboard'}.
         </p>
       </div>
     );
@@ -221,7 +221,7 @@ export function OfferingEnquiryForm({ pillar, items, selected, setSelected, onDo
     if (user) { setCompany((c) => c || user.company || ''); setEmail((e) => e || user.email || ''); }
   }, [user]);
 
-  if (!user || user.role !== 'customer') return <SignInPrompt what={f.what} />;
+  if (!user || !['customer', 'provider'].includes(user.role)) return <SignInPrompt what={f.what} />;
   if (result) return <SubmittedNotice result={result} onAgain={() => { setResult(null); setNotes(''); }} />;
 
   async function submit(e) {
@@ -340,7 +340,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
           <h2 className="font-title text-title-lg text-light-on-surface">Capital &amp; Bank Enquiry</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">Sent to Superadmin &amp; routed to the selected Bank.</p>
         </div>
-        {!user || user.role !== 'customer' ? <SignInPrompt what="request capital or a bank loan" />
+        {!user || !['customer', 'provider'].includes(user.role) ? <SignInPrompt what="request capital or a bank loan" />
           : result ? <SubmittedNotice result={result} onAgain={() => { setResult(null); setAmount(''); setPurpose(''); }} />
           : (
             <form onSubmit={submit} className="flex flex-col gap-gutter-md">

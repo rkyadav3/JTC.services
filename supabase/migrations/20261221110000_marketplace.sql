@@ -438,7 +438,7 @@ create or replace function public.place_market_request(
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.profiles; l public.listings; m public.market_requests;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   if p_kind not in ('order', 'enquiry') then raise exception 'Unknown request type.' using errcode = '22023'; end if;
   select * into l from public.listings where id = p_listing_id;
   if l.id is null or not (l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind))) then
@@ -475,7 +475,7 @@ create or replace function public.my_market_requests() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   return coalesce((select jsonb_agg(public.market_json(m, 'buyer') order by m.created_at desc)
                    from public.market_requests m where m.buyer_id = me.id), '[]'::jsonb);
 end $$;
@@ -522,7 +522,7 @@ create or replace function public.cancel_market_request(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare me public.profiles; m public.market_requests;
 begin
-  me := public.require_role(array['customer']);
+  me := public.require_role(array['customer', 'provider']);
   select * into m from public.market_requests where id = p_id and buyer_id = me.id for update;
   if m.id is null then raise exception 'Request not found.' using errcode = 'P0002'; end if;
   if m.status not in ('placed', 'forwarded', 'accepted') then

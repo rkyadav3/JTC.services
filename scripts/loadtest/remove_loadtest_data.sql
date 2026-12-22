@@ -28,6 +28,10 @@ begin
       where x.title like 'LT %' and p.email like 'lt-%@loadtest.example' limit 2000);
     exit when not found or clock_timestamp() - t0 > interval '20 seconds';
   end loop;
+  loop
+    delete from public.sourcing_requests r where r.id in (select x.id from public.sourcing_requests x where x.ref like 'LT-RFQ%' limit 2000);
+    exit when not found or clock_timestamp() - t0 > interval '20 seconds';
+  end loop;
   -- Then the accounts, in batches. Deleting an account removes what it owns.
   while clock_timestamp() - t0 < interval '20 seconds' loop
     select array_agg(id) into ids from (

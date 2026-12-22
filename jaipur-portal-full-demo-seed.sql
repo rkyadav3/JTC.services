@@ -205,6 +205,7 @@ begin
   perform public.seed_demo_data();
   perform public.seed_marketplace_demo();
   perform public.seed_platform_demo();
+  perform public.seed_b2b_demo();
   select id into v_admin from public.profiles where email = 'arjun.sharma@jaipurtech.in';
   select id into v_staff from public.profiles where email = 'pooja.rathi@jaipurtech.in';
 
