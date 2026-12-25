@@ -24,8 +24,9 @@ const SECTION_TABS = [['grow', 'Grow', 'trending_up'], ['run', 'Run', 'settings_
 export const lastSectionKey = (user) => `jt.section.${user?.id || 'guest'}`;
 export function SectionTabs({ pillar }) {
   const { user } = useAuth();
-  useEffect(() => { try { localStorage.setItem(lastSectionKey(user), pillar); } catch { /* private mode */ } }, [user, pillar]);
-  const open = SECTION_TABS.filter(([v]) => canOpen(user, v));
+  useEffect(() => { if (pillar === 'advanced') return; try { localStorage.setItem(lastSectionKey(user), pillar); } catch { /* private mode */ } }, [user, pillar]);
+  // Advanced shows only for a profile the Superadmin invited to at least one Advanced offering
+  const open = [...SECTION_TABS.filter(([v]) => canOpen(user, v)), ...(user?.access?.advanced ? [['advanced', 'Advanced', 'workspace_premium']] : [])];
   if (open.length < 2) return null;
   return (
     <nav aria-label="Sections" className="flex flex-wrap gap-gutter-xs -mb-gutter-md">

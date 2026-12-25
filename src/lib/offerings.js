@@ -95,3 +95,45 @@ export const adminDeletePlan = (id) => rpc('admin_delete_offering_plan', { p_id:
 export const adminSetOfferingProvider = (id, name) => rpc('admin_set_offering_provider', { p_id: id, p_name: name || '' });
 // Who provides an offering or a plan: empty means Jaipur Technology
 export const providerLabel = (name) => (name && name.trim() ? name.trim() : 'Jaipur Technology');
+
+// ───────────── Advanced (v0.9, Rules R21): invite-only offerings and bundles ─────────────
+const advNotReady = (e) => /advanced_|42P01|PGRST20[05]|schema cache/i.test(`${e?.code} ${e?.message}`);
+const toAdv = (o) => ({
+  id: o.id, key: o.key, kind: o.kind, title: o.title, body: o.body, icon: o.icon, providerName: o.provider_name || '',
+  price: o.price_rupees === null ? null : Number(o.price_rupees), billing: o.billing, gstPct: Number(o.gst_pct), includesGst: o.price_includes_gst,
+  active: o.active, sort: o.sort, items: (o.items || []).map((b) => b.item_id),
+});
+// For the Superadmin (all) and for an invited member (only theirs); null before the database update
+export async function advancedOfferings() {
+  const [{ data, error }, links] = await Promise.all([
+    supabase.from('advanced_offerings').select('*').order('sort'),
+    supabase.from('advanced_bundle_items').select('*'),
+  ]);
+  if (error || links.error) { const e = error || links.error; if (advNotReady(e)) return null; throw new Error(e.message); }
+  return data.map((o) => toAdv({ ...o, items: links.data.filter((b) => b.bundle_id === o.id) }));
+}
+export async function advancedInvites(offeringId) {
+  let q = supabase.from('advanced_invites').select('*, profile:profiles(full_name, company, email)').order('created_at');
+  if (offeringId) q = q.eq('offering_id', offeringId);
+  const { data, error } = await q;
+  if (error) { if (advNotReady(error)) return null; throw new Error(error.message); }
+  return data.map((i) => ({ id: i.id, offeringId: i.offering_id, note: i.note, price: i.price_rupees === null ? null : Number(i.price_rupees), billing: i.billing,
+    gstPct: i.gst_pct === null ? null : Number(i.gst_pct), includesGst: i.price_includes_gst, name: i.profile?.full_name, company: i.profile?.company, email: i.profile?.email, createdAt: i.created_at }));
+}
+export async function advancedRequests() {
+  const { data, error } = await supabase.from('advanced_requests').select('*, profile:profiles(full_name, company, email)').order('created_at', { ascending: false });
+  if (error) { if (advNotReady(error)) return null; throw new Error(error.message); }
+  return data;
+}
+export const adminSaveAdvanced = (p) => rpc('admin_save_advanced', { p });
+export const adminDeleteAdvanced = (id) => rpc('admin_delete_advanced', { p_id: id });
+export const adminInviteAdvanced = (p) => rpc('admin_invite_advanced', { p });
+export const adminRevokeAdvanced = (id) => rpc('admin_revoke_advanced', { p_invite_id: id });
+export const advancedRequest = (id, note) => rpc('advanced_request', { p_offering_id: id, p_note: note || '' });
+export const adminSetAdvancedRequest = (id, status) => rpc('admin_set_advanced_request', { p_id: id, p_status: status });
+// The GST lines for an Advanced price, shown the same way as the price list
+export function priceParts(price, gstPct, includesGst) {
+  const g = Number(gstPct || 0);
+  if (includesGst) { const base = Math.round((price * 100 / (100 + g)) * 100) / 100; return { base, gst: Math.round((price - base) * 100) / 100, total: price }; }
+  const gst = Math.round(price * g) / 100; return { base: price, gst, total: Math.round((price + gst) * 100) / 100 };
+}

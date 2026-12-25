@@ -91,7 +91,8 @@ export function UserMenu() {
       { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
     ],
   };
-  const links = [...(byRole[isTeam(user) ? 'team' : user.role] || []), { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' }];
+  const adv = user.access?.advanced && ['customer', 'provider'].includes(user.role) ? [{ to: '/advanced', icon: 'workspace_premium', label: 'Advanced (for you)' }] : [];
+  const links = [...adv, ...(byRole[isTeam(user) ? 'team' : user.role] || []), { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' }];
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"

@@ -23,7 +23,12 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 - **Prices per kind of business**: in Operations Center → Offerings, each offering has a Prices button. The Superadmin adds plans for clients, engineers, SIs, companies and vendors or dealers, with price, billing, GST rate, GST included or not, setup fee and minimum term.
 - **Price List page** (`/pricing`): a business sees its own prices section by section; the team sees every kind side by side. Each offering's page shows its Plans & Prices.
-- **Dealers**: "Dealer or distributor" is a new kind of business, counted with vendors.
+- **Who provides it**: every offering and every price says Jaipur Technology or the vendor's name. The same offering can have a Jaipur Technology price and a vendor's price.
+- **Dealers & distributors**: a sixth kind of business with its own prices; they get whatever vendors had.
+- **All Offerings page** (`/offerings-list`): one line per offering with its provider; the team sees a column per kind.
+- **Navigation**: sections open their full page directly; the four-section home shows until a section is picked once, then tabs switch sections; Back opens the previous page. The "Explore all" catalog block is gone from the section pages.
+- **Edit pen**: the Superadmin edits the text of the main, home and section pages, with live preview, cancel, earlier versions and original wording.
+- **Advanced (invite only)**: Server Infrastructure, AI Infrastructure, In-built Application, Hardware Prototyping and Industrial Technical Stack, sold alone or as bundles, shown only to the profiles the Superadmin invites, each with its own price and note.
 - **Database update on its own**: `supabase/migrations/20261225150000_offering_prices.sql` can be run alone on a v0.8 database. The full schema file includes it too. Rules.md section 19 has the rules.
 
 ## What was new in v0.8: who sees what

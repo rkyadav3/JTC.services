@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { adminBanks } from '../lib/db.js';
 import AudiencePicker from './AudiencePicker.jsx';
 import { PricesManager } from './OfferingPrices.jsx';
+import AdvancedPanel from './OpsAdvanced.jsx';
 import {
   adminCatalog, adminDeleteCatalogItem, adminSetOfferingProvider, providerLabel, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
   INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS,
@@ -30,11 +31,17 @@ const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'a
 const toForm = (it, pillar) => ({ ...it, pillar, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
+const TABS = [...PILLARS, ['advanced', 'Advanced']];
 export function OfferingsPanel() {
+  const [pillar, setPillar] = useState('run');
+  return pillar === 'advanced' ? <AdvancedPanel tabs={<Segmented value={pillar} onChange={setPillar} options={TABS} />} />
+    : <PillarOfferings pillar={pillar} setPillar={setPillar} />;
+}
+
+function PillarOfferings({ pillar, setPillar }) {
   const toast = useToast();
   const { user } = useAuth();
   const isSuper = user?.role === 'superadmin';
-  const [pillar, setPillar] = useState('run');
   const [items, setItems] = useState(null);
   const [access, setAccess] = useState(null);
   const [who, setWho] = useState('all');
@@ -97,7 +104,7 @@ export function OfferingsPanel() {
             {!isSuper && ' Only the Superadmin can change them.'}
           </p>
         </div>
-        <Segmented value={pillar} onChange={setPillar} options={PILLARS} />
+        <Segmented value={pillar} onChange={setPillar} options={TABS} />
       </div>
       <FormError error={err} />
 

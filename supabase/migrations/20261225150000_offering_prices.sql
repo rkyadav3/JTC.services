@@ -6,6 +6,7 @@
 --   (one time or a subscription), GST rate, GST included or not, setup fee and minimum term.
 --   A business reads only its own kind's active prices, for offerings it can see. The team reads all.
 -- * Page text: the Superadmin edits the text of the main, home and section pages with a pen, and can go back to an earlier version.
+-- * Advanced: invite-only offerings and bundles, shown only to the profiles the Superadmin invites, with their own price and note.
 -- Safe to run again, on its own on a v0.8 database or as part of the full schema file.
 
 -- ───────────────────────────── Dealers: a sixth kind of business ─────────────────────────────
@@ -372,4 +373,258 @@ begin
   execute 'grant execute on function public.admin_save_page_content(text, jsonb) to authenticated';
   execute 'grant select on public.page_content to anon, authenticated';
   execute 'grant select on public.page_content_history to authenticated';
+end $$;
+
+-- ───────────────────────────── Advanced: invite-only offerings and bundles ─────────────────────────────
+-- Offerings only the Superadmin's chosen members see, like a special offer made for one profile.
+-- A bundle sells several Advanced offerings as one, with its own name, price and provider.
+-- Nobody who is not invited can read that they exist: not in lists, counts, links, prices or requests.
+-- A switched-off offering drops out of every bundle it is in; a bundle with nothing switched on left is hidden.
+-- A deleted offering leaves its bundles; requests about it are kept with its name.
+create table if not exists public.advanced_offerings (
+  id uuid primary key default gen_random_uuid(),
+  key text unique,
+  kind text not null default 'single' check (kind in ('single', 'bundle')),
+  title text not null check (char_length(title) between 3 and 80),
+  body text not null default '' check (char_length(body) <= 600),
+  icon text not null default 'workspace_premium' check (icon ~ '^[a-z0-9_]{1,40}$'),
+  provider_name text not null default '' check (char_length(provider_name) <= 120),
+  price_rupees numeric(12, 2) check (price_rupees >= 0 and price_rupees < 10000000000),
+  billing text not null default 'one_time' check (billing in ('one_time', 'monthly', 'quarterly', 'half_yearly', 'yearly')),
+  gst_pct numeric(5, 2) not null default 18 check (gst_pct in (0, 3, 5, 12, 18, 28, 40)),
+  price_includes_gst boolean not null default false,
+  active boolean not null default true,
+  sort int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by_name text not null default ''
+);
+create table if not exists public.advanced_bundle_items (
+  bundle_id uuid not null references public.advanced_offerings (id) on delete cascade,
+  item_id uuid not null references public.advanced_offerings (id) on delete cascade,
+  primary key (bundle_id, item_id),
+  check (bundle_id <> item_id)
+);
+-- One invite: one offering or bundle for one profile, with an optional price and note just for them
+create table if not exists public.advanced_invites (
+  id uuid primary key default gen_random_uuid(),
+  offering_id uuid not null references public.advanced_offerings (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  note text not null default '' check (char_length(note) <= 300),
+  price_rupees numeric(12, 2) check (price_rupees >= 0 and price_rupees < 10000000000),
+  billing text check (billing in ('one_time', 'monthly', 'quarterly', 'half_yearly', 'yearly')),
+  gst_pct numeric(5, 2) check (gst_pct in (0, 3, 5, 12, 18, 28, 40)),
+  price_includes_gst boolean,
+  invited_by_name text not null default '',
+  created_at timestamptz not null default now(),
+  unique (offering_id, user_id)
+);
+create index if not exists advanced_invites_user_idx on public.advanced_invites (user_id);
+create table if not exists public.advanced_requests (
+  id uuid primary key default gen_random_uuid(),
+  offering_id uuid references public.advanced_offerings (id) on delete set null,
+  offering_title text not null,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  note text not null default '' check (char_length(note) <= 1000),
+  status text not null default 'new' check (status in ('new', 'in_progress', 'done', 'declined')),
+  created_at timestamptz not null default now()
+);
+create index if not exists advanced_requests_user_idx on public.advanced_requests (user_id, created_at desc);
+
+-- The offerings the caller was invited to: directly, or as part of a bundle they were invited to
+create or replace function public.my_advanced_ids() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  with direct as (
+    select o.id from public.advanced_invites i join public.advanced_offerings o on o.id = i.offering_id
+    where i.user_id = auth.uid() and o.active
+      and (o.kind = 'single' or exists (select 1 from public.advanced_bundle_items b join public.advanced_offerings x on x.id = b.item_id
+                                        where b.bundle_id = o.id and x.active))
+  )
+  select coalesce(array_agg(distinct id), '{}') from (
+    select id from direct
+    union
+    select b.item_id from public.advanced_bundle_items b join public.advanced_offerings x on x.id = b.item_id
+    where b.bundle_id in (select id from direct) and x.active
+  ) t
+$$;
+
+alter table public.advanced_offerings enable row level security;
+alter table public.advanced_bundle_items enable row level security;
+alter table public.advanced_invites enable row level security;
+alter table public.advanced_requests enable row level security;
+drop policy if exists "invited or team" on public.advanced_offerings;
+create policy "invited or team" on public.advanced_offerings for select using (
+  (select auth.uid()) is not null and ((select public.is_team()) or id in (select unnest(public.my_advanced_ids()))));
+drop policy if exists "invited or team" on public.advanced_bundle_items;
+create policy "invited or team" on public.advanced_bundle_items for select using (
+  (select auth.uid()) is not null and ((select public.is_team())
+    or (bundle_id in (select unnest(public.my_advanced_ids())) and item_id in (select unnest(public.my_advanced_ids())))));
+drop policy if exists "own invite or team" on public.advanced_invites;
+create policy "own invite or team" on public.advanced_invites for select using (
+  (select auth.uid()) is not null and ((select public.is_team())
+    or (user_id = (select auth.uid()) and offering_id in (select unnest(public.my_advanced_ids())))));
+drop policy if exists "own request or team" on public.advanced_requests;
+create policy "own request or team" on public.advanced_requests for select using (
+  (select auth.uid()) is not null and ((select public.is_team()) or user_id = (select auth.uid())));
+revoke all on public.advanced_offerings, public.advanced_bundle_items, public.advanced_invites, public.advanced_requests from anon;
+revoke insert, update, delete, truncate on public.advanced_offerings, public.advanced_bundle_items, public.advanced_invites, public.advanced_requests from authenticated;
+
+-- The five Advanced offerings Pawan named. Short neutral wording for the Superadmin to change.
+insert into public.advanced_offerings (key, title, body, icon, sort) values
+  ('server-infra', 'Server Infrastructure', 'Servers and hosting set up and looked after for your business.', 'dns', 1),
+  ('ai-infra', 'AI Infrastructure', 'Computing set up for running AI in your business.', 'memory', 2),
+  ('inbuilt-application', 'In-built Application', 'An application built into your business, made for how you work.', 'apps', 3),
+  ('hardware-prototyping', 'Hardware Prototyping', 'Turn a hardware idea into a working prototype.', 'developer_board', 4),
+  ('industrial-tech-stack', 'Industrial Technical Stack', 'The technical stack for your plant or industrial business, put together and set up.', 'precision_manufacturing', 5)
+on conflict (key) do nothing;
+
+-- Superadmin: add or change an Advanced offering or bundle. p keys: id, kind (single|bundle), title, body, icon,
+-- providerName, price, billing, gstPct, includesGst, active, sort, items [ids of single offerings, for a bundle]
+create or replace function public.admin_save_advanced(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; o public.advanced_offerings; v_kind text; v_title text; v_price numeric; v_items uuid[];
+begin
+  me := public.require_role(array['superadmin']);
+  if nullif(p ->> 'id', '') is not null then
+    select * into o from public.advanced_offerings where id = (p ->> 'id')::uuid;
+    if o.id is null then raise exception 'That offering is not there any more.' using errcode = 'P0002'; end if;
+  end if;
+  v_kind := coalesce(o.kind, nullif(p ->> 'kind', ''), 'single');
+  if v_kind not in ('single', 'bundle') then raise exception 'Pick an offering or a bundle.' using errcode = '22023'; end if;
+  v_title := left(trim(coalesce(p ->> 'title', o.title, '')), 80);
+  if char_length(v_title) < 3 then raise exception 'Enter a name of at least 3 characters.' using errcode = '22023'; end if;
+  if exists (select 1 from public.advanced_offerings where lower(title) = lower(v_title) and id is distinct from o.id) then
+    raise exception 'There is already an Advanced offering called %.', v_title using errcode = '23505';
+  end if;
+  begin
+    v_price := case when p ? 'price' then round(nullif(regexp_replace(coalesce(p ->> 'price', ''), '[^0-9.]', '', 'g'), '')::numeric, 2) else o.price_rupees end;
+  exception when others then raise exception 'Enter the price in rupees, for example 49999.' using errcode = '22023';
+  end;
+  if coalesce(nullif(p ->> 'gstPct', '')::numeric, 18) not in (0, 3, 5, 12, 18, 28, 40) then raise exception 'Pick a GST rate: 0, 3, 5, 12, 18, 28 or 40%%.' using errcode = '22023'; end if;
+  if v_kind = 'bundle' then
+    select coalesce(array_agg(distinct x::uuid), '{}') into v_items
+    from jsonb_array_elements_text(case when jsonb_typeof(p -> 'items') = 'array' then p -> 'items' else '[]' end) x;
+    if cardinality(v_items) < 2 or (select count(*) from public.advanced_offerings where id = any (v_items) and kind = 'single') <> cardinality(v_items) then
+      raise exception 'A bundle needs two or more Advanced offerings.' using errcode = '22023';
+    end if;
+  end if;
+  if o.id is null then
+    insert into public.advanced_offerings (kind, title, body, icon, provider_name, price_rupees, billing, gst_pct, price_includes_gst, active, sort, updated_by_name)
+    values (v_kind, v_title, left(trim(coalesce(p ->> 'body', '')), 600), coalesce(nullif(lower(p ->> 'icon'), ''), case when v_kind = 'bundle' then 'inventory_2' else 'workspace_premium' end),
+            left(trim(regexp_replace(coalesce(p ->> 'providerName', ''), '^\s*(jaipur technology|jtc)\s*$', '', 'i')), 120), v_price,
+            coalesce(nullif(p ->> 'billing', ''), 'one_time'), coalesce(nullif(p ->> 'gstPct', '')::numeric, 18), coalesce((p ->> 'includesGst')::boolean, false),
+            coalesce((p ->> 'active')::boolean, true), coalesce(nullif(p ->> 'sort', '')::int, (select coalesce(max(sort), 0) + 1 from public.advanced_offerings)), me.full_name)
+    returning * into o;
+  else
+    update public.advanced_offerings set title = v_title, body = left(trim(coalesce(p ->> 'body', body)), 600),
+      icon = coalesce(nullif(lower(p ->> 'icon'), ''), icon),
+      provider_name = case when p ? 'providerName' then left(trim(regexp_replace(coalesce(p ->> 'providerName', ''), '^\s*(jaipur technology|jtc)\s*$', '', 'i')), 120) else provider_name end,
+      price_rupees = v_price, billing = coalesce(nullif(p ->> 'billing', ''), billing), gst_pct = coalesce(nullif(p ->> 'gstPct', '')::numeric, gst_pct),
+      price_includes_gst = coalesce((p ->> 'includesGst')::boolean, price_includes_gst), active = coalesce((p ->> 'active')::boolean, active),
+      sort = coalesce(nullif(p ->> 'sort', '')::int, sort), updated_at = now(), updated_by_name = me.full_name
+    where id = o.id returning * into o;
+  end if;
+  if v_kind = 'bundle' then
+    delete from public.advanced_bundle_items where bundle_id = o.id and not (item_id = any (v_items));
+    insert into public.advanced_bundle_items (bundle_id, item_id) select o.id, x from unnest(v_items) x on conflict do nothing;
+  end if;
+  return to_jsonb(o);
+end $$;
+
+create or replace function public.admin_delete_advanced(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform public.require_role(array['superadmin']);
+  select count(*) into n from public.advanced_requests where offering_id = p_id;
+  update public.advanced_requests r set offering_title = o.title from public.advanced_offerings o where o.id = p_id and r.offering_id = p_id;
+  delete from public.advanced_offerings where id = p_id;
+  if not found then raise exception 'That offering is not there any more.' using errcode = 'P0002'; end if;
+  -- A bundle left with fewer than two offerings stays, so the Superadmin can add to it or delete it
+  return jsonb_build_object('deleted', true, 'requestsKept', n);
+end $$;
+
+-- Invite one profile by email. p keys: offeringId, email, note, price, billing, gstPct, includesGst.
+-- Inviting again updates the note and price. Nothing is emailed: the offer appears in their account.
+create or replace function public.admin_invite_advanced(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; u public.profiles; o public.advanced_offerings; i public.advanced_invites; v_price numeric;
+begin
+  me := public.require_role(array['superadmin']);
+  select * into o from public.advanced_offerings where id = nullif(p ->> 'offeringId', '')::uuid;
+  if o.id is null then raise exception 'Pick an Advanced offering.' using errcode = 'P0002'; end if;
+  select * into u from public.profiles where lower(email) = lower(trim(coalesce(p ->> 'email', ''))) and role in ('customer', 'provider') and active;
+  if u.id is null then raise exception 'No business account uses that email. Check it, or ask them to join first.' using errcode = 'P0002'; end if;
+  begin
+    v_price := round(nullif(regexp_replace(coalesce(p ->> 'price', ''), '[^0-9.]', '', 'g'), '')::numeric, 2);
+  exception when others then raise exception 'Enter the price in rupees, for example 49999.' using errcode = '22023';
+  end;
+  if nullif(p ->> 'gstPct', '') is not null and (p ->> 'gstPct')::numeric not in (0, 3, 5, 12, 18, 28, 40) then
+    raise exception 'Pick a GST rate: 0, 3, 5, 12, 18, 28 or 40%%.' using errcode = '22023';
+  end if;
+  insert into public.advanced_invites (offering_id, user_id, note, price_rupees, billing, gst_pct, price_includes_gst, invited_by_name)
+  values (o.id, u.id, left(trim(coalesce(p ->> 'note', '')), 300), v_price, nullif(p ->> 'billing', ''), nullif(p ->> 'gstPct', '')::numeric,
+          (p ->> 'includesGst')::boolean, me.full_name)
+  on conflict (offering_id, user_id) do update set note = excluded.note, price_rupees = excluded.price_rupees, billing = excluded.billing,
+    gst_pct = excluded.gst_pct, price_includes_gst = excluded.price_includes_gst, invited_by_name = excluded.invited_by_name
+  returning * into i;
+  return to_jsonb(i) || jsonb_build_object('name', u.full_name, 'company', u.company, 'email', u.email);
+end $$;
+
+create or replace function public.admin_revoke_advanced(p_invite_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.require_role(array['superadmin']);
+  delete from public.advanced_invites where id = p_invite_id;
+  if not found then raise exception 'That invite is not there any more.' using errcode = 'P0002'; end if;
+  return true;
+end $$;
+
+-- An invited member asks about an Advanced offering or bundle. Anyone else gets the same answer as for
+-- something that does not exist.
+create or replace function public.advanced_request(p_offering_id uuid, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.profiles; o public.advanced_offerings; r public.advanced_requests;
+begin
+  me := public.require_role(array['customer', 'provider']);
+  select * into o from public.advanced_offerings where id = p_offering_id and id = any (public.my_advanced_ids());
+  if o.id is null then raise exception 'Not found.' using errcode = 'P0002'; end if;
+  insert into public.advanced_requests (offering_id, offering_title, user_id, note) values (o.id, o.title, me.id, left(trim(coalesce(p_note, '')), 1000))
+  returning * into r;
+  return to_jsonb(r);
+end $$;
+
+create or replace function public.admin_set_advanced_request(p_id uuid, p_status text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.require_role(array['staff', 'superadmin']);
+  if p_status not in ('new', 'in_progress', 'done', 'declined') then raise exception 'Unknown status.' using errcode = '22023'; end if;
+  update public.advanced_requests set status = p_status where id = p_id;
+  if not found then raise exception 'That request is not there any more.' using errcode = 'P0002'; end if;
+  return true;
+end $$;
+
+-- my_access also says whether the caller has any Advanced offering, so the Advanced section shows only then
+create or replace function public.my_access() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('audience', public.my_audience(), 'pillars', to_jsonb(public.my_pillars()),
+    'businessType', (select business_type from public.business_profiles where user_id = auth.uid()),
+    'profileComplete', case when (select role from public.profiles where id = auth.uid()) in ('customer', 'provider')
+                            then coalesce((select profile_completed_at is not null from public.business_profiles where user_id = auth.uid()), false)
+                            else true end,
+    'advanced', cardinality(public.my_advanced_ids()) > 0)
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['admin_save_advanced(jsonb)', 'admin_delete_advanced(uuid)', 'admin_invite_advanced(jsonb)', 'admin_revoke_advanced(uuid)',
+                           'advanced_request(uuid,text)', 'admin_set_advanced_request(uuid,text)', 'my_access()'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  -- Used inside the read rules, so signed-in members need it; visitors never do
+  execute 'revoke execute on function public.my_advanced_ids() from public, anon';
+  execute 'grant execute on function public.my_advanced_ids() to authenticated';
+  execute 'grant select on public.advanced_offerings, public.advanced_bundle_items, public.advanced_invites, public.advanced_requests to authenticated';
 end $$;

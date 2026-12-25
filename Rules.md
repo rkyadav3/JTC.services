@@ -263,7 +263,8 @@ Every tracked item has a reference number, a status and a dated history of who c
 | Engineers & freelancers | Engineer, freelancer |
 | System houses & SIs | System house or system integrator |
 | Companies | Solution company |
-| Vendors & dealers | Vendor or supplier, dealer or distributor (v0.9) |
+| Vendors | Vendor or supplier |
+| Dealers & distributors | Dealer or distributor (v0.9; gets whatever vendors had, once) |
 
 Until the profile is filled in, a customer login counts as a client and a provider login as a system house (or as an engineer if it applied as one). A business can change its profile any time in Profile & Settings, and its offerings change at once. Before v0.8, system houses, companies and vendors were one group; everything that group could see stays visible to all three until the Superadmin changes it. *Enforced:* `my_audience()`, `audience_of_type()`, `save_my_business()`, `business_profiles.profile_completed_at`, the one-time mark "v0.8 split system houses" in `schema_marks`.
 
@@ -285,9 +286,25 @@ Until the profile is filled in, a customer login counts as a client and a provid
 
 ## 19. Price list (MRP) for offerings (v0.9)
 
-**R19.1 The Superadmin sets each kind of business's price.** For every offering, the Superadmin adds one or more plans for each of the five kinds of business: plan name, price in rupees, billing (one time, monthly, quarterly, half-yearly or yearly), GST rate (0, 3, 5, 12, 18, 28 or 40%), whether the price already includes GST, an optional one-time setup fee, an optional minimum term, what the plan includes and a note. Staff can look but not change. Nothing is priced until the Superadmin enters it. *Enforced:* `offering_plans`, `admin_save_offering_plan()`, `admin_delete_offering_plan()` (Superadmin only; nobody writes the table directly).
+**R19.1 The Superadmin sets each kind of business's price.** For every offering, the Superadmin adds one or more plans for each of the six kinds of business, each saying who provides it (Jaipur Technology or a named vendor), so the same offering can have a Jaipur Technology price and a vendor's price: plan name, price in rupees, billing (one time, monthly, quarterly, half-yearly or yearly), GST rate (0, 3, 5, 12, 18, 28 or 40%), whether the price already includes GST, an optional one-time setup fee, an optional minimum term, what the plan includes and a note. Staff can look but not change. Nothing is priced until the Superadmin enters it. *Enforced:* `offering_plans`, `admin_save_offering_plan()`, `admin_delete_offering_plan()` (Superadmin only; nobody writes the table directly).
 
-**R19.2 A business reads only its own kind's prices.** A business sees the active plans for its own kind of business, and only for offerings and sections it can open. It cannot read another kind's price through any screen or through the API. Bank and insurer officers and visitors read no prices. The team reads every price and sees all kinds side by side on the Price List page. *Enforced:* read rule "own kind or team" on `offering_plans`.
+**R19.2 A business reads only its own kind's prices.** A business sees the active plans for its own kind of business, and only for offerings and sections it can open. It cannot read another kind's price through any screen or through the API. A vendor named as the provider of an offering is no exception: it sees only its own kind's prices. Bank and insurer officers and visitors read no prices. The team reads every price and sees all kinds side by side on the Price List page. *Enforced:* read rule "own kind or team" on `offering_plans`.
 
 **R19.3 GST is always spelled out.** Every price says whether GST is included. A price that includes GST shows the GST in it and the amount before GST; a price that does not shows the GST and the total with GST. The amounts are worked out by the database so every screen shows the same figures. An offering with no price yet says "Price not set yet" and invites an enquiry. *Enforced:* generated columns `base_rupees`, `gst_rupees`, `total_rupees`.
+
+**R19.4 Every offering says who provides it.** Each offering shows "by Jaipur Technology" or "by" the vendor's name, set by the Superadmin; the All Offerings page lists every offering a business can see, one line each, with its provider. *Enforced:* `catalog_items.provider_name`, `offering_plans.provider_name`, `admin_set_offering_provider()`.
+
+## 20. Page text and navigation (v0.9)
+
+**R20.1 The Superadmin edits page text with the pen.** On the main page, the home page and the four section pages (never on dashboards), the Superadmin's pen opens the page's text. Changes show on the page as they are typed; Cancel throws them away; Save keeps them and stores the earlier version (the last 30 are kept); Earlier versions brings one back; Original wording clears every change. Text is stored and shown as plain text, so nothing typed can run as code. Only the Superadmin can save. *Enforced:* `page_content`, `page_content_history`, `admin_save_page_content()`.
+
+**R20.2 Sections open directly.** A business picks a section on the home page once; after that the home page opens its last section, and tabs on every section page switch between the sections it can open. The Back button opens the page the person came from, or their own start page when there is none.
+
+## 21. Advanced offerings, invite only (v0.9)
+
+**R21.1 Advanced offerings are for invited profiles only.** The Superadmin keeps invite-only offerings (Server Infrastructure, AI Infrastructure, In-built Application, Hardware Prototyping, Industrial Technical Stack, and any added later) in Operations Center → Offerings → Advanced, and can sell several as one bundle with its own name, price and provider. The Superadmin invites single profiles by their account email, each with an optional price and note just for them, and can take an invite back. Nothing is emailed. *Enforced:* `advanced_offerings`, `advanced_bundle_items`, `advanced_invites`, `admin_save_advanced()`, `admin_invite_advanced()`, `admin_revoke_advanced()` (Superadmin only).
+
+**R21.2 Nobody else can tell they exist.** An invited profile gets an Advanced section showing only what it was invited to; it appears with the first invite and goes with the last. Any other business, of the same kind or not, and any visitor, sees no section, no tab, no menu item, nothing in lists, counts or prices, and a plain "Page not found" on a direct link; asking about one gets "Not found". *Enforced:* read rules "invited or team" and "own invite or team", `my_advanced_ids()`, `advanced_request()`, `my_access().advanced`.
+
+**R21.3 Bundles follow their parts.** A switched-off offering drops out of every bundle; a bundle with nothing switched on left is hidden; a deleted offering leaves its bundles, and requests about it are kept with its name.
 
