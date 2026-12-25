@@ -7,6 +7,8 @@ import { useToast } from './Toast.jsx';
 import { getCatalog, getPublicOffers, submitEnquiry, submitLoan } from '../lib/db.js';
 import { DIVISIONS } from '../data/divisions.js';
 import { ShowMore } from './ShowMore.jsx';
+import Segmented from './Segmented.jsx';
+import { CATEGORY_LABEL, INSTITUTION_GROUPS, INSTITUTION_LABEL, institutionGroup } from '../lib/offerings.js';
 
 export const TONE = {
   grow: { hero: 'bg-light-primary text-light-on-primary', soft: 'text-light-on-primary-container', text: 'text-light-primary', bg: 'bg-light-primary', border: 'border-light-primary', hoverBorder: 'hover:border-light-primary', btn: 'bg-light-primary hover:bg-light-primary-container', hoverBg: 'hover:bg-light-primary hover:text-light-on-primary' },
@@ -118,6 +120,30 @@ export function StageDemo({ pillar }) {
         </div>
       </div>
       <p className="font-body text-body-sm text-light-on-surface-variant">Illustrative walkthrough. Figures are examples, not your data.</p>
+    </section>
+  );
+}
+
+// The offerings this business can open in a section, each leading to its full page (Rules R17.3)
+export function SectionOfferings({ pillar, items }) {
+  const { user } = useAuth();
+  const [all, setAll] = useState(false);
+  const t = TONE[pillar];
+  if (!items) return null;
+  const shown = all ? items : items.slice(0, 6);
+  return (
+    <section className="jt-section-card">
+      <div className="flex flex-wrap items-end justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <span className={`font-mono text-label-sm ${t.text}`}>OFFERINGS FOR YOUR BUSINESS</span>
+          <h2 className="font-headline text-headline-md text-light-on-surface">What {DIVISIONS[pillar].section} can do for you</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Picked for your business from your company profile. Open any one to see how it works.</p>
+          {user?.access?.profileComplete === false && <Link to="/welcome" className="font-label text-label-md text-light-primary underline self-start">Fill in your company profile to see the offerings meant for you</Link>}
+        </div>
+        {items.length > 6 && <button type="button" onClick={() => setAll((a) => !a)} className="jt-btn-secondary">{all ? 'Show fewer' : `Show all ${items.length}`}</button>}
+      </div>
+      {items.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">Nothing is listed for your kind of business here yet. Message Jaipur Technology and tell us what you need.</p>
+        : <OfferingCards pillar={pillar} items={shown} />}
     </section>
   );
 }
@@ -274,6 +300,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
   const { user } = useAuth();
   const toast = useToast();
   const [offers, setOffers] = useState(null);
+  const [inst, setInst] = useState('all');
   const [choice, setChoice] = useState('');
   const [amount, setAmount] = useState('');
   const [company, setCompany] = useState('');
@@ -318,16 +345,19 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-xl items-start">
       {showListings && (
         <section aria-labelledby="bank-offers-heading" className="lg:col-span-2 flex flex-col gap-gutter-md">
-          <h2 id="bank-offers-heading" className="font-headline text-headline-md text-light-on-surface">Partner Bank &amp; Financier Listings</h2>
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 id="bank-offers-heading" className="font-headline text-headline-md text-light-on-surface">Banks, NBFCs &amp; Insurers</h2>
+            {offers?.length > 0 && <Segmented value={inst} onChange={setInst} options={INSTITUTION_GROUPS.filter(([v]) => v === 'all' || offers.some((o) => institutionGroup(o.bank.kind) === v))} />}
+          </div>
           {offers === null && <div className="jt-card p-gutter-xl text-light-on-surface-variant">Loading offers…</div>}
-          {offers?.length === 0 && <div className="jt-card p-gutter-xl text-light-on-surface-variant">No bank offers are listed right now.</div>}
-          <ShowMore items={offers} label="offers">{(visible) => visible.map((o, i) => (
+          {offers?.length === 0 && <div className="jt-card p-gutter-xl text-light-on-surface-variant">No offers are listed for your business right now.</div>}
+          <ShowMore items={(offers || []).filter((o) => inst === 'all' || institutionGroup(o.bank.kind) === inst)} resetKey={inst} label="offers">{(visible) => visible.map((o, i) => (
             <article key={o.id} style={{ animationDelay: `${i * 60}ms` }} className={`jt-card p-gutter-lg md:p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md animate-fade-up transition-transform duration-state-change hover:-translate-y-0.5 ${choice === `offer:${o.id}` ? 'ring-2 ring-light-primary/40' : ''}`}>
               <div className="flex flex-col gap-gutter-xs">
                 <span className={`font-mono text-label-sm tabular-nums ${RATE_TONES[i % 3]}`}>{o.rate}{o.cap ? ` · ${o.cap}` : ''}</span>
                 <h3 className="font-title text-title-lg text-light-on-surface">{o.title}</h3>
                 {o.description && <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{o.description}</p>}
-                <p className="font-label text-label-sm text-light-on-surface-variant">{o.bank.name}</p>
+                <p className="font-label text-label-sm text-light-on-surface-variant">{o.bank.name} · {INSTITUTION_LABEL[o.bank.kind] || 'Bank'} · {CATEGORY_LABEL[o.category] || 'Loan'}</p>
               </div>
               <button type="button" onClick={() => { setChoice(`offer:${o.id}`); document.getElementById('enquiry')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
                 className="px-gutter-md py-gutter-sm rounded bg-light-surface-container-low text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change active:scale-[0.98] shrink-0">Select Offer</button>
@@ -337,7 +367,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
       )}
       <aside id="enquiry" className={`jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md animate-fade-up scroll-mt-24 lg:sticky lg:top-[92px] ${showListings ? '' : 'lg:col-start-3'}`}>
         <div className="flex flex-col gap-gutter-xs border-b border-light-outline-variant pb-gutter-sm">
-          <h2 className="font-title text-title-lg text-light-on-surface">Capital &amp; Bank Enquiry</h2>
+          <h2 className="font-title text-title-lg text-light-on-surface">Finance &amp; Insurance Enquiry</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">Sent to Superadmin &amp; routed to the selected Bank.</p>
         </div>
         {!user || !['customer', 'provider'].includes(user.role) ? <SignInPrompt what="request capital or a bank loan" />
@@ -352,7 +382,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
                     </optgroup>
                   )}
                   {offers?.length > 0 && (
-                    <optgroup label="Partner bank offers">
+                    <optgroup label="Bank, NBFC and insurance offers">
                       {offers.map((o) => <option key={o.id} value={`offer:${o.id}`}>{o.title}</option>)}
                     </optgroup>
                   )}
@@ -373,6 +403,29 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
             </form>
           )}
       </aside>
+    </div>
+  );
+}
+
+// Cards that open each offering's full page
+export function OfferingCards({ pillar, items }) {
+  const t = TONE[pillar];
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+      {items.map((it, i) => (
+        <Link key={it.key} to={`/${pillar}/offerings/${it.key}`} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+          className={`jt-card rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <Icon name={it.icon} className={`text-[24px] ${t.text}`} />
+              {it.tag && <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>}
+            </div>
+            <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>
+          </div>
+          <span className={`inline-flex items-center gap-1 font-label text-label-md ${t.text}`}>View details<Icon name="arrow_forward" className="text-[18px]" /></span>
+        </Link>
+      ))}
     </div>
   );
 }

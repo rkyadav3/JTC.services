@@ -36,7 +36,7 @@ create table if not exists public.business_profiles (
   slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{2,70}$'),
   display_name text not null check (char_length(display_name) between 2 and 160),
   business_type text not null default 'other'
-    check (business_type in ('manufacturer', 'vendor', 'system_house', 'freelancer', 'service_company', 'trader', 'startup', 'other')),
+    check (business_type in ('manufacturer', 'vendor', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other')),
   industry text not null default '' check (char_length(industry) <= 80),
   city text not null default '' check (char_length(city) <= 80),
   about text not null default '' check (char_length(about) <= 1200),
@@ -51,6 +51,8 @@ create table if not exists public.business_profiles (
   updated_at timestamptz not null default now()
 );
 create index if not exists business_profiles_listed_idx on public.business_profiles (verified desc, display_name) where listed;
+-- Set the first time the business saves its company profile (first login, Rules R17.6)
+alter table public.business_profiles add column if not exists profile_completed_at timestamptz;
 
 -- Monthly figures a business records about itself; only it and the team see the numbers
 create table if not exists public.business_growth (
@@ -653,7 +655,8 @@ language sql stable security definer set search_path = public as $$
     'capabilities', coalesce((select to_jsonb(capabilities) from public.provider_profiles where user_id = b.user_id), '[]'::jsonb),
     'metrics', public.business_metrics(b.user_id),
     'growth', case when p_full or b.show_growth then public.business_growth_json(b.user_id, p_full) end)
-  || case when p_full then jsonb_build_object('listed', b.listed, 'showGrowth', b.show_growth, 'referralCode', b.referral_code) else '{}'::jsonb end
+  || case when p_full then jsonb_build_object('listed', b.listed, 'showGrowth', b.show_growth, 'referralCode', b.referral_code,
+                                              'profileComplete', b.profile_completed_at is not null) else '{}'::jsonb end
 $$;
 
 create or replace function public.my_business() returns jsonb
@@ -676,7 +679,7 @@ begin
   me := public.require_role(array['customer', 'provider']);
   b := public.ensure_business(me.id);
   if char_length(v_name) < 2 then raise exception 'Enter your business name.' using errcode = '22023'; end if;
-  if coalesce(p ->> 'businessType', b.business_type) not in ('manufacturer', 'vendor', 'system_house', 'freelancer', 'service_company', 'trader', 'startup', 'other') then
+  if coalesce(p ->> 'businessType', b.business_type) not in ('manufacturer', 'vendor', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other') then
     raise exception 'Pick a business type from the list.' using errcode = '22023';
   end if;
   update public.business_profiles set
@@ -685,7 +688,7 @@ begin
     industry = public.b2b_text(p, 'industry', 80), city = public.b2b_text(p, 'city', 80), about = public.b2b_text(p, 'about', 1200),
     founded_year = nullif(p ->> 'foundedYear', '')::int, team_size = nullif(p ->> 'teamSize', '')::int,
     listed = coalesce((p ->> 'listed')::boolean, listed), show_growth = coalesce((p ->> 'showGrowth')::boolean, show_growth),
-    updated_at = now()
+    profile_completed_at = coalesce(profile_completed_at, now()), updated_at = now()
   where user_id = me.id returning * into b;
   return public.business_public_json(b, true);
 end $$;
@@ -1746,7 +1749,14 @@ end $$;
 -- ───────────────────────────── Free business tools (Rules R16) ─────────────────────────────
 -- Only the business itself can read or change these rows. Jaipur Technology never reads them.
 
+-- Inventory, HRM and to-do notes: every business (Type 1 and Type 2). CRM: Type 1 only (Rules R16.1)
 create or replace function public.tools_me() returns public.profiles
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return public.require_role(array['customer', 'provider']);
+end $$;
+
+create or replace function public.tools_me_crm() returns public.profiles
 language plpgsql stable security definer set search_path = public as $$
 begin
   return public.require_role(array['provider']);
@@ -1842,7 +1852,7 @@ end $$;
 -- CRM. These are the business's own clients (Type 4): Jaipur Technology never sees them.
 create or replace function public.crm_list(p_q text default '') returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me public.profiles := public.tools_me(); v_q text := '%' || lower(trim(coalesce(p_q, ''))) || '%';
+declare me public.profiles := public.tools_me_crm(); v_q text := '%' || lower(trim(coalesce(p_q, ''))) || '%';
 begin
   return jsonb_build_object(
     'contacts', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'company', c.company, 'email', c.email, 'phone', c.phone,
@@ -1864,7 +1874,7 @@ end $$;
 -- p keys: id, name, company, email, phone, city, stage, source, notes
 create or replace function public.crm_save_contact(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me(); c public.crm_contacts; v_stage text := coalesce(nullif(p ->> 'stage', ''), 'lead');
+declare me public.profiles := public.tools_me_crm(); c public.crm_contacts; v_stage text := coalesce(nullif(p ->> 'stage', ''), 'lead');
 begin
   if char_length(public.b2b_text(p, 'name', 120)) < 1 then raise exception 'Enter a name.' using errcode = '22023'; end if;
   if v_stage not in ('lead', 'prospect', 'client', 'inactive') then raise exception 'Unknown stage.' using errcode = '22023'; end if;
@@ -1885,7 +1895,7 @@ end $$;
 
 create or replace function public.crm_delete_contact(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me();
+declare me public.profiles := public.tools_me_crm();
 begin
   delete from public.crm_contacts where id = p_id and owner_id = me.id;
   return jsonb_build_object('deleted', found);
@@ -1894,7 +1904,7 @@ end $$;
 -- p keys: id, contactId, title, valueRupees, stage, expectedClose, resaleOrderId, notes
 create or replace function public.crm_save_deal(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me(); d public.crm_deals; v_stage text := coalesce(nullif(p ->> 'stage', ''), 'new');
+declare me public.profiles := public.tools_me_crm(); d public.crm_deals; v_stage text := coalesce(nullif(p ->> 'stage', ''), 'new');
   v_resale uuid := nullif(p ->> 'resaleOrderId', '')::uuid;
 begin
   if not exists (select 1 from public.crm_contacts where id = nullif(p ->> 'contactId', '')::uuid and owner_id = me.id) then
@@ -1923,7 +1933,7 @@ end $$;
 
 create or replace function public.crm_delete_deal(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me();
+declare me public.profiles := public.tools_me_crm();
 begin
   delete from public.crm_deals where id = p_id and owner_id = me.id;
   return jsonb_build_object('deleted', found);
@@ -1932,7 +1942,7 @@ end $$;
 -- p keys: contactId, kind, body, dueOn
 create or replace function public.crm_add_activity(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me(); v bigint;
+declare me public.profiles := public.tools_me_crm(); v bigint;
 begin
   if not exists (select 1 from public.crm_contacts where id = nullif(p ->> 'contactId', '')::uuid and owner_id = me.id) then
     raise exception 'Pick the contact.' using errcode = '22023';
@@ -1949,7 +1959,7 @@ end $$;
 
 create or replace function public.crm_activities_for(p_contact uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me public.profiles := public.tools_me();
+declare me public.profiles := public.tools_me_crm();
 begin
   return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'kind', a.kind, 'body', a.body, 'dueOn', a.due_on, 'done', a.done, 'at', a.created_at) order by a.id desc)
                    from (select * from public.crm_activities where owner_id = me.id and contact_id = p_contact order by id desc limit 200) a), '[]'::jsonb);
@@ -1957,7 +1967,7 @@ end $$;
 
 create or replace function public.crm_task_done(p_id bigint, p_done boolean) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.profiles := public.tools_me();
+declare me public.profiles := public.tools_me_crm();
 begin
   update public.crm_activities set done = p_done where id = p_id and owner_id = me.id;
   return jsonb_build_object('ok', found);
@@ -2239,7 +2249,7 @@ begin
     'ensure_business(uuid)', 'business_name(uuid)', 'problem_json(public.business_problems,boolean)', 'deal_json(public.deals,text)',
     'rfq_json(public.sourcing_requests,boolean)', 'engineer_json(public.engineer_requests,boolean)', 'resale_json(public.resale_orders,boolean)',
     'business_growth_json(uuid,boolean)', 'business_metrics(uuid)', 'business_public_json(public.business_profiles,boolean)',
-    'deal_default_checks(uuid,text)', 'tools_me()'
+    'deal_default_checks(uuid,text)', 'tools_me()', 'tools_me_crm()'
   ] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;

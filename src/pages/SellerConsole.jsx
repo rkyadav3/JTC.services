@@ -117,7 +117,7 @@ export default function SellerConsole({ kind }) {
     <PageShell section={c.section} action={
       <>
         <Link to="/marketplace" className="jt-btn-secondary hidden md:inline-flex"><Icon name="storefront" /><span>Marketplace</span></Link>
-        {approved && <button type="button" onClick={startNew} className="jt-btn-primary"><Icon name="add" /><span className="hidden sm:inline">List {c.noun}</span></button>}
+        {approved && <button type="button" onClick={startNew} aria-label={`List ${c.noun}`} className="jt-btn-primary"><Icon name="add" /><span className="hidden sm:inline">List {c.noun}</span></button>}
       </>
     }>
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg animate-fade-up">
@@ -147,7 +147,7 @@ export default function SellerConsole({ kind }) {
           ) : (
             <>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                To list {kind === 'vendor' ? 'Software or Hardware products' : 'engineering, automation or AMC services'}, apply as a freelancer or an organization. Once the Superadmin approves you, this login becomes a provider login with its own Provider Dashboard. Providers sell through Jaipur Technology and don&apos;t place orders, so keep a separate customer login if you also buy.
+                To list {kind === 'vendor' ? 'Software or Hardware products' : 'engineering, automation or AMC services'}, apply as an engineer or freelancer, or as a system house or company. Once the Superadmin approves you, this login becomes a provider login with its own Provider Dashboard and a profile other members can see. You can still buy with the same login.
               </p>
               {status && ['rejected', 'revoked'].includes(status.status) && (
                 <p className="font-body text-body-sm text-light-error">Your last request was {status.status}{status.note ? `: ${status.note}` : '.'} You can send a new one.</p>
@@ -155,7 +155,7 @@ export default function SellerConsole({ kind }) {
               <form onSubmit={sendRequest} className="grid grid-cols-1 md:grid-cols-5 gap-gutter-md items-end">
                 <Field label="You are a" htmlFor="req-provider-kind">
                   <select id="req-provider-kind" value={req.providerKind} onChange={(e) => setReq({ ...req, providerKind: e.target.value })} className="jt-input">
-                    <option value="organization">Organization</option><option value="freelancer">Freelancer</option>
+                    <option value="organization">System house or company</option><option value="freelancer">Engineer or freelancer</option>
                   </select>
                 </Field>
                 <Field label="Company / Vendor Name" htmlFor="req-vendor-org"><input id="req-vendor-org" required minLength={2} maxLength={160} value={req.org} onChange={(e) => setReq({ ...req, org: e.target.value })} className="jt-input" placeholder="Company / Vendor Name" /></Field>

@@ -1,0 +1,63 @@
+// v0.7: who sees which section and offering (Rules.md section 17), the Superadmin's Offerings screen,
+// bank and insurer categories, and the personal to-do notes.
+import { rpc } from './db.js';
+import { supabase } from './supabase.js';
+
+export const AUDIENCES = [['client', 'Clients'], ['system_house', 'System houses & companies'], ['freelancer', 'Engineers & freelancers']];
+export const AUDIENCE_SHORT = { client: 'Clients', system_house: 'System houses', freelancer: 'Freelancers' };
+export const PILLARS = [['grow', 'Grow'], ['run', 'Run'], ['visibility', 'Visibility'], ['finance', 'Finance']];
+
+export const INSTITUTION_KINDS = [
+  ['public_bank', 'Public sector bank'], ['private_bank', 'Private bank'], ['cooperative_bank', 'Co-operative bank'], ['small_finance_bank', 'Small finance bank'],
+  ['development_bank', 'Development bank'], ['nbfc', 'NBFC'], ['insurer', 'Insurance company'], ['bank', 'Bank'],
+];
+export const INSTITUTION_LABEL = Object.fromEntries(INSTITUTION_KINDS);
+// Filter chips on the Finance page
+export const INSTITUTION_GROUPS = [['all', 'All'], ['banks', 'Banks'], ['nbfc', 'NBFCs'], ['insurer', 'Insurance']];
+export const institutionGroup = (kind) => (kind === 'nbfc' ? 'nbfc' : kind === 'insurer' ? 'insurer' : 'banks');
+
+export const OFFER_CATEGORIES = [
+  ['business_loan', 'Business loan', 'loan'], ['term_loan', 'Term loan', 'loan'], ['working_capital', 'Working capital', 'loan'],
+  ['machinery_loan', 'Machinery loan', 'loan'], ['msme_loan', 'MSME loan', 'loan'], ['project_finance', 'Project finance', 'loan'],
+  ['trade_finance', 'Trade finance', 'loan'], ['invoice_finance', 'Invoice finance', 'loan'], ['property_loan', 'Loan against property', 'loan'],
+  ['business_insurance', 'Business insurance', 'insurance'], ['machinery_insurance', 'Machinery & fire cover', 'insurance'],
+  ['fire_insurance', 'Fire insurance', 'insurance'], ['marine_insurance', 'Marine & transit cover', 'insurance'], ['health_insurance', 'Staff health cover', 'insurance'],
+  ['liability_insurance', 'Liability insurance', 'insurance'], ['credit_insurance', 'Trade credit insurance', 'insurance'], ['other', 'Other', 'loan'],
+];
+export const CATEGORY_LABEL = Object.fromEntries(OFFER_CATEGORIES.map(([v, l]) => [v, l]));
+
+// Groups inside each section, matching the database's list
+export const SECTION_GROUPS = {
+  grow: [['sales', 'Sales & Digital'], ['ai', 'AI & Systems'], ['service', 'Service & Support']],
+  run: [['ops', 'Ops & Assets'], ['finance', 'Finance & Vendors'], ['people', 'People & Work'], ['platform', 'Support & Platform']],
+  visibility: [['discovery', 'Discovery & Leads'], ['intel', 'Tenders & Intel'], ['outreach', 'Search & Outreach']],
+  finance: [['capital', 'Capital & Lending'], ['trade', 'Trade & Credit'], ['risk', 'Risk & Compliance']],
+};
+
+// null access means the database is older than v0.7, so nothing is hidden
+export const canOpen = (user, pillar) => !user?.access || (user.access.pillars || []).includes(pillar);
+
+export const myAccess = () => rpc('my_access');
+
+// Superadmin: offerings and sections
+export async function adminCatalog(pillar) {
+  const { data, error } = await supabase.from('catalog_items').select('*').eq('pillar', pillar).order('sort');
+  if (error) throw error;
+  return data.map((c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, sort: c.sort,
+    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, edited: !!c.updated_at }));
+}
+export async function pillarAccess() {
+  const { data, error } = await supabase.from('pillar_access').select('*').order('pillar');
+  if (error) throw error;
+  return Object.fromEntries(data.map((r) => [r.pillar, r.audiences]));
+}
+export const adminSaveCatalogItem = (p) => rpc('admin_save_catalog_item', { p });
+export const adminDeleteCatalogItem = (id) => rpc('admin_delete_catalog_item', { p_id: id });
+export const adminSetCatalogActive = (id, active) => rpc('admin_set_catalog_active', { p_id: id, p_active: active });
+export const adminSavePillarAccess = (pillar, audiences) => rpc('admin_save_pillar_access', { p_pillar: pillar, p_audiences: audiences });
+export const adminSaveBank = (p) => rpc('admin_save_bank', { p });
+
+// To-do and sticky notes (private to each login)
+export const todoList = () => rpc('todo_list');
+export const todoSave = (p) => rpc('todo_save', { p });
+export const todoDelete = (id) => rpc('todo_delete', { p_id: id });

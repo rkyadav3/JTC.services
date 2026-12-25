@@ -5,6 +5,7 @@ import { UserMenu } from '../components/PortalHeader.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { adminResetContent, adminSaveContent, getContent } from '../lib/db.js';
+import { canOpen } from '../lib/offerings.js';
 
 const ORDER = ['grow', 'run', 'visibility', 'finance'];
 const QUADRANT = {
@@ -21,7 +22,9 @@ export default function Home() {
   const toast = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const active = ORDER.includes(params.get('pillar')) ? params.get('pillar') : null;
+  // Each business sees only the sections open to its type (Rules R17)
+  const OPEN = ORDER.filter((id) => canOpen(user, id));
+  const active = OPEN.includes(params.get('pillar')) ? params.get('pillar') : null;
   const [pillars, setPillars] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -183,8 +186,9 @@ export default function Home() {
             {ORDER.map((id) => <div key={id} className={`${QUADRANT[id].bg} opacity-90 min-h-[260px]`} />)}
           </div>
         ) : !pillar ? (
-          <section className="w-full min-h-screen grid grid-cols-1 md:grid-cols-2 md:grid-rows-2">
-            {ORDER.map((id, i) => {
+          <section className={`w-full min-h-screen grid grid-cols-1 ${OPEN.length > 1 ? 'md:grid-cols-2' : ''} ${OPEN.length > 2 ? 'md:grid-rows-2' : ''}`}>
+            {OPEN.length === 0 && <div className="p-section flex flex-col gap-gutter-sm max-w-xl"><h2 className="font-headline text-headline-md">No sections are open to your account yet</h2><p className="font-body text-body-md text-light-on-surface-variant">Message Jaipur Technology and we will set up what your business needs.</p></div>}
+            {OPEN.map((id, i) => {
               const p = pillars[id];
               const q = QUADRANT[id];
               const n = p.modules.length;
@@ -216,10 +220,10 @@ export default function Home() {
             <div className="flex flex-col gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-gutter-md">
                 <button type="button" onClick={() => openPillar(null)} className="jt-btn-secondary">
-                  <Icon name="arrow_back" /><span>All 4 Pillars</span>
+                  <Icon name="arrow_back" /><span>All Sections</span>
                 </button>
                 <nav aria-label="Pillars" className="flex flex-wrap items-center gap-gutter-xs bg-light-surface-container-low p-1 rounded">
-                  {ORDER.map((id) => (
+                  {OPEN.map((id) => (
                     <button key={id} type="button" onClick={() => openPillar(id)}
                       className={`px-gutter-md py-1.5 rounded-sm font-label text-label-sm transition-colors duration-state-change ${id === active ? 'bg-light-surface-container-lowest text-light-primary soft-card-shadow' : 'text-light-on-surface-variant hover:text-light-on-surface'}`}>
                       {pillars[id].name}

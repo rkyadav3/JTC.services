@@ -584,6 +584,14 @@ begin
   -- Thread times follow their latest message; people have read what they sent
   update public.chat_threads ct set last_message_at = coalesce((select max(created_at) from public.chat_messages m where m.thread_id = ct.id), ct.last_message_at);
   update public.chat_participants cp set last_read_at = coalesce((select max(created_at) from public.chat_messages m where m.thread_id = cp.thread_id and m.sender_id = cp.user_id), now() - interval '30 days');
+  -- v0.7: what kind each demo institution is, and each offer's category
+  update public.banks set kind = case short_name when 'AXIS' then 'private_bank' when 'KOTAK' then 'private_bank' when 'BOB' then 'public_bank'
+                                                 when 'TATA CAP' then 'nbfc' else kind end where kind = 'bank';
+  update public.loan_offers set category = case when title ilike '%working capital%' or title ilike '%overdraft%' then 'working_capital'
+                                                when title ilike '%machinery%' or title ilike '%equipment%' then 'machinery_loan'
+                                                when title ilike '%invoice%' or title ilike '%bill discount%' then 'invoice_finance'
+                                                when title ilike '%term%' then 'term_loan' when title ilike '%trade%' or title ilike '%letter of credit%' then 'trade_finance'
+                                                else category end where category = 'business_loan';
 end $$;
 
 drop function public.demo_login(text, text);

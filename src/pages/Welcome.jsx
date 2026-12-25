@@ -1,0 +1,103 @@
+// /welcome — the company profile a business fills in at first login (Rules R17.6).
+// The kind of business it picks decides which offerings it sees in Grow, Run, Visibility and Finance.
+// Existing accounts land here once too; "Do this later" lets them carry on, and the profile can be changed any time.
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import Icon from '../components/Icon.jsx';
+import { PageShell } from '../components/PortalHeader.jsx';
+import { Field, FormError } from '../components/Field.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { useAuth } from '../lib/auth.jsx';
+import { myBusiness, saveMyBusiness } from '../lib/b2b.js';
+
+export const KINDS = [
+  { id: 'client', icon: 'factory', title: 'We use or buy solutions', text: 'Manufacturers, traders, service businesses and startups that need things done.',
+    types: [['manufacturer', 'Manufacturer'], ['trader', 'Trader or distributor'], ['service_company', 'Service company'], ['startup', 'Startup'], ['other', 'Something else']] },
+  { id: 'system_house', icon: 'domain', title: 'We provide solutions as a company', text: 'System houses, solution companies and vendors that build or supply for others.',
+    types: [['system_house', 'System house'], ['company', 'Solution company'], ['vendor', 'Vendor or supplier']] },
+  { id: 'freelancer', icon: 'engineering', title: 'I provide solutions myself', text: 'Engineers and freelancers who work for clients on their own.',
+    types: [['engineer', 'Engineer'], ['freelancer', 'Freelancer']] },
+];
+export const kindOfType = (t) => KINDS.find((k) => k.types.some(([v]) => v === t))?.id || 'client';
+export const typeLabel = (t) => KINDS.flatMap((k) => k.types).find(([v]) => v === t)?.[1] || 'Not set';
+
+export default function Welcome() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const editing = params.get('edit') === '1';
+  const { user, refresh } = useAuth();
+  const [f, setF] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    myBusiness().then((b) => setF({ name: b.name || user?.company || '', businessType: b.businessType || 'manufacturer', city: b.city || '', industry: b.industry || '',
+      teamSize: b.teamSize ?? '', about: b.about || '', foundedYear: b.foundedYear ?? '' }))
+      .catch((e) => setError(e.message.includes('my_business') ? 'The company profile needs the latest Supabase schema. Ask the Superadmin to run it.' : e.message));
+  }, [user?.company]);
+
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const kind = f ? kindOfType(f.businessType) : 'client';
+  const done = () => navigate(editing ? '/profile' : '/home', { replace: true });
+
+  async function save(e) {
+    e.preventDefault(); setError(''); setBusy(true);
+    try {
+      await saveMyBusiness(f);
+      await refresh();
+      toast(editing ? 'Company profile saved. Your offerings are updated.' : 'Thanks. Your offerings are ready.');
+      done();
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <PageShell section="Company Profile">
+      <section className="flex flex-col gap-gutter-xs animate-fade-up max-w-3xl">
+        <span className="font-mono text-label-sm text-light-primary">{editing ? 'COMPANY PROFILE' : 'WELCOME TO THE JAIPUR TECHNOLOGY GROUP'}</span>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">{editing ? 'Your company profile' : 'Tell us about your business'}</h1>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          This decides which offerings you see in Grow, Run, Visibility and Finance, and it is the profile other members see. You can change it any time from Profile & Settings.
+        </p>
+      </section>
+      <FormError error={error} />
+      {f && (
+        <form onSubmit={save} className="flex flex-col gap-gutter-lg">
+          <fieldset className="flex flex-col gap-gutter-sm">
+            <legend className="font-title text-title-md text-light-on-surface mb-gutter-sm">What kind of business are you?</legend>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              {KINDS.map((k) => (
+                <label key={k.id} className={`jt-card p-gutter-lg flex flex-col gap-gutter-sm cursor-pointer border-2 transition-colors duration-state-change ${kind === k.id ? 'border-light-primary' : 'border-transparent hover:border-light-outline-variant'}`}>
+                  <span className="flex items-center justify-between">
+                    <Icon name={k.icon} className="text-[28px] text-light-primary" />
+                    <input type="radio" name="kind" className="text-light-primary" checked={kind === k.id} onChange={() => setF({ ...f, businessType: k.types[0][0] })} />
+                  </span>
+                  <span className="font-title text-title-md text-light-on-surface">{k.title}</span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant">{k.text}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <section className="jt-section-card">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <Field label="Business type" htmlFor="wc-type">
+                <select id="wc-type" value={f.businessType} onChange={set('businessType')} className="jt-input">
+                  {KINDS.find((k) => k.id === kind).types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </Field>
+              <Field label="Business name" htmlFor="wc-name"><input id="wc-name" required minLength={2} maxLength={160} value={f.name} onChange={set('name')} className="jt-input" /></Field>
+              <Field label="City" htmlFor="wc-city"><input id="wc-city" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" placeholder="Jaipur" /></Field>
+              <Field label="Industry" htmlFor="wc-ind"><input id="wc-ind" maxLength={80} value={f.industry} onChange={set('industry')} className="jt-input" placeholder="Automotive parts" /></Field>
+              <Field label="Team size" htmlFor="wc-team"><input id="wc-team" type="number" min="0" max="1000000" value={f.teamSize} onChange={set('teamSize')} className="jt-input" /></Field>
+              <div className="md:col-span-2"><Field label="What your business does (optional)" htmlFor="wc-about"><textarea id="wc-about" rows={3} maxLength={1200} value={f.about} onChange={set('about')} className="jt-input" /></Field></div>
+            </div>
+          </section>
+          <div className="flex flex-wrap justify-end gap-gutter-sm">
+            <button type="button" onClick={done} className="jt-btn-secondary">{editing ? 'Cancel' : 'Do this later'}</button>
+            <button type="submit" disabled={busy} className="jt-btn-primary">{busy ? 'Saving…' : editing ? 'Save Profile' : 'Save and see my offerings'}</button>
+          </div>
+        </form>
+      )}
+    </PageShell>
+  );
+}

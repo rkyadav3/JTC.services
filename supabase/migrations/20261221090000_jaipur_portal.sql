@@ -589,7 +589,7 @@ begin
   me := public.require_role(array['partner']);
   return jsonb_build_object(
     'bank', (select jsonb_build_object('id', b.id, 'name', b.name, 'shortName', b.short_name) from public.banks b where b.id = me.bank_id),
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'rate', o.rate, 'cap', o.cap, 'description', o.description, 'active', o.active) order by o.created_at)
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'rate', o.rate, 'cap', o.cap, 'description', o.description, 'active', o.active, 'category', o.category) order by o.created_at)
                         from public.loan_offers o where o.bank_id = me.bank_id), '[]'::jsonb),
     -- Banks only see requests Jaipur Technology has routed to them (Rules R2.1)
     'loans', coalesce((select jsonb_agg(public.loan_json(l, 'partner') order by l.routed_at desc nulls last)

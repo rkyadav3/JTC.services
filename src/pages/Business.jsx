@@ -11,6 +11,7 @@ import { Empty, StatTile } from '../components/Work.jsx';
 import { GrowthBadges, LineChart, PageIntro } from '../components/B2B.jsx';
 import { BUSINESS_TYPES, businessDirectory, businessView, deleteGrowth, myBusiness, saveGrowth, saveMyBusiness } from '../lib/b2b.js';
 import { formatDate, rupeesShort } from '../lib/format.js';
+import { useAuth } from '../lib/auth.jsx';
 
 const TYPE = Object.fromEntries(BUSINESS_TYPES);
 const TIER = { member: 'Member', growth: 'Growth partner', strategic: 'Strategic partner' };
@@ -112,6 +113,7 @@ export function Directory() {
 
 export function MyBusiness() {
   const toast = useToast();
+  const { refresh } = useAuth();
   const [b, setB] = useState(null);
   const [f, setF] = useState(null);
   const [g, setG] = useState({ month: new Date().toISOString().slice(0, 7), revenueText: '', teamSize: '', clients: '', note: '' });
@@ -119,7 +121,7 @@ export function MyBusiness() {
   const load = useCallback(() => myBusiness().then((x) => { setB(x); setF({ name: x.name, businessType: x.businessType, industry: x.industry, city: x.city, about: x.about, foundedYear: x.foundedYear || '', teamSize: x.teamSize ?? '', listed: x.listed, showGrowth: x.showGrowth }); }).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
-  async function save(e) { e.preventDefault(); try { await saveMyBusiness(f); toast('Profile saved.'); load(); } catch (err) { toast(err.message, 'error'); } }
+  async function save(e) { e.preventDefault(); try { await saveMyBusiness(f); await refresh(); toast('Profile saved. Your offerings follow your business type.'); load(); } catch (err) { toast(err.message, 'error'); } }
   async function addMonth(e) { e.preventDefault(); try { await saveGrowth(g); toast('Month saved.'); setG({ ...g, revenueText: '', note: '' }); load(); } catch (err) { toast(err.message, 'error'); } }
   const link = b ? `${window.location.origin}/signup?ref=${b.referralCode}` : '';
   return (

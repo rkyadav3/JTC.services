@@ -1115,8 +1115,8 @@ declare me public.profiles;
 begin
   me := public.require_role(array['partner']);
   return jsonb_build_object(
-    'bank', (select jsonb_build_object('id', b.id, 'name', b.name, 'shortName', b.short_name) from public.banks b where b.id = me.bank_id),
-    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'rate', o.rate, 'cap', o.cap, 'description', o.description, 'active', o.active) order by o.created_at)
+    'bank', (select jsonb_build_object('id', b.id, 'name', b.name, 'shortName', b.short_name, 'kind', b.kind) from public.banks b where b.id = me.bank_id),
+    'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'rate', o.rate, 'cap', o.cap, 'description', o.description, 'active', o.active, 'category', o.category) order by o.created_at)
                         from public.loan_offers o where o.bank_id = me.bank_id), '[]'::jsonb),
     'loans', coalesce((select jsonb_agg(public.loan_json(l, 'partner') order by l.routed_at desc nulls last)
                        from (select * from public.loan_requests l

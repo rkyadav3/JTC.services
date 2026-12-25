@@ -80,7 +80,7 @@ export function RoleApprovals({ onChat }) {
             <article key={a.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md animate-fade-up">
               <div className="flex flex-col gap-gutter-xs">
                 <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{KIND_BADGE[a.kind]} · {a.providerKind === 'freelancer' ? 'Freelancer' : 'Organization'}</span>
+                  <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{KIND_BADGE[a.kind]} · {a.providerKind === 'freelancer' ? 'Engineer or freelancer' : 'System house or company'}</span>
                   <StatusBadge status={a.status} />
                 </div>
                 <h3 className="font-title text-title-md text-light-on-surface">{a.orgName}</h3>

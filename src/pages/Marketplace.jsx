@@ -44,7 +44,7 @@ export default function Marketplace() {
 
   return (
     <PageShell section="Marketplace" action={
-      <button type="button" onClick={actions.openInbox} className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
+      <button type="button" onClick={actions.openInbox} aria-label="Chat" className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
     }>
       <section className="flex flex-col gap-gutter-sm animate-fade-up">
         <span className="font-mono text-label-sm text-light-tertiary">UNIFIED MARKETPLACE · BUYERS, RESELLERS &amp; END CUSTOMERS</span>

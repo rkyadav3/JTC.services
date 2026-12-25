@@ -249,7 +249,29 @@ Every tracked item has a reference number, a status and a dated history of who c
 
 ## 16. Free business tools
 
-**R16.1 Inventory, CRM and HRM are free for Type 1 providers**, or at a small monthly maintenance fee the Superadmin can set (0 by default). *Enforced:* `tools_me()`, `platform_settings.tools_fee_rupees`.
+**R16.1 Free business tools.** Inventory (billing and stock), employees (HRM) and private to-do notes are free for every business; the client CRM is for Type 1 providers. The Superadmin can set a small monthly maintenance fee (0 by default). *Enforced:* `tools_me()` (customer or provider), `tools_me_crm()` (provider only), `platform_settings.tools_fee_rupees`.
 
-**R16.2 A business's tool data is private to its login.** The Jaipur Technology team sees only whether each tool is in use, never what is inside. *Enforced:* "owner only" read rules on `inv_*`, `crm_*`, `hr_*`; `admin_businesses()` returns only yes or no per tool.
+**R16.2 A business's tool data is private to its login.** The Jaipur Technology team sees only whether each tool is in use, never what is inside. *Enforced:* "owner only" read rules on `inv_*`, `crm_*`, `hr_*`, `todo_notes`; `admin_businesses()` returns only yes or no per tool.
+
+## 17. Offerings by kind of business (v0.7)
+
+**R17.1 The company profile decides what a business sees.** At first login a business fills in its company profile. The kind of business it picks puts it in one of three groups:
+
+| Group | Kinds of business |
+|---|---|
+| Clients | Manufacturer, trader or distributor, service company, startup, something else |
+| System houses & companies | System house, solution company, vendor or supplier |
+| Engineers & freelancers | Engineer, freelancer |
+
+Until the profile is filled in, a customer login counts as a client and a provider login as a system house (or as an engineer if it applied as one). A business can change its profile any time in Profile & Settings, and its offerings change at once. *Enforced:* `my_audience()`, `audience_of_type()`, `save_my_business()`, `business_profiles.profile_completed_at`.
+
+**R17.2 First login.** A business that has not filled in its profile is taken to the company profile page after it signs in. It can choose "Do this later" and is never locked out; the dashboard and each section remind it until it is done. *Enforced:* `my_access().profileComplete`, `homeFor()` and `/welcome` in the app.
+
+**R17.3 Offerings and their full pages are managed by the Superadmin.** In Operations Center → Offerings the Superadmin adds, edits, switches off and deletes the offerings of Grow, Run, Visibility and Finance, picks which groups see each one, and writes each offering's full page (how it helps, how it runs, what the business gets). Staff can look but not change. Deleting an offering keeps every enquiry already sent about it. *Enforced:* `admin_save_catalog_item()`, `admin_set_catalog_active()`, `admin_delete_catalog_item()` (Superadmin only); enquiries keep the offering's name, not a link to it.
+
+**R17.4 Sections are shown only to the groups picked for them.** The Superadmin picks which groups can open each of Grow, Run, Visibility and Finance. Bank and insurer officers see Finance only; the team sees everything. *Enforced:* `pillar_access`, `my_pillars()`, `admin_save_pillar_access()`.
+
+**R17.5 The database holds these rules, not only the screens.** A business can read only the offerings, sections and finance offers meant for its group, and can send an enquiry or a loan or insurance application only for those. *Enforced:* read rules "catalog is public" and "offers visible"; triggers `enquiries_access_check` and `loan_requests_access_check`.
+
+**R17.6 Banks, NBFCs and insurers by category.** Each institution has a kind (public sector bank, private bank, co-operative bank, small finance bank, development bank, NBFC or insurance company), and each offer a category (loans such as term loan, working capital or machinery loan; insurance such as machinery and fire, marine or staff health cover). The Superadmin adds institutions and picks which groups see each offer; officers list their own offers by category. *Enforced:* `banks.kind`, `loan_offers.category`, `loan_offers.audiences`, `admin_save_bank()`, `admin_save_offer()`, `partner_save_offer()`.
 

@@ -28,13 +28,23 @@ import { ShowMore } from '../components/ShowMore.jsx';
 
 // Shortcuts into the Jaipur Technology group (v0.6): every business is a buyer, and Type 1 is also a seller and reseller
 function GroupShortcuts({ provider }) {
+  const { user } = useAuth();
   const links = provider
-    ? [['/tools', 'construction', 'Free business tools', 'Inventory, CRM and HRM'], ['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'],
+    ? [['/tools', 'construction', 'Free business tools', 'Inventory, CRM, team and notes'], ['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'],
       ['/deals', 'handshake', 'Deals', 'Supplying and buying'], ['/resell', 'sell', 'Resell JTC products', 'At partner prices'],
       ['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/my-requests', 'shopping_bag', 'Buying', 'Your purchases, enquiries and loans']]
     : [['/problems', 'report', 'A problem you face', 'We arrange the fix at the best quote'], ['/deals', 'handshake', 'Deals', 'Offers, papers and quality checks'],
-      ['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits'], ['/business', 'business', 'Business profile', 'Your growth with the group']];
+      ['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits'], ['/tools', 'construction', 'Free business tools', 'Inventory, team and notes'],
+      ['/business', 'business', 'Business profile', 'Your growth with the group']];
   return (
+    <>
+    {user?.access?.profileComplete === false && (
+      <Link to="/welcome" className="jt-card p-gutter-md flex items-center gap-gutter-sm border-2 border-light-primary">
+        <Icon name="badge" className="text-[24px] text-light-primary" />
+        <span className="flex-1 font-body text-body-md text-light-on-surface"><b>Fill in your company profile.</b> It takes a minute and decides which offerings you see.</span>
+        <Icon name="arrow_forward" className="text-[20px] text-light-primary" />
+      </Link>
+    )}
     <nav aria-label="Jaipur Technology group" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-sm">
       {links.map(([to, icon, label, note]) => (
         <Link key={to} to={to} className="jt-card p-gutter-md flex flex-col gap-1 hover:shadow-md transition-shadow duration-state-change">
@@ -44,6 +54,7 @@ function GroupShortcuts({ provider }) {
         </Link>
       ))}
     </nav>
+    </>
   );
 }
 
@@ -104,7 +115,7 @@ function CustomerDashboard() {
   ] : [];
   const visibility = (data?.projects || []).filter((p) => p.pillar === 'visibility');
   return (
-    <PageShell section="My Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
+    <PageShell section="My Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} aria-label="Messages" className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
       <Header eyebrow={`${TYPE_OF_ROLE.customer.toUpperCase()} · MY DASHBOARD`} title={`Welcome, ${user.name.split(' ')[0]}`}
         text="Your projects, orders, deliveries, services and applications in one place. Jaipur Technology runs everything for you and works with its partners behind the scenes. For anything at all, message us or open a support ticket." />
       <FormError error={error} />
@@ -303,8 +314,8 @@ function ProviderDashboard() {
   }
   const kinds = [...new Set((data?.listings || []).map((l) => l.kind))];
   return (
-    <PageShell section="Provider Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
-      <Header eyebrow={`${TYPE_OF_ROLE.provider.toUpperCase()} · ${prof?.providerKind === 'freelancer' ? 'FREELANCER' : 'ORGANIZATION'}`} title={prof?.orgName || user.company || user.name}
+    <PageShell section="Provider Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} aria-label="Messages" className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
+      <Header eyebrow={`${TYPE_OF_ROLE.provider.toUpperCase()} · ${prof?.providerKind === 'freelancer' ? 'ENGINEER OR FREELANCER' : 'SYSTEM HOUSE OR COMPANY'}`} title={prof?.orgName || user.company || user.name}
         text="Work Jaipur Technology sends you, the free tools that run your business, and everything you buy through the group. Every deal goes through Jaipur Technology, with papers and a quality check." />
       <FormError error={error} />
       <GroupShortcuts provider />
@@ -349,7 +360,7 @@ function ProviderDashboard() {
           <section className="jt-section-card">
             <h2 className="font-title text-title-lg text-light-on-surface">My provider profile</h2>
             <p className="font-body text-body-md text-light-on-surface">
-              {prof.providerKind === 'freelancer' ? 'Freelancer' : 'Organization'} · Offers: {prof.capabilities.map((c) => CAPABILITIES.find(([v]) => v === c)?.[1] || c).join(', ') || 'not set'}
+              {prof.providerKind === 'freelancer' ? 'Engineer or freelancer' : 'System house or company'} · Offers: {prof.capabilities.map((c) => CAPABILITIES.find(([v]) => v === c)?.[1] || c).join(', ') || 'not set'}
             </p>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               {prof.supportScopes.length ? `Support duties for Jaipur Technology: ${prof.supportScopes.map((c) => SUPPORT_SCOPES.find(([v]) => v === c)?.[1] || c).join(', ')}.` : 'No support duties. Jaipur Technology can give you some, for example hardware support or deliveries.'}

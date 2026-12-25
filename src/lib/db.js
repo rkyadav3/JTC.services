@@ -33,7 +33,7 @@ function check({ data, error }) {
 
 // Calls that only read data. Anything else may queue an email, so the app asks
 // the server to send queued emails a few seconds later (api/email/flush.js).
-const READ_ONLY = /^(my_|business_|deal_detail|partner_catalog_list|tools_info|inv_list|inv_moves_list|crm_list|crm_activities_for|hr_list|hr_attendance_month|b2b_settings|public_ecosystem|team_suggest_suppliers|admin_(problems|rfqs|rfq_detail|deals|engineer_requests|resale_orders|businesses)|get_|enquiry_detail|meeting_detail|list_meetings|public_|market_listings|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(requests|find_work|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
+const READ_ONLY = /^(my_|todo_list|business_|deal_detail|partner_catalog_list|tools_info|inv_list|inv_moves_list|crm_list|crm_activities_for|hr_list|hr_attendance_month|b2b_settings|public_ecosystem|team_suggest_suppliers|admin_(problems|rfqs|rfq_detail|deals|engineer_requests|resale_orders|businesses)|get_|enquiry_detail|meeting_detail|list_meetings|public_|market_listings|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(requests|find_work|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
 let flushTimer = null;
 export function kickEmail() {
   clearTimeout(flushTimer);
@@ -76,10 +76,11 @@ export function toUser(p, authUser) {
 }
 const toOffer = (o) => ({
   id: o.id, title: o.title, rate: o.rate, cap: o.cap, description: o.description, active: o.active, createdAt: o.created_at,
-  bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name } : { id: o.bank_id },
+  category: o.category || 'business_loan', audiences: o.audiences || ['client', 'system_house', 'freelancer'],
+  bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name, kind: o.bank.kind || 'bank' } : { id: o.bank_id },
 });
-const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active });
-const toCatalog = (c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body });
+const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active, kind: b.kind || 'bank' });
+const toCatalog = (c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null });
 
 // ---- public ----
 export async function getProfile(userId) {
@@ -97,7 +98,7 @@ export async function getBanks() {
   return check(await supabase.from('banks').select('*').eq('active', true).order('name')).map(toBank);
 }
 export async function getPublicOffers() {
-  const rows = check(await supabase.from('loan_offers').select('*, bank:banks(id, name, short_name, active)').eq('active', true).order('created_at'));
+  const rows = check(await supabase.from('loan_offers').select('*, bank:banks(id, name, short_name, kind, active)').eq('active', true).order('created_at'));
   return rows.filter((o) => o.bank?.active !== false).map(toOffer);
 }
 
@@ -116,7 +117,7 @@ export const deactivateMe = () => rpc('deactivate_me');
 
 // ---- partner ----
 export const partnerOverview = () => rpc('partner_overview');
-export const partnerSaveOffer = (o) => rpc('partner_save_offer', { p_id: o.id || null, p_title: o.title, p_rate: o.rate, p_cap: o.cap || '', p_description: o.description || '', p_active: o.active ?? true });
+export const partnerSaveOffer = (o) => rpc('partner_save_offer', { p_id: o.id || null, p_title: o.title, p_rate: o.rate, p_cap: o.cap || '', p_description: o.description || '', p_active: o.active ?? true, p_category: o.category || null });
 export const partnerSetOfferActive = (id, active) => rpc('partner_set_offer_active', { p_id: id, p_active: active });
 export const partnerDecide = (id, decision, note) => rpc('partner_decide', { p_id: id, p_decision: decision, p_note: note || '' });
 
@@ -126,12 +127,12 @@ export const adminRequests = (pillar = 'all') => rpc('admin_requests', { p_pilla
 export const adminUpdateEnquiry = (id, b) => rpc('admin_update_enquiry', { p_id: id, p_status: b.status ?? null, p_assigned_to: b.assignedTo ?? null, p_admin_note: b.adminNote ?? null, p_note: b.note || '' });
 export const adminRouteLoan = (id, note) => rpc('admin_route_loan', { p_id: id, p_note: note || '', p_bank_id: null });
 export const adminSetUser = (id, b) => rpc('admin_set_user', { p_id: id, p_role: b.role ?? null, p_active: b.active ?? null, p_bank_id: b.bankId ?? null });
-export const adminSaveOffer = (o) => rpc('admin_save_offer', { p_id: o.id || null, p_bank_id: o.bankId, p_title: o.title, p_rate: o.rate, p_cap: o.cap || '', p_description: o.description || '', p_active: o.active ?? true });
+export const adminSaveOffer = (o) => rpc('admin_save_offer', { p_id: o.id || null, p_bank_id: o.bankId, p_title: o.title, p_rate: o.rate, p_cap: o.cap || '', p_description: o.description || '', p_active: o.active ?? true, p_category: o.category || null, p_audiences: o.audiences || null });
 export const adminSetOfferActive = (id, active) => rpc('admin_set_offer_active', { p_id: id, p_active: active });
 export const adminSaveContent = (pillars) => rpc('admin_save_content', { p_pillars: pillars });
 export const adminResetContent = () => rpc('admin_reset_content');
 export async function adminOffers() {
-  return check(await supabase.from('loan_offers').select('*, bank:banks(id, name, short_name)').order('created_at')).map(toOffer);
+  return check(await supabase.from('loan_offers').select('*, bank:banks(id, name, short_name, kind)').order('created_at')).map(toOffer);
 }
 export async function adminBanks() {
   return check(await supabase.from('banks').select('*').order('name')).map(toBank);

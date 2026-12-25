@@ -51,7 +51,7 @@ export default function Signup() {
       if (data.user && data.user.identities?.length === 0) throw new Error('An account with this email already exists. Try logging in.');
       if (!data.session) { setConfirmSent(true); return; } // email confirmation is switched on
       await refresh();
-      navigate(`/${form.pillarInterest}`, { replace: true, state: { welcome: true } });
+      navigate('/welcome', { replace: true });
     } catch (err) {
       setError(friendly(err)); setFields({});
     } finally {

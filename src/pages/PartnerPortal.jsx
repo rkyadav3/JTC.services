@@ -15,8 +15,9 @@ import { StatTile } from '../components/Work.jsx';
 import { openLoanChat, openSupportChat, partnerStats } from '../lib/platform.js';
 import { UpcomingMeetings } from '../components/Meetings.jsx';
 import { ShowMore } from '../components/ShowMore.jsx';
+import { CATEGORY_LABEL, OFFER_CATEGORIES } from '../lib/offerings.js';
 
-const EMPTY_OFFER = { title: '', rate: '', cap: '', description: '' };
+const EMPTY_OFFER = { title: '', rate: '', cap: '', description: '', category: '' };
 
 export default function PartnerPortal() {
   const toast = useToast();
@@ -42,7 +43,7 @@ export default function PartnerPortal() {
     e.preventDefault();
     setOfferErr('');
     try {
-      await partnerSaveOffer(offer);
+      await partnerSaveOffer({ ...offer, category: offer.category || (data.bank?.kind === 'insurer' ? 'business_insurance' : 'business_loan') });
       setOffer(EMPTY_OFFER); setShowOffer(false);
       toast('Offer published to the Finance page.');
       load();
@@ -71,6 +72,7 @@ export default function PartnerPortal() {
 
   if (error) return <PageShell section="Bank Partner"><p className="text-light-error">{error}</p></PageShell>;
   if (!data) return <PageShell section="Bank Partner"><p className="text-light-on-surface-variant">Loading…</p></PageShell>;
+  const insurer = data.bank?.kind === 'insurer';
 
   const loans = data.loans.filter((l) => (filter === 'open' ? ['routed', 'term_sheet_issued'].includes(l.status) : filter === 'decided' ? ['approved', 'declined'].includes(l.status) : true));
   const openCount = data.loans.filter((l) => ['routed', 'term_sheet_issued'].includes(l.status)).length;
@@ -78,13 +80,13 @@ export default function PartnerPortal() {
   return (
     <PageShell section="Bank Partner" action={
       <>
-        <button type="button" onClick={() => setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>
+        <button type="button" onClick={() => setChat({ inbox: true })} aria-label="Messages" className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>
         <button type="button" onClick={() => setShowOffer((s) => !s)} className="jt-btn-primary bg-light-tertiary hover:bg-light-tertiary-container"><Icon name={showOffer ? 'close' : 'add'} /><span className="hidden sm:inline">{showOffer ? 'Close' : 'Post New Offer'}</span></button>
       </>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
-        <span className="font-mono text-label-sm text-light-tertiary">FINANCIER / BANK DESK · {data.bank.name.toUpperCase()}</span>
-        <h1 className="font-headline text-headline-lg text-light-on-surface">Partner Bank Portal</h1>
+        <span className="font-mono text-label-sm text-light-tertiary">{insurer ? 'INSURER DESK' : 'FINANCIER / BANK DESK'} · {data.bank.name.toUpperCase()}</span>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">{insurer ? 'Partner Insurer Portal' : 'Partner Bank Portal'}</h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">Review loan applications that Jaipur Technology has checked and sent to you, publish credit offers, and issue term sheets. You talk to applicants through Jaipur Technology, so their email and phone number are not shown.</p>
       </section>
 
@@ -107,11 +109,16 @@ export default function PartnerPortal() {
       {showOffer && (
         <section className="jt-card p-gutter-lg md:p-gutter-xl animate-fade-up">
           <form onSubmit={publish} className="flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-lg text-light-on-surface">New Credit Offer</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-              <Field label="Credit Product Name" htmlFor="offer-title"><input id="offer-title" required value={offer.title} onChange={(e) => setOffer({ ...offer, title: e.target.value })} placeholder="e.g. Plant Automation Term Loan" className="jt-input" /></Field>
-              <Field label="Interest Rate" htmlFor="offer-rate"><input id="offer-rate" required value={offer.rate} onChange={(e) => setOffer({ ...offer, rate: e.target.value })} placeholder="e.g. 8.6% p.a." className="jt-input" /></Field>
-              <Field label="Max Limit & Tenure" htmlFor="offer-cap"><input id="offer-cap" value={offer.cap} onChange={(e) => setOffer({ ...offer, cap: e.target.value })} placeholder="e.g. Up to ₹4 Cr · 48 mo" className="jt-input" /></Field>
+            <h2 className="font-title text-title-lg text-light-on-surface">{insurer ? 'New Insurance Offer' : 'New Credit Offer'}</h2>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+              <Field label="Category" htmlFor="offer-cat">
+                <select id="offer-cat" value={offer.category || (insurer ? 'business_insurance' : 'business_loan')} onChange={(e) => setOffer({ ...offer, category: e.target.value })} className="jt-input">
+                  {OFFER_CATEGORIES.filter((c) => (insurer ? c[2] === 'insurance' : c[2] === 'loan')).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+              </Field>
+              <Field label={insurer ? 'Product Name' : 'Credit Product Name'} htmlFor="offer-title"><input id="offer-title" required value={offer.title} onChange={(e) => setOffer({ ...offer, title: e.target.value })} placeholder={insurer ? 'e.g. Factory Fire Cover' : 'e.g. Plant Automation Term Loan'} className="jt-input" /></Field>
+              <Field label={insurer ? 'Premium' : 'Interest Rate'} htmlFor="offer-rate"><input id="offer-rate" required value={offer.rate} onChange={(e) => setOffer({ ...offer, rate: e.target.value })} placeholder={insurer ? 'e.g. From ₹9,500 a year' : 'e.g. 8.6% p.a.'} className="jt-input" /></Field>
+              <Field label={insurer ? 'Cover' : 'Max Limit & Tenure'} htmlFor="offer-cap"><input id="offer-cap" value={offer.cap} onChange={(e) => setOffer({ ...offer, cap: e.target.value })} placeholder="e.g. Up to ₹4 Cr · 48 mo" className="jt-input" /></Field>
             </div>
             <Field label="Short Description" htmlFor="offer-desc"><input id="offer-desc" value={offer.description} onChange={(e) => setOffer({ ...offer, description: e.target.value })} placeholder="Who it suits and what it finances" className="jt-input" maxLength={400} /></Field>
             <FormError error={offerErr} />
@@ -179,7 +186,7 @@ export default function PartnerPortal() {
                     <span className={`font-label text-label-sm ${o.active ? 'text-light-secondary' : 'text-light-on-surface-variant'}`}>{o.active ? 'Live' : 'Paused'}</span>
                   </div>
                   <h3 className="font-title text-title-md text-light-on-surface">{o.title}</h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{o.cap}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{CATEGORY_LABEL[o.category] || 'Loan'}{o.cap ? ` · ${o.cap}` : ''}</p>
                 </div>
                 <button type="button" onClick={() => toggleOffer(o)} className="jt-btn-soft self-start">{o.active ? 'Pause Offer' : 'Make Live'}</button>
               </article>

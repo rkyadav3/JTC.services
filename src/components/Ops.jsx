@@ -2,6 +2,7 @@
 // Rules R2.1 (forwarding), R4 (tracking), R5 (support), R7 (email), R1.6 (provider duties).
 import { useCallback, useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
+import { INSTITUTION_LABEL } from '../lib/offerings.js';
 import Segmented from './Segmented.jsx';
 import Drawer, { Modal } from './Drawer.jsx';
 import Timeline from './Timeline.jsx';
@@ -217,7 +218,7 @@ export function TrackingPanel({ onChat }) {
             <tbody className="divide-y divide-light-outline-variant">
               {data.banks.map((b) => (
                 <tr key={b.id}>
-                  <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{b.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{b.kind === 'nbfc' ? 'NBFC' : 'Bank'}{b.active ? '' : ' · inactive'}</p></td>
+                  <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{b.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{INSTITUTION_LABEL[b.kind] || 'Bank'}{b.active ? '' : ' · inactive'}</p></td>
                   {[b.officers, b.offersLive, b.waitingForTeam, b.awaitingBank, b.termSheets, b.approved, b.declined].map((v, i) => <td key={i} className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{v}</td>)}
                   <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{b.avgDecisionHours != null ? `${b.avgDecisionHours} h` : '—'}</td>
                 </tr>
@@ -280,7 +281,7 @@ function PersonDrawer({ id, onClose, onChat }) {
               <h3 className="font-label text-label-lg text-light-on-surface">Provider profile</h3>
               <Field label="Type" htmlFor="pp-kind">
                 <select id="pp-kind" value={duty.providerKind} disabled={user.role !== 'superadmin'} onChange={(e) => setDuty({ ...duty, providerKind: e.target.value })} className="jt-input">
-                  <option value="organization">Organization</option><option value="freelancer">Freelancer</option>
+                  <option value="organization">System house or company</option><option value="freelancer">Engineer or freelancer</option>
                 </select>
               </Field>
               <p className="font-label text-label-md">Offers</p>
@@ -825,7 +826,7 @@ export async function teamChatWith(person, setChat, toast) {
 }
 
 export const OPS_TABS = (role) => [
-  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['businesses', 'Businesses'],
+  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['businesses', 'Businesses'], ['offerings', 'Offerings'],
   ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['meetings', 'Meetings'], ['deliveries', 'Deliveries'],
   ['services', 'Services'], ['support', 'Support'], ['email', 'Email'], ['settings', 'Settings'],
   ...(role === 'superadmin' ? [['users', 'Users']] : []),

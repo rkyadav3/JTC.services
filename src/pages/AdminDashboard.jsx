@@ -20,6 +20,8 @@ import {
   TrackingPanel, teamChatWith, useTabParam,
 } from '../components/Ops.jsx';
 import { ShowMore } from '../components/ShowMore.jsx';
+import { OfferingsPanel } from '../components/OpsOfferings.jsx';
+import { AUDIENCES, AUDIENCE_SHORT, CATEGORY_LABEL, INSTITUTION_LABEL, OFFER_CATEGORIES } from '../lib/offerings.js';
 import { BusinessesPanel, CatalogPanel, DealsPanel, EngineersPanel, ProblemsPanel, SourcingPanel } from '../components/OpsB2B.jsx';
 
 const RUN_GROUP = Object.fromEntries(DIVISIONS.run.groups);
@@ -95,7 +97,7 @@ export default function AdminDashboard() {
   return (
     <PageShell section="Operations Center" action={
       <>
-        <button type="button" onClick={() => setChat({ inbox: true })} className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
+        <button type="button" onClick={() => setChat({ inbox: true })} aria-label="Chat" className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
         {isSuper && area === 'requests' && <a href="#offers" className="jt-btn-primary hidden sm:inline-flex"><Icon name="add_card" /><span>List Bank Offer</span></a>}
       </>
     }>
@@ -120,6 +122,7 @@ export default function AdminDashboard() {
       {area === 'engineers' && <EngineersPanel />}
       {area === 'catalog' && <CatalogPanel />}
       {area === 'businesses' && <BusinessesPanel />}
+      {area === 'offerings' && <OfferingsPanel />}
       {area === 'tracking' && <TrackingPanel onChat={chatWith} />}
       {area === 'orders' && <OrdersPanel onOpenThread={openThread} onChat={chatWith} />}
       {area === 'projects' && <ProjectsPanel onOpenThread={openThread} prefill={projectPrefill} />}
@@ -337,7 +340,7 @@ function InspectDrawer({ item, onClose, onUpdate, onRoute, onStartProject }) {
 function OffersPanel({ offers, banks, onChange }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ bankId: '', title: '', rate: '', cap: '' });
+  const [form, setForm] = useState({ bankId: '', title: '', rate: '', cap: '', category: 'business_loan', audiences: AUDIENCES.map(([v]) => v) });
   const [err, setErr] = useState('');
   useEffect(() => { if (!form.bankId && banks[0]) setForm((f) => ({ ...f, bankId: banks[0].id })); }, [banks]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -359,15 +362,26 @@ function OffersPanel({ offers, banks, onChange }) {
     <div className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
       <div className="flex items-start justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
         <div>
-          <h2 className="font-title text-title-lg text-light-on-surface">Financier / Bank Offers</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">Compact list of partner bank credit lines.</p>
+          <h2 className="font-title text-title-lg text-light-on-surface">Bank, NBFC & Insurance Offers</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Each offer has a category and shows only to the types of business you tick.</p>
         </div>
         <button type="button" onClick={() => setOpen((o) => !o)} className="jt-btn-soft shrink-0">{open ? 'Cancel' : '+ Add Offer'}</button>
       </div>
       {open && (
         <form onSubmit={submit} className="rounded bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm animate-fade-up">
-          <select aria-label="Bank" value={form.bankId} onChange={(e) => setForm({ ...form, bankId: e.target.value })} className="jt-input">{banks.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+          <select aria-label="Bank, NBFC or insurer" value={form.bankId} onChange={(e) => setForm({ ...form, bankId: e.target.value })} className="jt-input">{banks.map((b) => <option key={b.id} value={b.id}>{b.name} · {INSTITUTION_LABEL[b.kind] || 'Bank'}</option>)}</select>
           <input aria-label="Offer name" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Offer name" className="jt-input" />
+          <select aria-label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="jt-input">
+            <optgroup label="Loans and credit">{OFFER_CATEGORIES.filter((c) => c[2] === 'loan').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup>
+            <optgroup label="Insurance">{OFFER_CATEGORIES.filter((c) => c[2] === 'insurance').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</optgroup>
+          </select>
+          <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Who sees it">
+            {AUDIENCES.map(([v, l]) => (
+              <label key={v} className="inline-flex items-center gap-gutter-xs font-body text-body-sm">
+                <input type="checkbox" className="rounded" checked={form.audiences.includes(v)} onChange={(e) => setForm({ ...form, audiences: e.target.checked ? [...form.audiences, v] : form.audiences.filter((x) => x !== v) })} />{l}
+              </label>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-gutter-sm">
             <input aria-label="Rate" required value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} placeholder="Rate (e.g. 8.7% p.a.)" className="jt-input" />
             <input aria-label="Cap" value={form.cap} onChange={(e) => setForm({ ...form, cap: e.target.value })} placeholder="Cap (e.g. ₹2 Cr)" className="jt-input" />
@@ -385,7 +399,7 @@ function OffersPanel({ offers, banks, onChange }) {
             <li key={o.id} className={`py-gutter-sm flex items-center justify-between gap-gutter-sm ${o.active ? '' : 'opacity-60'}`}>
               <div className="min-w-0">
                 <p className="font-body text-body-md text-light-on-surface font-semibold truncate">{o.title}</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant truncate">{o.cap || o.bank.name}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant truncate">{CATEGORY_LABEL[o.category] || 'Loan'} · {o.bank.name || o.cap} · {o.audiences.map((a) => AUDIENCE_SHORT[a]).join(', ')}</p>
               </div>
               <div className="flex items-center gap-gutter-sm shrink-0">
                 <span className="font-mono text-label-sm text-light-secondary tabular-nums">{o.rate}</span>

@@ -14,6 +14,9 @@ import { MyListingsCard, PaymentDetailsCard } from '../components/ProfileMarket.
 
 import { ROLE_LABEL } from '../lib/platform.js';
 import { EmailPreferencesCard } from '../components/EmailPreferences.jsx';
+import { Link } from 'react-router-dom';
+import { typeLabel } from './Welcome.jsx';
+import { AUDIENCE_SHORT } from '../lib/offerings.js';
 const PREFS = [
   ['plcAlerts', 'PLC Alerts Automation Escalation', 'Send immediate SMS and email alerts for critical PLC-402 faults in the Run division.'],
   ['autoSave', 'Superadmin Drag-and-Drop Auto-Save', 'Automatically persist Card and Text Box edits across all four pillar pages.', 'superadmin'],
@@ -112,7 +115,7 @@ export default function Profile() {
 
   return (
     <PageShell section="Profile" action={
-      <button type="button" onClick={save} disabled={!dirty || busy} className="jt-btn-primary"><Icon name="save" /><span className="hidden sm:inline">Save Changes</span></button>
+      <button type="button" onClick={save} disabled={!dirty || busy} aria-label="Save Changes" className="jt-btn-primary"><Icon name="save" /><span className="hidden sm:inline">Save Changes</span></button>
     }>
       <section className="flex flex-col gap-gutter-xs animate-fade-up">
         <h1 className="font-headline text-headline-lg text-light-on-surface">Profile &amp; Account Settings</h1>
@@ -165,6 +168,21 @@ export default function Profile() {
 
       {['provider', 'staff', 'superadmin'].includes(user.role) && <MyListingsCard />}
       {user.role === 'provider' && <PaymentDetailsCard />}
+
+      {['customer', 'provider'].includes(user.role) && user.access && (
+        <section className="jt-section-card">
+          <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-title text-title-lg text-light-on-surface">Company Profile</h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">Your kind of business decides which offerings you see in Grow, Run, Visibility and Finance.</p>
+              <p className="font-body text-body-md text-light-on-surface">
+                {user.access.profileComplete ? <>{typeLabel(user.access.businessType)} · you see offerings for <b>{AUDIENCE_SHORT[user.access.audience] || 'Clients'}</b></> : 'Not filled in yet.'}
+              </p>
+            </div>
+            <Link to="/welcome?edit=1" className="jt-btn-primary">{user.access.profileComplete ? 'Check or Change' : 'Fill In Now'}</Link>
+          </div>
+        </section>
+      )}
 
       <EmailPreferencesCard />
 

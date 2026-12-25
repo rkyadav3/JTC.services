@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import { SectionOfferings } from '../components/Division.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
 import { CatalogLink, OfferingEnquiryForm, PillarHero, StageDemo, TONE, useCatalog, useHashScroll } from '../components/Division.jsx';
 import { DIVISIONS } from '../data/divisions.js';
@@ -31,6 +32,7 @@ export default function DivisionPage({ pillar }) {
       <a href="#enquiry" className={`jt-btn-primary hidden sm:inline-flex ${t.btn}`}><Icon name="description" /><span>{d.action}</span></a>
     }>
       <PillarHero pillar={pillar} count={items?.length} />
+      <SectionOfferings pillar={pillar} items={items} />
       <StageDemo pillar={pillar} />
       <CatalogLink pillar={pillar} count={items?.length} />
       <section id="enquiry" className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md scroll-mt-24 animate-fade-up">

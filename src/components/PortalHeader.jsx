@@ -48,6 +48,7 @@ export function UserMenu() {
       { to: '/problems', icon: 'report', label: 'Problems & Solutions' },
       { to: '/deals', icon: 'handshake', label: 'Deals' },
       { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
+      { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
       { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
       { to: '/business', icon: 'business', label: 'Business Profile' },
       { to: '/businesses', icon: 'hub', label: 'The JTC Group' },

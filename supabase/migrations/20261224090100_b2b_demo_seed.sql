@@ -237,6 +237,27 @@ begin
   insert into public.hr_leaves (owner_id, employee_id, from_on, to_on, kind, reason, status)
   select v_apex, id, current_date + 7, current_date + 8, 'casual', 'Family function', 'pending' from public.hr_employees where owner_id = v_apex and name = 'Rahul Saini';
 
+  -- v0.7: the demo businesses above have filled in their company profile
+  update public.business_profiles set profile_completed_at = coalesce(profile_completed_at, now()) where user_id in (select id from public.profiles where email like '%.example'
+    or email in ('sales@apexcontrols.in', 'services@jaipurmechatronics.in', 'vikram@aravalliprecision.in', 'meera@sitapuraauto.in'));
+
+  -- v0.7: kinds of institution and categories of offer (Finance), plus one NBFC and one insurer
+  update public.banks set kind = case short_name when 'HDFC' then 'private_bank' when 'ICICI' then 'private_bank' when 'SBI' then 'public_bank'
+                                                 when 'SIDBI' then 'development_bank' else kind end where short_name in ('HDFC', 'ICICI', 'SBI', 'SIDBI');
+  update public.loan_offers set category = case when title ilike '%working capital%' then 'working_capital' when title ilike '%machinery%' or title ilike '%equipment%' then 'machinery_loan'
+                                                else category end;
+  insert into public.banks (name, short_name, kind) values ('Rajasthan MSME Finance (demo NBFC)', 'RMF', 'nbfc'), ('Aravali General Insurance (demo)', 'AGI', 'insurer')
+  on conflict (name) do update set kind = excluded.kind;
+  delete from public.loan_offers where bank_id in (select id from public.banks where short_name in ('RMF', 'AGI'));
+  insert into public.loan_offers (bank_id, title, rate, cap, description, category, audiences)
+  select b.id, x.title, x.rate, x.cap, x.descr, x.cat, x.aud from public.banks b join (values
+    ('RMF', 'Invoice Discounting for Suppliers', '1.1% a month', 'Up to ₹50 Lakh · paid in 48 hours', 'Get paid against your approved invoices from large buyers.', 'invoice_finance', array['client', 'system_house', 'freelancer']),
+    ('RMF', 'Small Business Term Loan', '13.5% p.a.', 'Up to ₹25 Lakh · 36 months', 'Unsecured loan for tools, vehicles and working needs of small firms and freelancers.', 'msme_loan', array['system_house', 'freelancer']),
+    ('AGI', 'Factory Fire & Machinery Cover', 'From ₹9,500 a year', 'Sum insured up to ₹5 Cr', 'Covers your plant, machines and stock against fire, breakdown and natural disasters.', 'machinery_insurance', array['client', 'system_house']),
+    ('AGI', 'Marine Transit Cover', '0.08% of cargo value', 'Per shipment or yearly', 'Insures goods while they travel by road, rail, sea or air.', 'marine_insurance', array['client', 'system_house']),
+    ('AGI', 'Group Health Cover for Staff', 'From ₹4,200 per person a year', 'Up to ₹5 Lakh each', 'Health insurance for your team, managed from one place.', 'health_insurance', array['client', 'system_house', 'freelancer'])
+  ) as x(short, title, rate, cap, descr, cat, aud) on x.short = b.short_name;
+
   return 'B2B demo: 4 problems, 3 quote requests, 3 deals, 2 engineer visits, 5 partner catalog items and Apex Controls'' free tools';
 end $$;
 

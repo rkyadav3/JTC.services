@@ -1,5 +1,5 @@
-// Free business tools for Type 1: inventory, CRM and HRM (Rules R16).
-// Everything here is private to the business. Jaipur Technology cannot read it.
+// Free business tools (Rules R16): inventory, employees (HRM) and to-do notes for every business; clients (CRM) for Type 1.
+// Everything here is private to the business. The Jaipur Technology team sees only whether each tool is in use.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
@@ -17,34 +17,39 @@ import {
   hrMarkAttendance, hrSaveEmployee, hrSaveLeave, invList, invMove, invMoves, invSaveItem, myResaleOrders, toolsInfo,
 } from '../lib/b2b.js';
 import { formatDate, formatDateTime, rupees } from '../lib/format.js';
+import { useAuth } from '../lib/auth.jsx';
+import { todoDelete, todoList, todoSave } from '../lib/offerings.js';
 
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 export default function Tools() {
+  const { user } = useAuth();
+  const isProvider = user?.role === 'provider';
   const [tab, setTab] = useTabParam('overview');
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
-  const loadInfo = useCallback(() => toolsInfo().then(setInfo).catch((e) => setError(e.message)), []);
+  const loadInfo = useCallback(() => toolsInfo().then(setInfo).catch((e) => setError(user?.role === 'customer' && !user?.access ? 'Free tools for your business open here soon, once Jaipur Technology finishes its next update.' : e.message)), [user]);
   useEffect(() => { loadInfo(); }, [loadInfo, tab]);
   return (
     <PageShell section="Business Tools">
-      <PageIntro eyebrow="FREE FOR JAIPUR TECHNOLOGY PARTNERS · PRIVATE TO YOU" title="Run your business"
-        text={`Inventory, clients and your team in one place. Only your login can see this data in the portal; the Jaipur Technology team sees only whether you use each tool.${info?.feeRupees ? ` Maintenance fee: ${rupees(info.feeRupees)} a month.` : ' Free while you are a partner.'}`} />
-      <nav aria-label="Tools" className="overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['inventory', 'Inventory'], ['crm', 'Clients (CRM)'], ['hrm', 'Team (HRM)']]} /></nav>
+      <PageIntro eyebrow="FREE FOR JAIPUR TECHNOLOGY MEMBERS · PRIVATE TO YOU" title="Run your business"
+        text={`${isProvider ? 'Inventory, clients, your team and your notes' : 'Inventory, your team and your notes'} in one place. Only your login can see this data in the portal; the Jaipur Technology team sees only whether you use each tool.${info?.feeRupees ? ` Maintenance fee: ${rupees(info.feeRupees)} a month.` : ' Free while you are a member.'}`} />
+      <nav aria-label="Tools" className="overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['inventory', 'Billing & Inventory'], ...(isProvider ? [['crm', 'Clients (CRM)']] : []), ['hrm', 'Employees'], ['notes', 'To-Do & Notes']]} /></nav>
       <FormError error={error} />
       {tab === 'overview' && info && (
         <section className="grid grid-cols-2 lg:grid-cols-3 gap-gutter-md">
           <StatTile icon="inventory_2" label="Items in stock" value={info.inventory.items} note={info.inventory.low ? `${info.inventory.low} at or below reorder level` : 'All above reorder level'} tone={info.inventory.low ? 'text-warning' : 'text-success'} onClick={() => setTab('inventory')} />
           <StatTile icon="currency_rupee" label="Stock value at cost" value={rupees(info.inventory.stockValue)} onClick={() => setTab('inventory')} />
-          <StatTile icon="contacts" label="Contacts" value={info.crm.contacts} note={`${rupees(info.crm.openPipeline)} in open deals`} tone="text-light-secondary" onClick={() => setTab('crm')} />
-          <StatTile icon="task_alt" label="Tasks due" value={info.crm.tasksDue} tone={info.crm.tasksDue ? 'text-warning' : 'text-success'} onClick={() => setTab('crm')} />
+          {isProvider && <StatTile icon="contacts" label="Contacts" value={info.crm.contacts} note={`${rupees(info.crm.openPipeline)} in open deals`} tone="text-light-secondary" onClick={() => setTab('crm')} />}
+          {isProvider && <StatTile icon="task_alt" label="Tasks due" value={info.crm.tasksDue} tone={info.crm.tasksDue ? 'text-warning' : 'text-success'} onClick={() => setTab('crm')} />}
           <StatTile icon="groups" label="Team" value={info.hrm.employees} note={`${info.hrm.presentToday} present today`} tone="text-light-tertiary" onClick={() => setTab('hrm')} />
           <StatTile icon="beach_access" label="Leave to approve" value={info.hrm.leavesPending} onClick={() => setTab('hrm')} />
         </section>
       )}
       {tab === 'inventory' && <Inventory onChange={loadInfo} />}
-      {tab === 'crm' && <Crm onChange={loadInfo} />}
+      {tab === 'crm' && isProvider && <Crm onChange={loadInfo} />}
       {tab === 'hrm' && <Hrm onChange={loadInfo} />}
+      {tab === 'notes' && <Notes />}
     </PageShell>
   );
 }
@@ -400,6 +405,69 @@ function Hrm({ onChange }) {
           </form>
         )}
       </Modal>
+    </section>
+  );
+}
+
+// ───────── To-do and sticky notes ─────────
+
+const NOTE_COLORS = { yellow: 'bg-[#FFF5C2]', green: 'bg-[#DFF3E4]', blue: 'bg-[#DDEBFA]', pink: 'bg-[#FCE1EA]', gray: 'bg-[#EFEAE9]' };
+
+function Notes() {
+  const toast = useToast();
+  const [list, setList] = useState(null);
+  const [f, setF] = useState({ body: '', kind: 'todo', color: 'yellow', dueOn: '' });
+  const [show, setShow] = useState('open');
+  const load = useCallback(() => todoList().then(setList).catch((e) => toast(e.message, 'error')), [toast]);
+  useEffect(() => { load(); }, [load]);
+  const shown = (list || []).filter((n) => show === 'all' || (show === 'open' ? !n.done : n.done));
+  async function add(e) {
+    e.preventDefault();
+    try { await todoSave(f); setF({ ...f, body: '', dueOn: '' }); load(); } catch (err) { toast(err.message, 'error'); }
+  }
+  async function change(n, body) { try { await todoSave({ id: n.id, ...body }); load(); } catch (err) { toast(err.message, 'error'); } }
+  async function remove(n) { try { await todoDelete(n.id); toast('Deleted.'); load(); } catch (err) { toast(err.message, 'error'); } }
+  return (
+    <section className="jt-section-card">
+      <form onSubmit={add} className="flex flex-col gap-gutter-sm">
+        <label htmlFor="note-body" className="font-title text-title-md text-light-on-surface">Add a to-do or a note</label>
+        <textarea id="note-body" rows={2} maxLength={1000} required value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="jt-input" placeholder="Call the transporter about Friday's pickup" />
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <Segmented value={f.kind} onChange={(kind) => setF({ ...f, kind })} options={[['todo', 'To-do'], ['note', 'Note']]} />
+          {f.kind === 'todo' && <label className="inline-flex items-center gap-gutter-xs font-body text-body-sm">Due<input type="date" aria-label="Due on" value={f.dueOn} onChange={(e) => setF({ ...f, dueOn: e.target.value })} className="jt-input w-auto py-1" /></label>}
+          <span className="inline-flex items-center gap-1" role="group" aria-label="Colour">
+            {Object.keys(NOTE_COLORS).map((c) => (
+              <button key={c} type="button" aria-label={c} aria-pressed={f.color === c} onClick={() => setF({ ...f, color: c })}
+                className={`w-7 h-7 rounded-full border-2 ${NOTE_COLORS[c]} ${f.color === c ? 'border-light-primary' : 'border-transparent'}`} />
+            ))}
+          </span>
+          <button type="submit" className="jt-btn-primary ml-auto"><Icon name="add" />Add</button>
+        </div>
+      </form>
+      <div className="flex items-center justify-between gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
+        <Segmented value={show} onChange={setShow} options={[['open', 'Open'], ['done', 'Done'], ['all', 'All']]} />
+        <span className="font-body text-body-sm text-light-on-surface-variant">Only you can see these.</span>
+      </div>
+      {list && shown.length === 0 && <Empty>{show === 'done' ? 'Nothing done yet.' : 'Nothing here. Add your first to-do above.'}</Empty>}
+      <ShowMore items={shown} step={24} resetKey={show} label="notes">{(visible) => (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          {visible.map((n) => (
+            <li key={n.id} className={`${NOTE_COLORS[n.color]} rounded-lg p-gutter-md flex flex-col gap-gutter-sm shadow-sm ${n.done ? 'opacity-60' : ''}`}>
+              <div className="flex items-start gap-gutter-sm">
+                {n.kind === 'todo' && <input type="checkbox" aria-label="Done" checked={n.done} onChange={() => change(n, { done: !n.done })} className="mt-1 rounded" />}
+                <p className={`flex-1 font-body text-body-md text-light-on-surface whitespace-pre-line break-words ${n.done ? 'line-through' : ''}`}>{n.body}</p>
+              </div>
+              <div className="flex items-center justify-between gap-gutter-xs">
+                <span className={`font-label text-label-sm ${n.dueOn && !n.done && n.dueOn < today() ? 'text-light-error' : 'text-light-on-surface-variant'}`}>{n.dueOn ? `Due ${formatDate(n.dueOn)}` : n.kind === 'note' ? 'Note' : ''}</span>
+                <span className="flex items-center gap-1">
+                  <button type="button" aria-label={n.pinned ? 'Unpin' : 'Pin'} onClick={() => change(n, { pinned: !n.pinned })} className="p-1 rounded hover:bg-white/60"><Icon name="push_pin" fill={n.pinned} className="text-[18px]" /></button>
+                  <button type="button" aria-label="Delete" onClick={() => remove(n)} className="p-1 rounded hover:bg-white/60"><Icon name="delete" className="text-[18px]" /></button>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}</ShowMore>
     </section>
   );
 }

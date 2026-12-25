@@ -10,6 +10,8 @@ const PartnerLogin = lazy(() => import('./pages/PartnerLogin.jsx'));
 const DivisionPage = lazy(() => import('./pages/DivisionPage.jsx'));
 const Finance = lazy(() => import('./pages/Finance.jsx'));
 const Offerings = lazy(() => import('./pages/Offerings.jsx'));
+const OfferingPage = lazy(() => import('./pages/OfferingPage.jsx'));
+const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const MyRequests = lazy(() => import('./pages/MyRequests.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const PartnerPortal = lazy(() => import('./pages/PartnerPortal.jsx'));
@@ -22,6 +24,7 @@ const Support = lazy(() => import('./pages/Support.jsx'));
 const Meetings = lazy(() => import('./pages/Meetings.jsx'));
 const MeetingRoom = lazy(() => import('./pages/MeetingRoom.jsx'));
 import RequireRole, { Loading } from './components/RequireRole.jsx';
+import SectionGate from './components/SectionGate.jsx';
 const Problems = lazy(() => import('./pages/Problems.jsx'));
 const DealPage = lazy(() => import('./pages/Deals.jsx').then((m) => ({ default: m.DealPage })));
 const DealPaper = lazy(() => import('./pages/Deals.jsx').then((m) => ({ default: m.DealPaper })));
@@ -73,14 +76,19 @@ export default function App() {
         <Route path="/partner/login" element={<PartnerLogin />} />
         {/* The four sections and the marketplace are for signed-in businesses only (Rules R11.1) */}
         <Route path="/home" element={need(EVERYONE, <Home />)} />
-        <Route path="/grow" element={need(EVERYONE, <DivisionPage key="grow" pillar="grow" />)} />
-        <Route path="/run" element={need(EVERYONE, <DivisionPage key="run" pillar="run" />)} />
-        <Route path="/visibility" element={need(EVERYONE, <DivisionPage key="visibility" pillar="visibility" />)} />
-        <Route path="/finance" element={need(EVERYONE, <Finance />)} />
-        <Route path="/grow/offerings" element={need(EVERYONE, <Offerings key="grow" pillar="grow" />)} />
-        <Route path="/run/offerings" element={need(EVERYONE, <Offerings key="run" pillar="run" />)} />
-        <Route path="/visibility/offerings" element={need(EVERYONE, <Offerings key="visibility" pillar="visibility" />)} />
-        <Route path="/finance/offerings" element={need(EVERYONE, <Offerings key="finance" pillar="finance" />)} />
+        <Route path="/grow" element={need(EVERYONE, <SectionGate pillar="grow"><DivisionPage key="grow" pillar="grow" /></SectionGate>)} />
+        <Route path="/run" element={need(EVERYONE, <SectionGate pillar="run"><DivisionPage key="run" pillar="run" /></SectionGate>)} />
+        <Route path="/visibility" element={need(EVERYONE, <SectionGate pillar="visibility"><DivisionPage key="visibility" pillar="visibility" /></SectionGate>)} />
+        <Route path="/finance" element={need(EVERYONE, <SectionGate pillar="finance"><Finance /></SectionGate>)} />
+        <Route path="/grow/offerings" element={need(EVERYONE, <SectionGate pillar="grow"><Offerings key="grow" pillar="grow" /></SectionGate>)} />
+        <Route path="/run/offerings" element={need(EVERYONE, <SectionGate pillar="run"><Offerings key="run" pillar="run" /></SectionGate>)} />
+        <Route path="/visibility/offerings" element={need(EVERYONE, <SectionGate pillar="visibility"><Offerings key="visibility" pillar="visibility" /></SectionGate>)} />
+        <Route path="/finance/offerings" element={need(EVERYONE, <SectionGate pillar="finance"><Offerings key="finance" pillar="finance" /></SectionGate>)} />
+        <Route path="/grow/offerings/:key" element={need(EVERYONE, <SectionGate pillar="grow"><OfferingPage key="grow" pillar="grow" /></SectionGate>)} />
+        <Route path="/run/offerings/:key" element={need(EVERYONE, <SectionGate pillar="run"><OfferingPage key="run" pillar="run" /></SectionGate>)} />
+        <Route path="/visibility/offerings/:key" element={need(EVERYONE, <SectionGate pillar="visibility"><OfferingPage key="visibility" pillar="visibility" /></SectionGate>)} />
+        <Route path="/finance/offerings/:key" element={need(EVERYONE, <SectionGate pillar="finance"><OfferingPage key="finance" pillar="finance" /></SectionGate>)} />
+        <Route path="/welcome" element={need(BUSINESS, <Welcome />)} />
         <Route path="/marketplace" element={need(EVERYONE, <Marketplace />)} />
         <Route path="/problems" element={need(BUSINESS, <Problems />)} />
         <Route path="/deals" element={need(BUSINESS, <DealsList />)} />
@@ -89,7 +97,7 @@ export default function App() {
         <Route path="/quotes" element={need(BUSINESS, <Quotes />)} />
         <Route path="/engineers" element={need(BUSINESS, <Engineers />)} />
         <Route path="/resell" element={need(['provider'], <Resell />)} />
-        <Route path="/tools" element={need(['provider'], <Tools />)} />
+        <Route path="/tools" element={need(BUSINESS, <Tools />)} />
         <Route path="/business" element={need(BUSINESS, <MyBusiness />)} />
         <Route path="/business/:slug" element={need(EVERYONE, <BusinessView />)} />
         <Route path="/businesses" element={need(EVERYONE, <Directory />)} />

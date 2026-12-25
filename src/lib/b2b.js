@@ -98,7 +98,7 @@ export const adminSaveB2bSettings = (p) => rpc('admin_save_b2b_settings', { p })
 export const PROBLEM_CATEGORIES = [['hardware', 'Hardware'], ['software', 'Software'], ['operations', 'Operations'], ['people', 'People and HR'],
   ['finance', 'Money and finance'], ['marketing', 'Sales and marketing'], ['compliance', 'Compliance'], ['other', 'Something else']];
 export const SOURCING_CATEGORIES = [['hardware', 'Hardware'], ['software', 'Software'], ['service', 'Service'], ['integration', 'System integration'], ['visibility', 'Visibility & SEO']];
-export const BUSINESS_TYPES = [['manufacturer', 'Manufacturer'], ['vendor', 'Vendor'], ['system_house', 'System house'], ['freelancer', 'Freelancer'],
+export const BUSINESS_TYPES = [['manufacturer', 'Manufacturer'], ['vendor', 'Vendor'], ['system_house', 'System house'], ['company', 'Company'], ['engineer', 'Engineer'], ['freelancer', 'Freelancer'],
   ['service_company', 'Service company'], ['trader', 'Trader'], ['startup', 'Startup'], ['other', 'Other']];
 export const ENGINEER_PURPOSES = [['inspection', 'Inspection'], ['installation', 'Installation'], ['repair', 'Repair'], ['maintenance', 'Maintenance'],
   ['consultation', 'Consultation'], ['quality_check', 'Quality check'], ['training', 'Training'], ['other', 'Something else']];

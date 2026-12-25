@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase.js';
 import { getProfile, toUser, touchLastSeen } from './db.js';
+import { myAccess } from './offerings.js';
 
 const AuthContext = createContext(null);
 
@@ -34,6 +35,8 @@ export function AuthProvider({ children }) {
         return null;
       }
       const u = toUser(profile, session.user);
+      // Which sections this login may open (Rules R17). Null until the v0.7 schema has run: then nothing is hidden.
+      u.access = await myAccess().catch(() => null);
       setUser(u);
       touchLastSeen();
       return u;
@@ -84,6 +87,8 @@ export const useAuth = () => useContext(AuthContext);
 
 export function homeFor(user) {
   if (!user) return '/';
+  // A business that has not filled in its company profile yet starts there (Rules R17.6)
+  if (['customer', 'provider'].includes(user.role) && user.access && user.access.profileComplete === false) return '/welcome';
   if (user.role === 'superadmin' || user.role === 'staff') return '/admin';
   if (user.role === 'partner') return '/partner';
   if (user.role === 'provider') return '/dashboard';

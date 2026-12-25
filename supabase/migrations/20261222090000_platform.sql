@@ -35,7 +35,7 @@ end $$;
 
 alter table public.banks add column if not exists kind text not null default 'bank';
 alter table public.banks drop constraint if exists banks_kind_check;
-alter table public.banks add constraint banks_kind_check check (kind in ('bank', 'nbfc'));
+alter table public.banks add constraint banks_kind_check check (kind in ('bank', 'public_bank', 'private_bank', 'cooperative_bank', 'small_finance_bank', 'development_bank', 'nbfc', 'insurer'));
 
 -- One row of company settings, edited by the Superadmin
 create table if not exists public.platform_settings (

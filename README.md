@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.6: the B2B ecosystem)
+# Jaipur Technology Portal (v0.7: offerings by kind of business)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -19,7 +19,17 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-## What's new in v0.6: the Jaipur Technology group
+## What's new in v0.7: offerings by kind of business
+
+- **Company profile at first login** (`/welcome`): each business says what kind of business it is. That decides which offerings it sees: clients, system houses and companies, or engineers and freelancers. It can be changed any time in Profile & Settings. Existing accounts see it once after signing in and can choose "Do this later".
+- **A full page for every offering** (`/run/offerings/company-website` and so on), opened straight from each section, with how it helps, how it runs, what the business gets and an enquiry form.
+- **Operations Center → Offerings** (Superadmin): add, edit, delete and switch off offerings in Grow, Run, Visibility and Finance, write their full pages, and pick which kinds of business see each offering and each section.
+- **New offerings** from Vikram Sir's list: Company Website, Ecommerce Website, GPS & Camera Attendance, Employee Management, To-Do & Sticky Notes, Scrap Management, Deadstock Clearance, Hire Service Resources, Exhibition Support, Specific Presentation, AI Visibility Search, Visual Defect Detection and five AI chat offerings.
+- **Finance for every kind of bank and insurer**: each institution has a kind and each offer a category, with filters for banks, NBFCs and insurance on the Finance page.
+- **Free tools for every business**: billing and inventory, employees and a private to-do list; the client CRM stays with Type 1.
+- Rules.md section 17 has the rules.
+
+## What was new in v0.6: the Jaipur Technology group
 
 The portal is now a business-to-business group. Every deal runs through Jaipur Technology (see `Rules.md` sections 11 to 16).
 
