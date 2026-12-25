@@ -12,9 +12,9 @@ import { myBusiness, saveMyBusiness } from '../lib/b2b.js';
 
 export const KINDS = [
   { id: 'client', icon: 'factory', title: 'We use or buy solutions', text: 'Manufacturers, traders, service businesses and startups that need things done.',
-    types: [['manufacturer', 'Manufacturer'], ['trader', 'Trader or distributor'], ['service_company', 'Service company'], ['startup', 'Startup'], ['other', 'Something else']] },
-  { id: 'system_house', icon: 'domain', title: 'We provide solutions as a company', text: 'System houses, solution companies and vendors that build or supply for others.',
-    types: [['system_house', 'System house'], ['company', 'Solution company'], ['vendor', 'Vendor or supplier']] },
+    types: [['manufacturer', 'Manufacturer'], ['trader', 'Trader'], ['service_company', 'Service company'], ['startup', 'Startup'], ['other', 'Something else']] },
+  { id: 'system_house', icon: 'domain', title: 'We provide solutions as a company', text: 'System houses and SIs, solution companies, vendors and dealers that build, supply or sell for others.',
+    types: [['system_house', 'System house or SI'], ['company', 'Solution company'], ['vendor', 'Vendor or supplier'], ['dealer', 'Dealer or distributor']] },
   { id: 'freelancer', icon: 'engineering', title: 'I provide solutions myself', text: 'Engineers and freelancers who work for clients on their own.',
     types: [['engineer', 'Engineer'], ['freelancer', 'Freelancer']] },
 ];
@@ -48,7 +48,7 @@ export default function Welcome() {
       await refresh();
       toast(editing ? 'Company profile saved. Your offerings are updated.' : 'Thanks. Your offerings are ready.');
       done();
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) { setError(f.businessType === 'dealer' && !/Enter|name/i.test(err.message) ? 'Dealer or distributor opens after Jaipur Technology’s next update. Pick Vendor or supplier for now and change it later.' : err.message); } finally { setBusy(false); }
   }
 
   return (

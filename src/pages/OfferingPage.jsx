@@ -8,6 +8,7 @@ import { CapitalEnquiry, OfferingCards, OfferingEnquiryForm, TONE, useCatalog } 
 export { OfferingCards };
 import { DIVISIONS } from '../data/divisions.js';
 import { SECTION_GROUPS } from '../lib/offerings.js';
+import { OfferingPrices } from '../components/OfferingPrices.jsx';
 
 // For offerings the Superadmin has not written a full page for yet
 const DEFAULT_STEPS = [
@@ -84,6 +85,8 @@ export default function OfferingPage({ pillar }) {
                 </ul>
               </section>
             )}
+
+            <OfferingPrices item={item} />
 
             <section id="enquire" className="scroll-mt-24">
               {pillar === 'finance'

@@ -259,11 +259,11 @@ Every tracked item has a reference number, a status and a dated history of who c
 
 | Group | Kinds of business |
 |---|---|
-| Clients | Manufacturer, trader or distributor, service company, startup, something else |
+| Clients | Manufacturer, trader, service company, startup, something else |
 | Engineers & freelancers | Engineer, freelancer |
 | System houses & SIs | System house or system integrator |
 | Companies | Solution company |
-| Vendors | Vendor or supplier |
+| Vendors & dealers | Vendor or supplier, dealer or distributor (v0.9) |
 
 Until the profile is filled in, a customer login counts as a client and a provider login as a system house (or as an engineer if it applied as one). A business can change its profile any time in Profile & Settings, and its offerings change at once. Before v0.8, system houses, companies and vendors were one group; everything that group could see stays visible to all three until the Superadmin changes it. *Enforced:* `my_audience()`, `audience_of_type()`, `save_my_business()`, `business_profiles.profile_completed_at`, the one-time mark "v0.8 split system houses" in `schema_marks`.
 
@@ -282,4 +282,12 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R18.1 Every listing has a section and a "Who sees it" choice.** Whoever lists a service, software, hardware or product (a provider in the Pines or Vendor Console, a reseller, or the Jaipur Technology team) picks the section page it also appears on (Grow, Run, Visibility, Finance, or the marketplace only) and ticks which of the five groups can see it. Listings made before v0.8 stay visible to every group. *Enforced:* `listings.pillar`, `listings.audiences`, `save_listing()` (at least one group).
 
 **R18.2 A hidden listing is hidden everywhere.** A business that is not ticked on a listing cannot see it in the marketplace, on a section page or through a direct link, and cannot order it, enquire about it or ask about it in chat. A section the business cannot open shows no listings. The seller and the Jaipur Technology team always see it; bank and insurer officers see what they saw before. *Enforced:* read rule "live listings are public", `market_listings()`, triggers `market_requests_access_check` and `chat_threads_listing_access_check`.
+
+## 19. Price list (MRP) for offerings (v0.9)
+
+**R19.1 The Superadmin sets each kind of business's price.** For every offering, the Superadmin adds one or more plans for each of the five kinds of business: plan name, price in rupees, billing (one time, monthly, quarterly, half-yearly or yearly), GST rate (0, 3, 5, 12, 18, 28 or 40%), whether the price already includes GST, an optional one-time setup fee, an optional minimum term, what the plan includes and a note. Staff can look but not change. Nothing is priced until the Superadmin enters it. *Enforced:* `offering_plans`, `admin_save_offering_plan()`, `admin_delete_offering_plan()` (Superadmin only; nobody writes the table directly).
+
+**R19.2 A business reads only its own kind's prices.** A business sees the active plans for its own kind of business, and only for offerings and sections it can open. It cannot read another kind's price through any screen or through the API. Bank and insurer officers and visitors read no prices. The team reads every price and sees all kinds side by side on the Price List page. *Enforced:* read rule "own kind or team" on `offering_plans`.
+
+**R19.3 GST is always spelled out.** Every price says whether GST is included. A price that includes GST shows the GST in it and the amount before GST; a price that does not shows the GST and the total with GST. The amounts are worked out by the database so every screen shows the same figures. An offering with no price yet says "Price not set yet" and invites an enquiry. *Enforced:* generated columns `base_rupees`, `gst_rupees`, `total_rupees`.
 

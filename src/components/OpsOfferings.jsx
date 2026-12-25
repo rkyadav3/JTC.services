@@ -11,6 +11,7 @@ import { ShowMore } from './ShowMore.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { adminBanks } from '../lib/db.js';
 import AudiencePicker from './AudiencePicker.jsx';
+import { PricesManager } from './OfferingPrices.jsx';
 import {
   adminCatalog, adminDeleteCatalogItem, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
   INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS,
@@ -40,6 +41,7 @@ export function OfferingsPanel() {
   const [showOff, setShowOff] = useState(true);
   const [q, setQ] = useState('');
   const [form, setForm] = useState(null);
+  const [pricing, setPricing] = useState(null);
   const [err, setErr] = useState('');
   const groups = SECTION_GROUPS[pillar];
   const groupLabel = Object.fromEntries(groups);
@@ -133,6 +135,7 @@ export function OfferingsPanel() {
               <div className="flex items-center gap-gutter-sm shrink-0 self-end sm:self-auto">
                 <span className={`font-label text-label-sm ${it.active ? 'text-success' : 'text-light-on-surface-variant'}`}>{it.active ? 'On' : 'Off'}</span>
                 <Switch on={it.active} onClick={() => toggle(it)} label={`${it.title} on or off`} disabled={!isSuper} />
+                <button type="button" onClick={() => setPricing(it)} aria-label={`Prices for ${it.title}`} className="jt-btn-soft"><Icon name="sell" />Prices</button>
                 {isSuper && <button type="button" onClick={() => setForm(toForm(it, pillar))} className="jt-btn-soft">Edit</button>}
               </div>
             </li>
@@ -141,6 +144,10 @@ export function OfferingsPanel() {
       )}</ShowMore>
 
       {pillar === 'finance' && <InstitutionsPanel isSuper={isSuper} />}
+
+      <Modal open={!!pricing} title={pricing ? `Prices: ${pricing.title}` : ''} onClose={() => setPricing(null)}>
+        {pricing && <PricesManager item={pricing} />}
+      </Modal>
 
       <Modal open={!!form} title={form?.id ? `Edit ${form.title}` : 'New offering'} onClose={() => setForm(null)}>
         {form && (

@@ -3,7 +3,7 @@
 import { rpc } from './db.js';
 import { supabase } from './supabase.js';
 
-export const AUDIENCES = [['client', 'Clients'], ['freelancer', 'Engineers & freelancers'], ['system_house', 'System houses & SIs'], ['company', 'Companies'], ['vendor', 'Vendors']];
+export const AUDIENCES = [['client', 'Clients'], ['freelancer', 'Engineers & freelancers'], ['system_house', 'System houses & SIs'], ['company', 'Companies'], ['vendor', 'Vendors & dealers']];
 export const AUDIENCE_SHORT = { client: 'Clients', freelancer: 'Engineers', system_house: 'SIs', company: 'Companies', vendor: 'Vendors' };
 export const ALL_AUDIENCES = AUDIENCES.map(([v]) => v);
 export const PILLARS = [['grow', 'Grow'], ['run', 'Run'], ['visibility', 'Visibility'], ['finance', 'Finance']];
@@ -62,3 +62,33 @@ export const adminSaveBank = (p) => rpc('admin_save_bank', { p });
 export const todoList = () => rpc('todo_list');
 export const todoSave = (p) => rpc('todo_save', { p });
 export const todoDelete = (id) => rpc('todo_delete', { p_id: id });
+
+// ───────────── Price list (v0.9, Rules R19): plans per offering and per kind of business ─────────────
+export const BILLING = [['one_time', 'One time', ''], ['monthly', 'Monthly', 'a month'], ['quarterly', 'Quarterly', 'a quarter'],
+  ['half_yearly', 'Half-yearly', 'every 6 months'], ['yearly', 'Yearly', 'a year']];
+export const BILLING_PER = Object.fromEntries(BILLING.map(([v, , per]) => [v, per]));
+export const GST_RATES = [0, 3, 5, 12, 18, 28, 40];
+const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
+export const rupees = (n) => `₹${inr.format(Number(n || 0))}`;
+
+const toPlan = (r) => ({
+  id: r.id, itemId: r.item_id, audience: r.audience, planName: r.plan_name, price: Number(r.price_rupees), billing: r.billing,
+  gstPct: Number(r.gst_pct), includesGst: r.price_includes_gst, setupFee: Number(r.setup_fee_rupees), minMonths: r.min_months,
+  features: r.features ? r.features.split('\n').map((x) => x.trim()).filter(Boolean) : [], note: r.note, sort: r.sort, active: r.active,
+  base: Number(r.base_rupees), gst: Number(r.gst_rupees), total: Number(r.total_rupees), updatedAt: r.updated_at, updatedBy: r.updated_by_name,
+  item: r.item ? { id: r.item.id, pillar: r.item.pillar, key: r.item.key, title: r.item.title, icon: r.item.icon, group: r.item.item_group } : null,
+});
+// The price list needs the v0.9 database update. Before it runs these return null, and screens say prices come later.
+const notReady = (e) => /offering_plans|42P01|PGRST20[05]|schema cache/i.test(`${e?.code} ${e?.message}`);
+export async function offeringPlans(itemId) {
+  const { data, error } = await supabase.from('offering_plans').select('*').eq('item_id', itemId).order('audience').order('sort');
+  if (error) { if (notReady(error)) return null; throw new Error(error.message); }
+  return data.map(toPlan);
+}
+export async function allPlans() {
+  const { data, error } = await supabase.from('offering_plans').select('*, item:catalog_items(id, pillar, key, title, icon, item_group, sort)').order('sort');
+  if (error) { if (notReady(error)) return null; throw new Error(error.message); }
+  return data.map(toPlan);
+}
+export const adminSavePlan = (p) => rpc('admin_save_offering_plan', { p });
+export const adminDeletePlan = (id) => rpc('admin_delete_offering_plan', { p_id: id });

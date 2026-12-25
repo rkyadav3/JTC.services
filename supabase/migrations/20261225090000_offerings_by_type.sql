@@ -57,7 +57,7 @@ alter table public.loan_offers add constraint loan_offers_audiences_check
 -- Engineer and company profiles (the table comes from Part 7, which runs before this part)
 alter table public.business_profiles drop constraint if exists business_profiles_business_type_check;
 alter table public.business_profiles add constraint business_profiles_business_type_check check (business_type in
-  ('manufacturer', 'vendor', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other'));
+  ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other'));
 
 -- Personal to-do list and sticky notes: private to each login
 create table if not exists public.todo_notes (
@@ -82,6 +82,7 @@ create policy "owner only" on public.todo_notes for select using (owner_id = (se
 create or replace function public.audience_of_type(p_type text) returns text
 language sql immutable as $$
   select case when p_type in ('system_house', 'company', 'vendor') then p_type
+              when p_type = 'dealer' then 'vendor'
               when p_type in ('engineer', 'freelancer') then 'freelancer'
               else 'client' end
 $$;

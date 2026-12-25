@@ -12,6 +12,7 @@ const Finance = lazy(() => import('./pages/Finance.jsx'));
 const Offerings = lazy(() => import('./pages/Offerings.jsx'));
 const OfferingPage = lazy(() => import('./pages/OfferingPage.jsx'));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
+const PriceList = lazy(() => import('./pages/PriceList.jsx'));
 const MyRequests = lazy(() => import('./pages/MyRequests.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const PartnerPortal = lazy(() => import('./pages/PartnerPortal.jsx'));
@@ -98,6 +99,7 @@ export default function App() {
         <Route path="/engineers" element={need(BUSINESS, <Engineers />)} />
         <Route path="/resell" element={need(['provider'], <Resell />)} />
         <Route path="/tools" element={need(BUSINESS, <Tools />)} />
+        <Route path="/pricing" element={need([...BUSINESS, 'staff', 'superadmin'], <PriceList />)} />
         <Route path="/business" element={need(BUSINESS, <MyBusiness />)} />
         <Route path="/business/:slug" element={need(EVERYONE, <BusinessView />)} />
         <Route path="/businesses" element={need(EVERYONE, <Directory />)} />

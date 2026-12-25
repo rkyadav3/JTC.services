@@ -679,7 +679,7 @@ begin
   me := public.require_role(array['customer', 'provider']);
   b := public.ensure_business(me.id);
   if char_length(v_name) < 2 then raise exception 'Enter your business name.' using errcode = '22023'; end if;
-  if coalesce(p ->> 'businessType', b.business_type) not in ('manufacturer', 'vendor', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other') then
+  if coalesce(p ->> 'businessType', b.business_type) not in ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other') then
     raise exception 'Pick a business type from the list.' using errcode = '22023';
   end if;
   update public.business_profiles set

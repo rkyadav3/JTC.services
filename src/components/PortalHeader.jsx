@@ -49,6 +49,7 @@ export function UserMenu() {
       { to: '/deals', icon: 'handshake', label: 'Deals' },
       { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
       { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
+      { to: '/pricing', icon: 'sell', label: 'Price List' },
       { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
       { to: '/business', icon: 'business', label: 'Business Profile' },
       { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
@@ -59,6 +60,7 @@ export function UserMenu() {
     provider: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
       { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
+      { to: '/pricing', icon: 'sell', label: 'Price List' },
       { to: '/quotes', icon: 'request_quote', label: 'Quote Requests' },
       { to: '/deals', icon: 'handshake', label: 'Deals' },
       { to: '/resell', icon: 'sell', label: 'Resell JTC Products' },
@@ -80,6 +82,7 @@ export function UserMenu() {
     team: [
       { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
       { to: '/home', icon: 'apps', label: 'Portal Home' },
+      { to: '/pricing', icon: 'sell', label: 'Price List (MRP)' },
       msgs, meet, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
       { to: '/businesses', icon: 'hub', label: 'The JTC Group' },

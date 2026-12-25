@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.8: who sees what, for five kinds of business)
+# Jaipur Technology Portal (v0.9: price list for offerings)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -19,7 +19,14 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-## What's new in v0.8: who sees what
+## What's new in v0.9: price list (MRP)
+
+- **Prices per kind of business**: in Operations Center → Offerings, each offering has a Prices button. The Superadmin adds plans for clients, engineers, SIs, companies and vendors or dealers, with price, billing, GST rate, GST included or not, setup fee and minimum term.
+- **Price List page** (`/pricing`): a business sees its own prices section by section; the team sees every kind side by side. Each offering's page shows its Plans & Prices.
+- **Dealers**: "Dealer or distributor" is a new kind of business, counted with vendors.
+- **Database update on its own**: `supabase/migrations/20261225150000_offering_prices.sql` can be run alone on a v0.8 database. The full schema file includes it too. Rules.md section 19 has the rules.
+
+## What was new in v0.8: who sees what
 
 - **Five kinds of business** instead of three: clients, engineers and freelancers, system houses and SIs, companies, and vendors. Every offering, section, finance offer and listing can be shown to any of them. Anything that system houses saw before stays visible to companies and vendors too until it is changed.
 - **Who sees it on listings**: the Pines and Vendor Consoles and the reseller form now have a Section choice (Grow, Run, Visibility or Finance) and Who sees it tick boxes. The Finance page shows its listings too.
