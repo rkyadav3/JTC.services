@@ -6,6 +6,8 @@ import { supabase } from './supabase.js';
 // Business profiles and growth (R11)
 export const myBusiness = () => rpc('my_business');
 export const saveMyBusiness = (p) => rpc('save_my_business', { p });
+export const saveMyWork = (p) => rpc('save_my_work', { p: { ...p, year: p.year === '' ? null : p.year } });
+export const deleteMyWork = (id) => rpc('delete_my_work', { p_id: id });
 export const saveGrowth = (p) => rpc('save_growth', { p });
 export const deleteGrowth = (month) => rpc('delete_growth', { p_month: month });
 export const businessView = (slug) => rpc('business_view', { p_slug: slug });

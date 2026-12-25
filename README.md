@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.9: price list for offerings)
+# Jaipur Technology Portal (v0.10: member profile pages and registration type)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -18,6 +18,13 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 | **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team (staff). | `/admin` Operations Center: Requests, Tracking (every provider, bank and customer and where their work stands), Orders, Projects, Deliveries, Services, Support, Email, Settings, and Users (Superadmin only). |
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
+
+## What's new in v0.10: member profiles and registration type
+
+- Sign-up asks what you are registering as (Company, SI, Vendor, Dealer or Distributor, Engineer, Client), a description and an address. "Primary Service Interest" is removed.
+- Every member's profile page shows what they offer and the work they have done. The full address stays with the member and the team.
+- Menus are grouped and fit each kind of user. All Offerings is shown as cards.
+- Database: run `supabase/migrations/20261225190000_member_profiles.sql` once on a v0.9 database (or the whole schema file). The site works before it runs; the address and work-done parts start after it.
 
 ## What's new in v0.9: price list (MRP)
 

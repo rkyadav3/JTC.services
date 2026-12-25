@@ -9,6 +9,7 @@ import { Field, FormError } from '../components/Field.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { myBusiness, saveMyBusiness } from '../lib/b2b.js';
+import { supabase } from '../lib/supabase.js';
 
 export const KINDS = [
   { id: 'client', icon: 'factory', title: 'We use or buy solutions', text: 'Manufacturers, traders, service businesses and startups that need things done.',
@@ -32,8 +33,12 @@ export default function Welcome() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    myBusiness().then((b) => setF({ name: b.name || user?.company || '', businessType: b.businessType || 'manufacturer', city: b.city || '', industry: b.industry || '',
-      teamSize: b.teamSize ?? '', about: b.about || '', foundedYear: b.foundedYear ?? '' }))
+    // What they gave at registration fills any gaps (before the v0.10 database update it is only kept on the login)
+    Promise.all([myBusiness(), supabase.auth.getUser().then((r) => r.data?.user?.user_metadata || {}).catch(() => ({}))])
+      .then(([b, meta]) => setF({ name: b.name || user?.company || '',
+        businessType: (!b.profileComplete && KINDS.some((k) => k.types.some(([v]) => v === meta.business_type)) ? meta.business_type : b.businessType) || 'manufacturer',
+        city: b.city || meta.city || '', industry: b.industry || '', teamSize: b.teamSize ?? '', about: b.about || meta.about || '',
+        address: b.address || meta.address || '', foundedYear: b.foundedYear ?? '' }))
       .catch((e) => setError(e.message.includes('my_business') ? 'The company profile needs the latest Supabase schema. Ask the Superadmin to run it.' : e.message));
   }, [user?.company]);
 
@@ -89,7 +94,9 @@ export default function Welcome() {
               <Field label="City" htmlFor="wc-city"><input id="wc-city" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" placeholder="Jaipur" /></Field>
               <Field label="Industry" htmlFor="wc-ind"><input id="wc-ind" maxLength={80} value={f.industry} onChange={set('industry')} className="jt-input" placeholder="Automotive parts" /></Field>
               <Field label="Team size" htmlFor="wc-team"><input id="wc-team" type="number" min="0" max="1000000" value={f.teamSize} onChange={set('teamSize')} className="jt-input" /></Field>
-              <div className="md:col-span-2"><Field label="What your business does (optional)" htmlFor="wc-about"><textarea id="wc-about" rows={3} maxLength={1200} value={f.about} onChange={set('about')} className="jt-input" /></Field></div>
+              <div className="md:col-span-2"><Field label="Address" htmlFor="wc-address"><textarea id="wc-address" rows={2} maxLength={300} value={f.address} onChange={set('address')} className="jt-input" placeholder="Plot 12, Sitapura Industrial Area, Jaipur 302022" /></Field>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Only you and the Jaipur Technology team see the full address. Other members see your city.</p></div>
+              <div className="md:col-span-2"><Field label="Description: what your business does" htmlFor="wc-about"><textarea id="wc-about" rows={3} maxLength={1200} value={f.about} onChange={set('about')} className="jt-input" /></Field></div>
             </div>
           </section>
           <div className="flex flex-wrap justify-end gap-gutter-sm">

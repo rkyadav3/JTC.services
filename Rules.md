@@ -308,3 +308,13 @@ Until the profile is filled in, a customer login counts as a client and a provid
 
 **R21.3 Bundles follow their parts.** A switched-off offering drops out of every bundle; a bundle with nothing switched on left is hidden; a deleted offering leaves its bundles, and requests about it are kept with its name.
 
+
+## 22. Member profiles, registration and menus (v0.10)
+
+**R22.1 Registration says what kind of member you are.** The sign-up page asks: Company, System Integrator (SI), Vendor, Dealer or Distributor, Engineer, or Client (buyer), plus a description and an address. "Primary Service Interest" is gone. These map to business types company, system_house, vendor, dealer, engineer and manufacturer, and the type decides which offerings and prices the member sees (R17, R18). Every new account is still a client account until the Superadmin approves it as a seller; picking Vendor or SI does not make anyone a seller. *Enforced:* `handle_new_user()` fills the business profile from the sign-up; a bad type never stops a sign-up.
+
+**R22.2 Every member has a profile page.** /business/:slug shows who they are, what they offer (their live listings, only those ticked for the viewer's kind; the team sees all), the work they have done (projects they add themselves) and the deals, quality checks and problems solved through Jaipur Technology. Any signed-in member can open a listed profile; a member can hide theirs from the directory. The full address is seen only by the member and the team; others see the city. *Enforced:* `business_view()`, `business_offerings_json()`, `business_work` read rule "own work or team", `save_my_work()`, `delete_my_work()`.
+
+**R22.3 Menus follow the kind of user.** Clients and sellers see grouped menus (Work, Buy and sell or Selling, Your profile, Talk). Engineers are not offered "Request an Engineer"; the "start selling" link goes to services for Engineers, SIs and Companies and to products for Vendors and Dealers. Bank partners and the team keep their own short menus. Every menu link opens a page that user may see.
+
+**R22.4 Offerings are cards.** All Offerings shows each offering as a card with who provides it and, for members, the lowest price set for their own kind. The team picks a kind and sees that kind's cards, without prices.

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { homeFor, useAuth } from '../lib/auth.jsx';
-import { chatUnreadTotal, isTeam } from '../lib/platform.js';
+import { chatUnreadTotal } from '../lib/platform.js';
+import { menuFor } from '../lib/menu.js';
 
 // Unread chats for the header badge (team: chats waiting for a reply)
 function useUnread(user) {
@@ -39,60 +40,7 @@ export function UserMenu() {
   }
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.role === 'staff' ? 'JT Team' : user.name;
-  const msgs = { to: '/messages', icon: 'forum', label: unread ? `Messages (${unread})` : 'Messages' };
-  const meet = { to: '/meetings', icon: 'videocam', label: 'Meetings' };
-  const byRole = {
-    customer: [
-      { to: '/dashboard', icon: 'space_dashboard', label: 'My Dashboard' },
-      { to: '/home', icon: 'apps', label: 'Grow, Run, Visibility, Finance' },
-      { to: '/problems', icon: 'report', label: 'Problems & Solutions' },
-      { to: '/deals', icon: 'handshake', label: 'Deals' },
-      { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
-      { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
-      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
-      { to: '/pricing', icon: 'sell', label: 'Price List' },
-      { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
-      { to: '/business', icon: 'business', label: 'Business Profile' },
-      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
-      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
-      { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
-      { to: '/vendor', icon: 'how_to_reg', label: 'Become a Provider' },
-    ],
-    provider: [
-      { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
-      { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
-      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
-      { to: '/pricing', icon: 'sell', label: 'Price List' },
-      { to: '/quotes', icon: 'request_quote', label: 'Quote Requests' },
-      { to: '/deals', icon: 'handshake', label: 'Deals' },
-      { to: '/resell', icon: 'sell', label: 'Resell JTC Products' },
-      { to: '/home', icon: 'apps', label: 'Grow, Run, Visibility, Finance' },
-      { to: '/problems', icon: 'report', label: 'Problems & Solutions' },
-      { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
-      { to: '/my-requests', icon: 'shopping_bag', label: 'My Purchases & Requests' },
-      { to: '/business', icon: 'business', label: 'Business Profile' },
-      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
-      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
-      { to: '/vendor', icon: 'inventory_2', label: 'Vendor Console' },
-      { to: '/pines', icon: 'engineering', label: 'Pines Console' },
-      { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
-    ],
-    partner: [
-      { to: '/partner', icon: 'account_balance', label: 'Partner Portal' },
-      msgs, meet, { to: '/support', icon: 'support_agent', label: 'Support' },
-    ],
-    team: [
-      { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
-      { to: '/home', icon: 'apps', label: 'Portal Home' },
-      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
-      { to: '/pricing', icon: 'sell', label: 'Price List (MRP)' },
-      msgs, meet, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
-      { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
-      { to: '/businesses', icon: 'hub', label: 'The JTC Group' },
-    ],
-  };
-  const adv = user.access?.advanced && ['customer', 'provider'].includes(user.role) ? [{ to: '/advanced', icon: 'workspace_premium', label: 'Advanced (for you)' }] : [];
-  const links = [...adv, ...(byRole[isTeam(user) ? 'team' : user.role] || []), { to: '/profile', icon: 'manage_accounts', label: 'Profile & Settings' }];
+  const links = menuFor(user, unread);
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
@@ -110,7 +58,9 @@ export function UserMenu() {
             <p className="font-label text-label-lg text-light-on-surface truncate">{user.name}</p>
             <p className="font-body text-body-sm text-light-on-surface-variant truncate">{user.email}</p>
           </div>
-          {links.map((l) => (
+          {links.map((l, i) => l.head ? (
+            <p key={`h-${l.head}`} className={`px-gutter-md pt-gutter-sm pb-0.5 font-mono text-[11px] uppercase tracking-wide text-light-outline ${i ? 'border-t border-light-outline-variant mt-gutter-xs' : ''}`}>{l.head}</p>
+          ) : (
             <Link key={l.to} to={l.to} role="menuitem" onClick={() => setOpen(false)}
               className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">
               <Icon name={l.icon} className="text-[18px] text-light-on-surface-variant" />{l.label}

@@ -9,11 +9,13 @@ import { useToast } from '../components/Toast.jsx';
 import { ShowMore } from '../components/ShowMore.jsx';
 import { Empty, StatTile } from '../components/Work.jsx';
 import { GrowthBadges, LineChart, PageIntro } from '../components/B2B.jsx';
-import { BUSINESS_TYPES, businessDirectory, businessView, deleteGrowth, myBusiness, saveGrowth, saveMyBusiness } from '../lib/b2b.js';
+import { BUSINESS_TYPES, businessDirectory, businessView, deleteGrowth, deleteMyWork, myBusiness, saveGrowth, saveMyBusiness, saveMyWork } from '../lib/b2b.js';
 import { formatDate, rupeesShort } from '../lib/format.js';
 import { useAuth } from '../lib/auth.jsx';
 
 const TYPE = Object.fromEntries(BUSINESS_TYPES);
+const ITEM = { software: 'Software', hardware: 'Hardware', service: 'Service', product: 'Product' };
+const KIND_BADGE = { company: 'Company', system_house: 'System Integrator', vendor: 'Vendor', dealer: 'Dealer or distributor', engineer: 'Engineer', freelancer: 'Engineer' };
 const TIER = { member: 'Member', growth: 'Growth partner', strategic: 'Strategic partner' };
 const monthName = (m) => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
 
@@ -32,7 +34,7 @@ function ProfileCard({ b }) {
         </div>
         <div className="flex flex-wrap gap-gutter-xs">
           <span className="px-gutter-sm py-0.5 rounded-full bg-light-primary/10 text-light-primary font-label text-label-sm">Jaipur Technology group · {TIER[b.tier]}</span>
-          <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm">{b.kind === 'provider' ? 'Type 1 · Partner' : 'Type 2 · Client'}</span>
+          <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm">{KIND_BADGE[b.businessType] || 'Client'}{b.kind === 'provider' ? ' · approved seller' : ''}</span>
           <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm">Joined {formatDate(b.joinedOn)} · {b.monthsInGroup} months in the group</span>
           {b.verified && <span className="px-gutter-sm py-0.5 rounded-full bg-success/10 text-success font-label text-label-sm">Quality-verified</span>}
         </div>
@@ -44,6 +46,43 @@ function ProfileCard({ b }) {
         <StatTile icon="task_alt" label="Problems solved" value={m.problemsSolved || 0} tone="text-light-secondary" />
         <StatTile icon="group_add" label="Businesses brought in" value={m.businessesReferred || 0} tone="text-light-tertiary" />
       </section>
+      {b.address && <p className="font-body text-body-sm text-light-on-surface-variant flex items-start gap-gutter-xs"><Icon name="location_on" className="text-[18px]" />{b.address}<span className="text-light-outline">(only you and the Jaipur Technology team see the full address)</span></p>}
+      {b.offerings && (
+        <section aria-label="What they offer" className="jt-section-card flex flex-col gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 className="font-title text-title-lg">{b.mine ? 'What you offer' : 'What they offer'}</h2>
+            {b.offerings.length > 0 && <Link to="/marketplace" className="font-label text-label-md text-light-primary hover:underline">Open the Marketplace</Link>}
+          </div>
+          {b.offerings.length === 0 ? <p className="font-body text-body-sm text-light-on-surface-variant">{b.mine ? 'Nothing listed yet. Your approved listings show here.' : 'No offerings listed for your kind of business yet.'}</p> : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+              {b.offerings.map((o) => (
+                <article key={o.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="font-mono text-label-sm text-light-primary uppercase">{[ITEM[o.itemType] || o.itemType, o.category].filter(Boolean).join(' · ')}</span>
+                  <h3 className="font-title text-title-md text-light-on-surface">{o.title}</h3>
+                  {o.summary && <p className="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-3">{o.summary}</p>}
+                  {o.price && <p className="font-label text-label-md text-light-on-surface mt-auto">{o.price}</p>}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {b.work && (
+        <section aria-label="Work done" className="jt-section-card flex flex-col gap-gutter-md">
+          <h2 className="font-title text-title-lg">Work done</h2>
+          {b.work.length === 0 ? <p className="font-body text-body-sm text-light-on-surface-variant">{b.mine ? 'Add projects you have delivered below, so members can see your work.' : 'No projects added yet. Deals completed through Jaipur Technology are counted above.'}</p> : (
+            <ol className="flex flex-col divide-y divide-light-outline-variant">
+              {b.work.map((w) => (
+                <li key={w.id} className="py-gutter-sm flex flex-col gap-0.5">
+                  <span className="font-title text-title-md text-light-on-surface">{w.title}</span>
+                  {(w.clientName || w.year) && <span className="font-label text-label-sm text-light-on-surface-variant">{[w.clientName && `For ${w.clientName}`, w.year].filter(Boolean).join(' · ')}</span>}
+                  {w.description && <span className="font-body text-body-sm text-light-on-surface-variant text-pretty">{w.description}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
       {b.growth && (
         <section className="jt-section-card flex flex-col gap-gutter-md">
           <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -118,7 +157,7 @@ export function MyBusiness() {
   const [f, setF] = useState(null);
   const [g, setG] = useState({ month: new Date().toISOString().slice(0, 7), revenueText: '', teamSize: '', clients: '', note: '' });
   const [error, setError] = useState('');
-  const load = useCallback(() => myBusiness().then((x) => { setB(x); setF({ name: x.name, businessType: x.businessType, industry: x.industry, city: x.city, about: x.about, foundedYear: x.foundedYear || '', teamSize: x.teamSize ?? '', listed: x.listed, showGrowth: x.showGrowth }); }).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => myBusiness().then((x) => { setB(x); setF({ name: x.name, businessType: x.businessType, industry: x.industry, city: x.city, about: x.about, address: x.address || '', foundedYear: x.foundedYear || '', teamSize: x.teamSize ?? '', listed: x.listed, showGrowth: x.showGrowth }); }).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   async function save(e) { e.preventDefault(); try { await saveMyBusiness(f); await refresh(); toast('Profile saved. Your offerings follow your business type.'); load(); } catch (err) { toast(err.message, 'error'); } }
@@ -142,11 +181,13 @@ export function MyBusiness() {
             <Field label="City" htmlFor="bz-c"><input id="bz-c" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" /></Field>
             <Field label="Founded in" htmlFor="bz-y"><input id="bz-y" type="number" min="1900" max="2100" value={f.foundedYear} onChange={set('foundedYear')} className="jt-input" /></Field>
             <Field label="Team size" htmlFor="bz-s"><input id="bz-s" type="number" min="0" value={f.teamSize} onChange={set('teamSize')} className="jt-input" /></Field>
-            <div className="md:col-span-2"><Field label="About" htmlFor="bz-a"><textarea id="bz-a" rows={3} maxLength={1200} value={f.about} onChange={set('about')} className="jt-input" /></Field></div>
+            <div className="md:col-span-2"><Field label="Description" htmlFor="bz-a"><textarea id="bz-a" rows={3} maxLength={1200} value={f.about} onChange={set('about')} className="jt-input" /></Field></div>
+            <div className="md:col-span-2"><Field label="Address (only you and the Jaipur Technology team see it)" htmlFor="bz-ad"><textarea id="bz-ad" rows={2} maxLength={300} value={f.address} onChange={set('address')} className="jt-input" /></Field></div>
             <label className="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" checked={f.listed} onChange={set('listed')} />Show my business in the group directory</label>
             <label className="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" checked={f.showGrowth} onChange={set('showGrowth')} />Show my growth (percentages only)</label>
             <button type="submit" className="jt-btn-primary md:col-span-2 justify-self-start">Save Profile</button>
           </form>
+          <WorkEditor work={b.work} onChange={load} />
           <section className="jt-section-card flex flex-col gap-gutter-md">
             <h2 className="font-title text-title-lg">Record a month</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">Add your figures once a month. Revenue stays between you and Jaipur Technology; members see only the growth percentage.</p>
@@ -181,5 +222,51 @@ export function MyBusiness() {
         </>
       )}
     </PageShell>
+  );
+}
+
+// Work done: projects the member has delivered, shown on their profile page to every member who can see it
+function WorkEditor({ work, onChange }) {
+  const toast = useToast();
+  const blank = { id: '', title: '', clientName: '', year: '', description: '' };
+  const [w, setW] = useState(blank);
+  if (!work) return <section className="jt-section-card"><h2 className="font-title text-title-lg">Work done</h2><p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Adding your projects opens after Jaipur Technology’s next database update.</p></section>;
+  const setF = (k) => (e) => setW({ ...w, [k]: e.target.value });
+  async function save(e) {
+    e.preventDefault();
+    try { await saveMyWork(w); toast(w.id ? 'Work updated.' : 'Work added to your profile.'); setW(blank); onChange(); } catch (err) { toast(err.message, 'error'); }
+  }
+  async function remove(x) {
+    if (!window.confirm(`Remove “${x.title}” from your profile?`)) return;
+    try { await deleteMyWork(x.id); toast('Removed.'); onChange(); } catch (err) { toast(err.message, 'error'); }
+  }
+  return (
+    <section className="jt-section-card flex flex-col gap-gutter-md">
+      <h2 className="font-title text-title-lg">Work done</h2>
+      <p className="font-body text-body-sm text-light-on-surface-variant">Projects you have delivered. Members who can see your profile see these.</p>
+      <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-4 gap-gutter-sm items-end">
+        <div className="md:col-span-2"><Field label="Project" htmlFor="wk-t"><input id="wk-t" required minLength={3} maxLength={120} value={w.title} onChange={setF('title')} className="jt-input" placeholder="SCADA retrofit for a steel plant" /></Field></div>
+        <Field label="For (client, optional)" htmlFor="wk-c"><input id="wk-c" maxLength={120} value={w.clientName} onChange={setF('clientName')} className="jt-input" /></Field>
+        <Field label="Year" htmlFor="wk-y"><input id="wk-y" type="number" min="1950" max="2100" value={w.year} onChange={setF('year')} className="jt-input" /></Field>
+        <div className="md:col-span-4"><Field label="What you did" htmlFor="wk-d"><textarea id="wk-d" rows={2} maxLength={600} value={w.description} onChange={setF('description')} className="jt-input" /></Field></div>
+        <div className="md:col-span-4 flex gap-gutter-sm">
+          <button type="submit" className="jt-btn-primary">{w.id ? 'Save Changes' : 'Add Work'}</button>
+          {w.id && <button type="button" onClick={() => setW(blank)} className="jt-btn-secondary">Cancel</button>}
+        </div>
+      </form>
+      {work.length > 0 && (
+        <ul className="flex flex-col divide-y divide-light-outline-variant">
+          {work.map((x) => (
+            <li key={x.id} className="py-1.5 flex items-center justify-between gap-gutter-sm font-body text-body-sm">
+              <span><b>{x.title}</b>{x.year ? ` · ${x.year}` : ''}{x.clientName ? ` · for ${x.clientName}` : ''}</span>
+              <span className="flex gap-gutter-sm">
+                <button type="button" onClick={() => setW({ id: x.id, title: x.title, clientName: x.clientName || '', year: x.year ?? '', description: x.description || '' })} className="font-label text-label-sm text-light-primary hover:underline">Edit</button>
+                <button type="button" onClick={() => remove(x)} className="font-label text-label-sm text-light-error hover:underline">Remove</button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
