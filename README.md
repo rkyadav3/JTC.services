@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.7: offerings by kind of business)
+# Jaipur Technology Portal (v0.8: who sees what, for five kinds of business)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -19,7 +19,14 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
 
-## What's new in v0.7: offerings by kind of business
+## What's new in v0.8: who sees what
+
+- **Five kinds of business** instead of three: clients, engineers and freelancers, system houses and SIs, companies, and vendors. Every offering, section, finance offer and listing can be shown to any of them. Anything that system houses saw before stays visible to companies and vendors too until it is changed.
+- **Who sees it on listings**: the Pines and Vendor Consoles and the reseller form now have a Section choice (Grow, Run, Visibility or Finance) and Who sees it tick boxes. The Finance page shows its listings too.
+- **Section inside the Add Offering form** in Operations Center → Offerings.
+- The database hides a listing everywhere for a business that is not ticked: marketplace, section pages, direct links, orders, enquiries and chat. Rules.md section 18 has the rules.
+
+## What was new in v0.7: offerings by kind of business
 
 - **Company profile at first login** (`/welcome`): each business says what kind of business it is. That decides which offerings it sees: clients, system houses and companies, or engineers and freelancers. It can be changed any time in Profile & Settings. Existing accounts see it once after signing in and can choose "Do this later".
 - **A full page for every offering** (`/run/offerings/company-website` and so on), opened straight from each section, with how it helps, how it runs, what the business gets and an enquiry form.

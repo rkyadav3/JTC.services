@@ -16,7 +16,7 @@ import { ROLE_LABEL } from '../lib/platform.js';
 import { EmailPreferencesCard } from '../components/EmailPreferences.jsx';
 import { Link } from 'react-router-dom';
 import { typeLabel } from './Welcome.jsx';
-import { AUDIENCE_SHORT } from '../lib/offerings.js';
+import { AUDIENCES } from '../lib/offerings.js';
 const PREFS = [
   ['plcAlerts', 'PLC Alerts Automation Escalation', 'Send immediate SMS and email alerts for critical PLC-402 faults in the Run division.'],
   ['autoSave', 'Superadmin Drag-and-Drop Auto-Save', 'Automatically persist Card and Text Box edits across all four pillar pages.', 'superadmin'],
@@ -176,7 +176,7 @@ export default function Profile() {
               <h2 className="font-title text-title-lg text-light-on-surface">Company Profile</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">Your kind of business decides which offerings you see in Grow, Run, Visibility and Finance.</p>
               <p className="font-body text-body-md text-light-on-surface">
-                {user.access.profileComplete ? <>{typeLabel(user.access.businessType)} · you see offerings for <b>{AUDIENCE_SHORT[user.access.audience] || 'Clients'}</b></> : 'Not filled in yet.'}
+                {user.access.profileComplete ? <>{typeLabel(user.access.businessType)} · you see offerings for <b>{(AUDIENCES.find(([v]) => v === user.access.audience) || AUDIENCES[0])[1]}</b></> : 'Not filled in yet.'}
               </p>
             </div>
             <Link to="/welcome?edit=1" className="jt-btn-primary">{user.access.profileComplete ? 'Check or Change' : 'Fill In Now'}</Link>

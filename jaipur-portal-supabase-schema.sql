@@ -1,7 +1,7 @@
--- Jaipur Technology portal: Supabase schema (v0.7: offerings by profile type)
+-- Jaipur Technology portal: Supabase schema (v0.8: who sees what, for five kinds of business)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
--- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.6 database (whether or not v0.6 was run).
+-- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.7 database (whether or not v0.6 or v0.7 was run).
 -- The rules it enforces are written out in Rules.md.
 -- Part 1: portal tables, security rules, functions and the offerings catalogue.
 -- Part 2: marketplace (providers, listings, orders through Jaipur Technology, payout details).
@@ -12,6 +12,7 @@
 -- Part 7: B2B ecosystem (business profiles, problems, quotes, deals with MOU and quality checks, engineers, partner catalog, free tools).
 -- Part 8: seed_b2b_demo(), used only by the demo seeds.
 -- Part 9: offerings by profile type (who sees each section and offering, the Offerings screen, bank and insurer categories, to-do notes).
+-- Part 10: five kinds of business (clients, engineers, SIs, companies, vendors) and who sees each listed service, software and hardware.
 
 -- ════════════ Part 1: portal tables, security rules, functions and the offerings catalogue ════════════
 
@@ -8074,11 +8075,11 @@ begin
   delete from public.loan_offers where bank_id in (select id from public.banks where short_name in ('RMF', 'AGI'));
   insert into public.loan_offers (bank_id, title, rate, cap, description, category, audiences)
   select b.id, x.title, x.rate, x.cap, x.descr, x.cat, x.aud from public.banks b join (values
-    ('RMF', 'Invoice Discounting for Suppliers', '1.1% a month', 'Up to ₹50 Lakh · paid in 48 hours', 'Get paid against your approved invoices from large buyers.', 'invoice_finance', array['client', 'system_house', 'freelancer']),
-    ('RMF', 'Small Business Term Loan', '13.5% p.a.', 'Up to ₹25 Lakh · 36 months', 'Unsecured loan for tools, vehicles and working needs of small firms and freelancers.', 'msme_loan', array['system_house', 'freelancer']),
-    ('AGI', 'Factory Fire & Machinery Cover', 'From ₹9,500 a year', 'Sum insured up to ₹5 Cr', 'Covers your plant, machines and stock against fire, breakdown and natural disasters.', 'machinery_insurance', array['client', 'system_house']),
-    ('AGI', 'Marine Transit Cover', '0.08% of cargo value', 'Per shipment or yearly', 'Insures goods while they travel by road, rail, sea or air.', 'marine_insurance', array['client', 'system_house']),
-    ('AGI', 'Group Health Cover for Staff', 'From ₹4,200 per person a year', 'Up to ₹5 Lakh each', 'Health insurance for your team, managed from one place.', 'health_insurance', array['client', 'system_house', 'freelancer'])
+    ('RMF', 'Invoice Discounting for Suppliers', '1.1% a month', 'Up to ₹50 Lakh · paid in 48 hours', 'Get paid against your approved invoices from large buyers.', 'invoice_finance', array['client', 'freelancer', 'system_house', 'company', 'vendor']),
+    ('RMF', 'Small Business Term Loan', '13.5% p.a.', 'Up to ₹25 Lakh · 36 months', 'Unsecured loan for tools, vehicles and working needs of small firms and freelancers.', 'msme_loan', array['freelancer', 'system_house', 'company', 'vendor']),
+    ('AGI', 'Factory Fire & Machinery Cover', 'From ₹9,500 a year', 'Sum insured up to ₹5 Cr', 'Covers your plant, machines and stock against fire, breakdown and natural disasters.', 'machinery_insurance', array['client', 'system_house', 'company', 'vendor']),
+    ('AGI', 'Marine Transit Cover', '0.08% of cargo value', 'Per shipment or yearly', 'Insures goods while they travel by road, rail, sea or air.', 'marine_insurance', array['client', 'system_house', 'company', 'vendor']),
+    ('AGI', 'Group Health Cover for Staff', 'From ₹4,200 per person a year', 'Up to ₹5 Lakh each', 'Health insurance for your team, managed from one place.', 'health_insurance', array['client', 'freelancer', 'system_house', 'company', 'vendor'])
   ) as x(short, title, rate, cap, descr, cat, aud) on x.short = b.short_name;
 
   return 'B2B demo: 4 problems, 3 quote requests, 3 deals, 2 engineer visits, 5 partner catalog items and Apex Controls'' free tools';
@@ -8092,8 +8093,10 @@ revoke execute on function public.seed_b2b_demo() from public, anon, authenticat
 -- Each business fills in its company profile at first login. The kind of business it picks decides which
 -- sections and offerings it sees:
 --   client        = manufacturers, traders, service companies, startups and others who use or buy
---   system_house  = system houses, companies and vendors that provide solutions
 --   freelancer    = engineers and freelancers
+--   system_house  = system houses and system integrators (SIs)
+--   company       = solution companies
+--   vendor        = vendors and suppliers
 -- A business that has no profile yet is treated by its login: customer = client, provider = system house or freelancer.
 -- The Superadmin adds offerings, switches them on and off, and picks who sees each one
 -- and each section. Banks, NBFCs and insurers list finance offerings by category.
@@ -8109,15 +8112,18 @@ alter table public.catalog_items drop constraint if exists catalog_items_details
 alter table public.catalog_items add constraint catalog_items_details_check check (jsonb_typeof(details) = 'object' and pg_column_size(details) < 20000);
 alter table public.catalog_items drop constraint if exists catalog_items_audiences_check;
 alter table public.catalog_items add constraint catalog_items_audiences_check
-  check (audiences <@ array['client', 'system_house', 'freelancer']::text[]);
+  check (audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]);
 
 create table if not exists public.pillar_access (
   pillar text primary key check (pillar in ('grow', 'run', 'visibility', 'finance')),
-  audiences text[] not null default array['client', 'system_house', 'freelancer']::text[]
-    check (audiences <@ array['client', 'system_house', 'freelancer']::text[]),
+  audiences text[] not null default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]
+    check (audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]),
   updated_at timestamptz,
   updated_by_name text not null default ''
 );
+alter table public.pillar_access alter column audiences set default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[];
+alter table public.pillar_access drop constraint if exists pillar_access_audiences_check;
+alter table public.pillar_access add constraint pillar_access_audiences_check check (audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]);
 insert into public.pillar_access (pillar) values ('grow'), ('run'), ('visibility'), ('finance') on conflict (pillar) do nothing;
 alter table public.pillar_access enable row level security;
 drop policy if exists "members read" on public.pillar_access;
@@ -8133,10 +8139,11 @@ alter table public.loan_offers drop constraint if exists loan_offers_category_ch
 alter table public.loan_offers add constraint loan_offers_category_check check (category in
   ('business_loan', 'term_loan', 'working_capital', 'machinery_loan', 'msme_loan', 'project_finance', 'trade_finance', 'invoice_finance', 'property_loan',
    'business_insurance', 'machinery_insurance', 'fire_insurance', 'marine_insurance', 'health_insurance', 'liability_insurance', 'credit_insurance', 'other'));
-alter table public.loan_offers add column if not exists audiences text[] not null default array['client', 'system_house', 'freelancer']::text[];
+alter table public.loan_offers add column if not exists audiences text[] not null default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[];
+alter table public.loan_offers alter column audiences set default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[];
 alter table public.loan_offers drop constraint if exists loan_offers_audiences_check;
 alter table public.loan_offers add constraint loan_offers_audiences_check
-  check (audiences <@ array['client', 'system_house', 'freelancer']::text[]);
+  check (audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]);
 
 -- Engineer and company profiles (the table comes from Part 7, which runs before this part)
 alter table public.business_profiles drop constraint if exists business_profiles_business_type_check;
@@ -8165,7 +8172,7 @@ create policy "owner only" on public.todo_notes for select using (owner_id = (se
 
 create or replace function public.audience_of_type(p_type text) returns text
 language sql immutable as $$
-  select case when p_type in ('system_house', 'company', 'vendor') then 'system_house'
+  select case when p_type in ('system_house', 'company', 'vendor') then p_type
               when p_type in ('engineer', 'freelancer') then 'freelancer'
               else 'client' end
 $$;
@@ -8277,7 +8284,7 @@ create or replace function public.clean_audiences(p jsonb) returns text[]
 language sql immutable as $$
   select coalesce(array_agg(distinct x order by x), '{}'::text[])
   from jsonb_array_elements_text(case when jsonb_typeof(p) = 'array' then p else '[]'::jsonb end) x
-  where x in ('client', 'system_house', 'freelancer')
+  where x in ('client', 'freelancer', 'system_house', 'company', 'vendor')
 $$;
 
 -- p keys: id (to edit), pillar, title, body, group, tag, icon, audiences, active, sort, details {intro, steps[], benefits[]}
@@ -8424,7 +8431,7 @@ begin
     if not exists (select 1 from public.banks where id = p_bank_id) then raise exception 'Pick a bank or insurer.' using errcode = '22023'; end if;
     insert into public.loan_offers (bank_id, title, rate, cap, description, active, created_by, category, audiences)
     values (p_bank_id, left(trim(p_title), 140), left(trim(p_rate), 40), left(coalesce(trim(p_cap), ''), 80), left(coalesce(trim(p_description), ''), 400),
-            coalesce(p_active, true), me.id, coalesce(p_category, 'business_loan'), coalesce(v_aud, array['client', 'system_house', 'freelancer']))
+            coalesce(p_active, true), me.id, coalesce(p_category, 'business_loan'), coalesce(v_aud, array['client', 'freelancer', 'system_house', 'company', 'vendor']))
     returning * into o;
   else
     update public.loan_offers set title = left(trim(p_title), 140), rate = left(trim(p_rate), 40), cap = left(coalesce(trim(p_cap), ''), 80),
@@ -8505,25 +8512,25 @@ end $$;
 
 insert into public.catalog_items (pillar, key, item_group, tag, icon, title, body, sort, audiences, details) values
   ('run', 'company-website', 'platform', 'WEBSITE', 'language', 'Company Website',
-   'A portfolio website for your business, built by AI agents from your business details and kept up to date as you grow.', 21, array['client', 'system_house', 'freelancer'],
+   'A portfolio website for your business, built by AI agents from your business details and kept up to date as you grow.', 21, array['client', 'freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "Your company website is often the first thing a buyer checks. Jaipur Technology builds it for you from the company profile you already filled in: what you make, your machines, your clients and your team. AI agents write the first draft of every page, our team checks it, and it stays up to date as your profile changes.", "steps": ["Confirm the details from your company profile and add photos of your work", "We draft the pages: home, products or services, projects, about and contact", "You review the site and ask for changes in one place", "We put it live on your own domain and keep it updated"], "benefits": ["A professional site without hiring a web agency", "Enquiries from the site reach you on the portal", "Pages that search engines and AI assistants can read", "Updates whenever your products or projects change"]}'::jsonb),
   ('run', 'ecommerce-website', 'platform', 'WEBSITE', 'shopping_cart', 'Ecommerce Website',
-   'Your own online store with a product catalog, cart, GST invoices and online payments, connected to your inventory.', 22, array['system_house', 'freelancer'],
+   'Your own online store with a product catalog, cart, GST invoices and online payments, connected to your inventory.', 22, array['freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "Sell your products and services online from your own store. The catalog comes from your inventory, prices and stock stay in step, and every order raises a GST invoice.", "steps": ["Pick the products and services to sell, with prices", "We set up the store, payments and delivery rules", "Orders arrive in your account with the invoice ready", "Stock updates in your inventory as orders ship"], "benefits": ["Sell to buyers outside your usual network", "No double entry between store and inventory", "GST-ready invoices on every order", "A store that grows with your catalog"]}'::jsonb),
   ('run', 'gps-camera-attendance', 'people', 'PEOPLE', 'location_on', 'GPS & Camera Attendance',
-   'Staff mark attendance from their phone with a location check and a photo, so site and field teams are counted correctly.', 23, array['client', 'system_house', 'freelancer'],
+   'Staff mark attendance from their phone with a location check and a photo, so site and field teams are counted correctly.', 23, array['client', 'freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "Field engineers, site teams and drivers rarely pass a biometric machine. With GPS and camera attendance they mark in and out from their phone; the app checks they are at the right site and takes a photo, so you know who worked where.", "steps": ["Add your sites and the people who work at each", "Staff mark in and out from their phone at the site", "The location and photo are checked and saved", "Attendance flows into your employee records and payroll"], "benefits": ["No proxy attendance from home", "Correct records for site and field teams", "Less paperwork at month end", "Works alongside your office biometric machine"]}'::jsonb),
   ('run', 'employee-management', 'people', 'PEOPLE', 'manage_accounts', 'Employee Management',
-   'Employee records, roles, attendance, leave and documents in one place.', 24, array['client', 'system_house', 'freelancer'],
+   'Employee records, roles, attendance, leave and documents in one place.', 24, array['client', 'freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "Keep every employee''s details, role, attendance and leave in one place. The basic version is free in your Business Tools; Jaipur Technology can set up the full version with payroll and documents.", "steps": ["Add your employees and their roles", "Mark daily attendance or connect GPS attendance", "Approve leave requests in one tap", "See who is present, on leave or due a review"], "benefits": ["One record for every employee", "Leave and attendance without registers", "Ready for payroll at month end", "Free to start in your Business Tools"]}'::jsonb),
   ('run', 'todo-notes', 'people', 'EXECUTION', 'sticky_note_2', 'To-Do & Sticky Notes',
-   'Personal to-do lists and notes for your day, private to your login.', 25, array['client', 'system_house', 'freelancer'],
+   'Personal to-do lists and notes for your day, private to your login.', 25, array['client', 'freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "A simple place for the things you must not forget: calls to make, payments to follow up and ideas for the business. Your notes are private to your login.", "steps": ["Open Business Tools and pick To-Do & Notes", "Write a to-do with a due date, or a note", "Pin what matters and tick off what is done"], "benefits": ["Nothing slips through the day", "Due dates show what is late", "Private to you"]}'::jsonb),
   ('run', 'scrap-management', 'finance', 'PROCUREMENT', 'recycling', 'Scrap Management',
    'Sell scrap through open bidding or directly to trusted buyers in the group, with weights and payments on record.', 26, array['client'],
    '{"intro": "Metal, plastic and electronic scrap is money waiting to be collected. Jaipur Technology lists your scrap for open bidding or offers it to trusted buyers in the group, and keeps the weights and payments on record.", "steps": ["Tell us the kind and quantity of scrap and where it is", "Choose open bidding or a direct sale", "Buyers in the group bid or make offers", "Pick-up, weighing and payment are recorded in your account"], "benefits": ["Better prices through competing buyers", "Trusted buyers only", "Clean records for your accounts", "No chasing payments"]}'::jsonb),
   ('run', 'deadstock-clearance', 'finance', 'PROCUREMENT', 'inventory', 'Deadstock Clearance',
-   'Turn unsold stock into cash: Jaipur Technology finds buyers for it across the group.', 27, array['system_house'],
+   'Turn unsold stock into cash: Jaipur Technology finds buyers for it across the group.', 27, array['system_house', 'company', 'vendor'],
    '{"intro": "Unsold stock ties up cash and space. Tell Jaipur Technology what you have, and we offer it to businesses across the group that can use it.", "steps": ["List the items, quantities and your lowest price", "Jaipur Technology offers them across the group", "Accept the offers that suit you", "We handle the papers and the hand-over"], "benefits": ["Cash back from stock that was not moving", "Buyers you would not reach alone", "One partner for papers and payment"]}'::jsonb),
   ('run', 'hire-service-resources', 'people', 'EXECUTION', 'engineering', 'Hire Service Resources',
    'Qualified engineers and technicians at a fair cost, with your feedback recorded after every job.', 28, array['client'],
@@ -8535,7 +8542,7 @@ insert into public.catalog_items (pillar, key, item_group, tag, icon, title, bod
    'A presentation made for one buyer, tender or event, with your products, proof and pricing laid out clearly.', 21, array['client'],
    '{"intro": "Big buyers decide on what they see in one meeting. We prepare a presentation for that one buyer, tender or event, with your products, proof of past work and pricing laid out clearly.", "steps": ["Share who it is for and what they need", "We gather your product details and past work", "We build the presentation and a short script", "You present with confidence, and we help with the follow-up"], "benefits": ["A presentation built for the buyer, not a generic deck", "Proof and pricing in one place", "Ready before the meeting"]}'::jsonb),
   ('visibility', 'ai-visibility-search', 'outreach', 'AI SEARCH', 'travel_explore', 'AI Visibility Search',
-   'Help AI assistants and search engines find and recommend your business when buyers ask for what you make.', 22, array['client', 'system_house', 'freelancer'],
+   'Help AI assistants and search engines find and recommend your business when buyers ask for what you make.', 22, array['client', 'freelancer', 'system_house', 'company', 'vendor'],
    '{"intro": "More buyers now ask AI assistants and search engines who can supply what they need. We check how your business shows up, then fix your profile, website and listings so you are found and recommended.", "steps": ["We check how AI assistants and search engines describe your business today", "We fix your company profile, website and listings", "We publish clear facts about your products and work", "We check again every month and report what changed"], "benefits": ["Found when buyers ask AI assistants", "Correct facts about your business everywhere", "A monthly view of how you are found"]}'::jsonb),
   ('grow', 'visual-defect-detection', 'ai', 'AI', 'photo_camera', 'Visual Defect Detection',
    'Cameras check products on the line and show exactly what is wrong, such as a wrong colour, a missing part or a crack.', 20, array['client'],
@@ -8578,10 +8585,10 @@ update public.catalog_items c set details = x.details from (values
 ) as x(pillar, key, details) where c.pillar = x.pillar and c.key = x.key and c.updated_at is null and c.details = '{}'::jsonb;
 
 -- Existing offerings: who sees them (only where the Superadmin has not edited them)
-update public.catalog_items set audiences = array['client', 'system_house', 'freelancer'],
+update public.catalog_items set audiences = array['client', 'freelancer', 'system_house', 'company', 'vendor'],
   body = case when key = 'iot-platforms' then 'IoT services: energy monitoring (EMS) and data loggers, smart devices, and a rule engine that sends alerts.' else body end
 where updated_at is null and (pillar, key) in (('grow', 'iot-platforms'), ('run', 'inventory'), ('run', 'billing'), ('run', 'email-platform'), ('run', 'newsletter'));
-update public.catalog_items set audiences = array['client', 'system_house', 'freelancer']
+update public.catalog_items set audiences = array['client', 'freelancer', 'system_house', 'company', 'vendor']
 where updated_at is null and pillar = 'finance';
 update public.catalog_items set body = 'Supplier scorecards, rate contracts and approved vendor lists, so you always know who to buy from.'
 where updated_at is null and pillar = 'run' and key = 'vendor-management';
@@ -8590,3 +8597,162 @@ where updated_at is null and pillar = 'run' and key = 'vendor-management';
 update public.banks set kind = case short_name when 'HDFC' then 'private_bank' when 'ICICI' then 'private_bank' when 'SBI' then 'public_bank'
                                                when 'SIDBI' then 'development_bank' else kind end
 where kind = 'bank' and short_name in ('HDFC', 'ICICI', 'SBI', 'SIDBI');
+
+-- ════════════ Part 10: five kinds of business (clients, engineers, SIs, companies, vendors) and who sees each listed service, software and hardware ════════════
+
+-- Part 10 (v0.8): who sees each listed service, software or hardware, and five kinds of business
+-- instead of three. Clients, engineers and freelancers, system houses and SIs, solution companies,
+-- and vendors can each be shown or hidden every offering, section, finance offer and listing.
+-- Safe to run again: it keeps every choice the Superadmin and the sellers made.
+
+-- ───────────────────────────── One-time upgrade marks ─────────────────────────────
+create table if not exists public.schema_marks (
+  name text primary key,
+  done_at timestamptz not null default now()
+);
+alter table public.schema_marks enable row level security; -- no read rule: only the database uses it
+
+-- Before v0.8, "System houses & companies" also covered companies and vendors. Anything ticked for them
+-- stays visible to all three. Done once, so a later choice by the Superadmin is never undone.
+do $$
+declare extra text[] := array['company', 'vendor'];
+begin
+  if not exists (select 1 from public.schema_marks where name = 'v0.8 split system houses') then
+    update public.catalog_items set audiences = (select array_agg(distinct x order by x) from unnest(audiences || extra) x)
+      where 'system_house' = any (audiences);
+    update public.pillar_access set audiences = (select array_agg(distinct x order by x) from unnest(audiences || extra) x)
+      where 'system_house' = any (audiences);
+    update public.loan_offers set audiences = (select array_agg(distinct x order by x) from unnest(audiences || extra) x)
+      where 'system_house' = any (audiences);
+    insert into public.schema_marks (name) values ('v0.8 split system houses');
+  end if;
+end $$;
+
+-- ───────────────────────────── Listings: who sees them ─────────────────────────────
+-- Every existing listing stays visible to every kind of business until its seller or the team changes it.
+alter table public.listings add column if not exists audiences text[] not null
+  default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[];
+alter table public.listings drop constraint if exists listings_audiences_check;
+alter table public.listings add constraint listings_audiences_check
+  check (cardinality(audiences) > 0 and audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]);
+
+-- A live listing is for a viewer whose kind of business is ticked on it. Bank and insurer officers keep
+-- seeing what they saw before; the seller and the Jaipur Technology team always see it.
+alter policy "live listings are public" on public.listings using (
+  (select auth.uid()) is not null
+  and ((active and not hidden_by_admin and (by_platform or public.seller_approved(owner_id, kind))
+        and ((select public.my_audience()) = any (audiences) or (select public.my_audience()) = 'bank'))
+       or owner_id = (select auth.uid()) or (select public.is_team())));
+
+create or replace function public.listing_json(l public.listings) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'id', l.id, 'ownerId', l.owner_id, 'kind', l.kind, 'itemType', l.item_type, 'category', l.category,
+    'pillar', l.pillar, 'title', l.title, 'summary', l.summary, 'price', l.price_text,
+    'provider', l.provider_name, 'byPlatform', l.by_platform, 'active', l.active, 'hiddenByAdmin', l.hidden_by_admin,
+    'audiences', to_jsonb(l.audiences),
+    'live', l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind)),
+    'createdAt', l.created_at, 'updatedAt', l.updated_at)
+$$;
+
+-- Live listings for the marketplace and section pages: only those for the caller's kind of business,
+-- and nothing from a section the caller cannot open.
+create or replace function public.market_listings(p_pillar text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with me as (select public.my_audience() aud, public.my_pillars() pillars)
+  select coalesce(jsonb_agg(public.listing_json(l) order by l.by_platform desc, l.created_at desc), '[]'::jsonb)
+  from public.listings l, me
+  where auth.uid() is not null
+    and l.active and not l.hidden_by_admin and (l.by_platform or public.seller_approved(l.owner_id, l.kind))
+    and (me.aud in ('team', 'bank') or me.aud = any (l.audiences))
+    and (nullif(p_pillar, '') is null or (l.pillar = p_pillar and (me.aud = 'team' or p_pillar = any (me.pillars))))
+$$;
+
+-- Sellers and the team pick who sees each listing (p_audiences: a list; left out = keep as it is)
+drop function if exists public.save_listing(uuid, text, text, text, text, text, text, text, boolean);
+create or replace function public.save_listing(
+  p_id uuid, p_kind text, p_item_type text, p_category text, p_pillar text,
+  p_title text, p_summary text, p_price text, p_active boolean, p_audiences jsonb default null
+) returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.profiles; l public.listings; v_provider text; v_team boolean; v_aud text[];
+begin
+  me := public.require_role(array['provider', 'staff', 'superadmin']);
+  v_team := me.role in ('staff', 'superadmin');
+  if p_kind not in ('vendor', 'pines', 'reseller') then
+    raise exception 'Unknown listing type.' using errcode = '22023';
+  end if;
+  if not v_team and not public.seller_approved(me.id, p_kind) then
+    raise exception 'Your selling access for this is not approved yet.' using errcode = '42501';
+  end if;
+  if not ((p_kind = 'vendor' and p_item_type in ('software', 'hardware'))
+       or (p_kind = 'pines' and p_item_type = 'service')
+       or (p_kind = 'reseller' and p_item_type in ('service', 'product'))) then
+    raise exception 'That item type does not fit this listing.' using errcode = '22023';
+  end if;
+  if char_length(trim(coalesce(p_title, ''))) < 3 then
+    raise exception 'Enter a name of at least 3 characters.' using errcode = '22023';
+  end if;
+  if char_length(trim(coalesce(p_price, ''))) < 1 then
+    raise exception 'Enter a price or rate.' using errcode = '22023';
+  end if;
+  if nullif(p_pillar, '') is not null and p_pillar not in ('grow', 'run', 'visibility', 'finance') then
+    raise exception 'Unknown section.' using errcode = '22023';
+  end if;
+  if p_audiences is not null then
+    v_aud := public.clean_audiences(p_audiences);
+    if cardinality(v_aud) = 0 then
+      raise exception 'Pick at least one kind of business who can see it.' using errcode = '22023';
+    end if;
+  end if;
+  v_provider := case when v_team then 'Jaipur Technology' else coalesce(
+    (select a.org_name from public.seller_access a where a.user_id = me.id and a.kind = p_kind and a.status = 'approved' order by a.created_at desc limit 1),
+    nullif(me.company, ''), me.full_name) end;
+
+  if p_id is null then
+    insert into public.listings (owner_id, kind, item_type, category, pillar, title, summary, price_text, provider_name, active, by_platform, audiences)
+    values (me.id, p_kind, p_item_type, left(trim(coalesce(p_category, '')), 60), nullif(p_pillar, ''), left(trim(p_title), 140),
+            left(trim(coalesce(p_summary, '')), 600), left(trim(p_price), 60), left(v_provider, 160), coalesce(p_active, true), v_team,
+            coalesce(v_aud, array['client', 'freelancer', 'system_house', 'company', 'vendor']))
+    returning * into l;
+  else
+    update public.listings
+    set item_type = p_item_type, category = left(trim(coalesce(p_category, '')), 60), pillar = nullif(p_pillar, ''),
+        title = left(trim(p_title), 140), summary = left(trim(coalesce(p_summary, '')), 600), price_text = left(trim(p_price), 60),
+        provider_name = left(v_provider, 160), active = coalesce(p_active, active), audiences = coalesce(v_aud, audiences), updated_at = now()
+    where id = p_id and kind = p_kind and (owner_id = me.id or (v_team and by_platform))
+    returning * into l;
+    if l.id is null then raise exception 'Listing not found.' using errcode = 'P0002'; end if;
+  end if;
+  return public.listing_json(l);
+end $$;
+
+-- Ordering, enquiring or asking about a listing: only for a business that may see it, whatever screen
+-- or link sent it. Seeds and team actions are not checked.
+create or replace function public.check_listing_access() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a text; v_listing uuid;
+begin
+  if auth.uid() is null then return new; end if;
+  v_listing := new.listing_id;
+  if v_listing is null then return new; end if;
+  a := public.my_audience();
+  if a in ('team', 'bank') then return new; end if;
+  if not exists (select 1 from public.listings l where l.id = v_listing and (a = any (l.audiences) or l.owner_id = auth.uid())) then
+    raise exception 'This offering is not available for your business.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+drop trigger if exists market_requests_access_check on public.market_requests;
+create trigger market_requests_access_check before insert on public.market_requests for each row execute function public.check_listing_access();
+drop trigger if exists chat_threads_listing_access_check on public.chat_threads;
+create trigger chat_threads_listing_access_check before insert on public.chat_threads
+  for each row when (new.kind = 'listing') execute function public.check_listing_access();
+
+do $$
+begin
+  execute 'revoke execute on function public.save_listing(uuid,text,text,text,text,text,text,text,boolean,jsonb) from public, anon';
+  execute 'grant execute on function public.save_listing(uuid,text,text,text,text,text,text,text,boolean,jsonb) to authenticated';
+  execute 'revoke execute on function public.check_listing_access() from public, anon, authenticated';
+  execute 'revoke execute on function public.market_listings(text) from public, anon';
+  execute 'grant execute on function public.market_listings(text) to authenticated';
+end $$;

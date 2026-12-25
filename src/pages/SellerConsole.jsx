@@ -12,10 +12,12 @@ import { isTeam, openOrderChat } from '../lib/platform.js';
 import { useAuth } from '../lib/auth.jsx';
 import { PILLAR_LABEL, timeAgo } from '../lib/format.js';
 import {
-  SELLER, TYPE_LABEL, deleteListing, getMyListings, getMyPayout, mySellerStatus, requestSellerAccess,
+  SELLER, TYPE_LABEL, audienceText, deleteListing, getMyListings, getMyPayout, mySellerStatus, requestSellerAccess,
   saveListing, sellerRequests, sellerUpdateRequest, setListingActive,
 } from '../lib/market.js';
 import { ShowMore } from '../components/ShowMore.jsx';
+import AudiencePicker from '../components/AudiencePicker.jsx';
+import { ALL_AUDIENCES, AUDIENCE_SHORT } from '../lib/offerings.js';
 
 const COPY = {
   vendor: {
@@ -33,7 +35,7 @@ const COPY = {
     priceLabel: 'Rate / SLA', typeLabel: 'Service Type',
   },
 };
-const EMPTY = (kind) => ({ id: null, title: '', itemType: SELLER[kind].itemTypes[0][0], category: SELLER[kind].categories[0], price: '', summary: '', pillar: '' });
+const EMPTY = (kind) => ({ id: null, title: '', itemType: SELLER[kind].itemTypes[0][0], category: SELLER[kind].categories[0], price: '', summary: '', pillar: '', audiences: ALL_AUDIENCES });
 
 export default function SellerConsole({ kind }) {
   const c = COPY[kind];
@@ -76,7 +78,7 @@ export default function SellerConsole({ kind }) {
 
   function startNew() { setForm(EMPTY(kind)); setFormOpen(true); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }
   function edit(l) {
-    setForm({ id: l.id, title: l.title, itemType: l.itemType, category: l.category || cfg.categories[0], price: l.price, summary: l.summary || '', pillar: l.pillar || '' });
+    setForm({ id: l.id, title: l.title, itemType: l.itemType, category: l.category || cfg.categories[0], price: l.price, summary: l.summary || '', pillar: l.pillar || '', audiences: l.audiences || ALL_AUDIENCES });
     setFormOpen(true);
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   }
@@ -94,6 +96,7 @@ export default function SellerConsole({ kind }) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
+      if (form.audiences.length === 0) { toast('Pick at least one kind of business who can see it.', 'error'); return; }
       const l = await saveListing({ ...form, kind });
       toast(form.id ? `"${l.title}" updated.` : `"${l.title}" published to your page and the Marketplace.`);
       setForm(EMPTY(kind)); setFormOpen(false);
@@ -194,12 +197,16 @@ export default function SellerConsole({ kind }) {
               </select>
             </Field>
             <Field label={c.priceLabel} htmlFor="prod-price"><input id="prod-price" required maxLength={60} value={form.price} onChange={set('price')} className="jt-input" placeholder={c.pricePh} /></Field>
-            <Field label="Show on Pillar Page" htmlFor="prod-pillar" hint="Also lists it under that pillar's Products, Software & Services.">
+            <Field label="Section" htmlFor="prod-pillar" hint="Also lists it on that section's page: Grow, Run, Visibility or Finance.">
               <select id="prod-pillar" value={form.pillar} onChange={set('pillar')} className="jt-input">
                 <option value="">Marketplace only</option>
-                {['grow', 'run', 'visibility'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
+                {['grow', 'run', 'visibility', 'finance'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
               </select>
             </Field>
+            <div className="md:col-span-2">
+              <AudiencePicker id="prod-aud" value={form.audiences} onChange={(a) => setForm({ ...form, audiences: a })}
+                hint="Only the kinds of business you tick can see, order or ask about it. You and Jaipur Technology always see it." />
+            </div>
             <div className="md:col-span-2">
               <Field label={c.specLabel} htmlFor="prod-spec"><textarea id="prod-spec" rows={3} maxLength={600} value={form.summary} onChange={set('summary')} className="jt-input" placeholder={c.specPh} /></Field>
             </div>
@@ -253,7 +260,7 @@ export default function SellerConsole({ kind }) {
                     <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>
                   </div>
                 </div>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account{l.pillar ? ` · Also on ${PILLAR_LABEL[l.pillar]}` : ''}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account{l.pillar ? ` · Also on ${PILLAR_LABEL[l.pillar]}` : ''}{l.audiences ? ` · Seen by ${audienceText(l.audiences, AUDIENCE_SHORT)}` : ''}</p>
               </article>
             ))}
           </div>

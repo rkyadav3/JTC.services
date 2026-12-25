@@ -10,27 +10,11 @@ import { useToast } from './Toast.jsx';
 import { ShowMore } from './ShowMore.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { adminBanks } from '../lib/db.js';
+import AudiencePicker from './AudiencePicker.jsx';
 import {
   adminCatalog, adminDeleteCatalogItem, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
   INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS,
 } from '../lib/offerings.js';
-
-function AudiencePicker({ id, value, onChange, disabled }) {
-  return (
-    <fieldset className="flex flex-col gap-gutter-xs" disabled={disabled}>
-      <legend className="jt-label mb-gutter-xs">Who sees it</legend>
-      <div className="flex flex-wrap gap-gutter-sm">
-        {AUDIENCES.map(([v, l]) => (
-          <label key={v} htmlFor={`${id}-${v}`} className={`inline-flex items-center gap-gutter-xs rounded-full border px-gutter-md py-1.5 font-label text-label-md cursor-pointer ${value.includes(v) ? 'border-light-primary bg-light-surface-container-low text-light-primary' : 'border-light-outline-variant text-light-on-surface-variant'}`}>
-            <input id={`${id}-${v}`} type="checkbox" className="rounded text-light-primary" checked={value.includes(v)}
-              onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} />
-            {l}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 function Switch({ on, onClick, label, disabled }) {
   return (
@@ -41,8 +25,8 @@ function Switch({ on, onClick, label, disabled }) {
   );
 }
 
-const EMPTY = { title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '' };
-const toForm = (it) => ({ ...it, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
+const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '' };
+const toForm = (it, pillar) => ({ ...it, pillar, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
 export function OfferingsPanel() {
@@ -89,9 +73,10 @@ export function OfferingsPanel() {
     e.preventDefault();
     try {
       const { intro, steps, benefits, ...rest } = form;
-      await adminSaveCatalogItem({ ...rest, pillar, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
-      toast(form.id ? 'Offering saved.' : 'Offering added.');
-      setForm(null); load();
+      await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
+      toast(form.id ? 'Offering saved.' : `Offering added to ${PILLARS.find(([v]) => v === form.pillar)[1]}.`);
+      setForm(null);
+      if (form.pillar !== pillar) setPillar(form.pillar); else load();
     } catch (e2) { toast(e2.message, 'error'); }
   }
 
@@ -101,7 +86,7 @@ export function OfferingsPanel() {
         <div className="flex flex-col gap-gutter-xs max-w-3xl">
           <h2 className="font-title text-title-lg text-light-on-surface">Offerings</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Add the services each section offers, switch them on or off, and pick who sees them: clients, system houses and companies, or engineers and freelancers.
+            Add the services each section offers, switch them on or off, and pick who sees them: clients, engineers and freelancers, system houses and SIs, companies, or vendors.
             {!isSuper && ' Only the Superadmin can change them.'}
           </p>
         </div>
@@ -119,11 +104,14 @@ export function OfferingsPanel() {
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <Segmented value={who} onChange={setWho} options={[['all', 'Everyone'], ...AUDIENCES.map(([v]) => [v, AUDIENCE_SHORT[v]])]} />
+          <select aria-label="Show offerings for" value={who} onChange={(e) => setWho(e.target.value)} className="jt-input w-auto">
+            <option value="all">Shown to anyone</option>
+            {AUDIENCES.map(([v, l]) => <option key={v} value={v}>Shown to {l.toLowerCase()}</option>)}
+          </select>
           <input aria-label="Search offerings" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="jt-input w-44" />
           <label className="inline-flex items-center gap-gutter-xs font-body text-body-sm"><input type="checkbox" className="rounded" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />Show switched-off</label>
         </div>
-        {isSuper && <button type="button" onClick={() => setForm({ ...EMPTY, group: groups[0][0] })} className="jt-btn-primary"><Icon name="add" />Add Offering</button>}
+        {isSuper && <button type="button" onClick={() => setForm({ ...EMPTY, pillar, group: groups[0][0] })} className="jt-btn-primary"><Icon name="add" />Add Offering</button>}
       </div>
 
       {items === null && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
@@ -145,7 +133,7 @@ export function OfferingsPanel() {
               <div className="flex items-center gap-gutter-sm shrink-0 self-end sm:self-auto">
                 <span className={`font-label text-label-sm ${it.active ? 'text-success' : 'text-light-on-surface-variant'}`}>{it.active ? 'On' : 'Off'}</span>
                 <Switch on={it.active} onClick={() => toggle(it)} label={`${it.title} on or off`} disabled={!isSuper} />
-                {isSuper && <button type="button" onClick={() => setForm(toForm(it))} className="jt-btn-soft">Edit</button>}
+                {isSuper && <button type="button" onClick={() => setForm(toForm(it, pillar))} className="jt-btn-soft">Edit</button>}
               </div>
             </li>
           ))}
@@ -154,13 +142,18 @@ export function OfferingsPanel() {
 
       {pillar === 'finance' && <InstitutionsPanel isSuper={isSuper} />}
 
-      <Modal open={!!form} title={form?.id ? `Edit ${form.title}` : `New ${PILLARS.find(([v]) => v === pillar)[1]} offering`} onClose={() => setForm(null)}>
+      <Modal open={!!form} title={form?.id ? `Edit ${form.title}` : 'New offering'} onClose={() => setForm(null)}>
         {form && (
           <form onSubmit={save} className="flex flex-col gap-gutter-md">
+            <Field label="Section" htmlFor="of-pillar" hint={form.id ? 'An offering stays in its section. To move it, add it in the other section and delete this one.' : 'Where businesses find it: Grow, Run, Visibility or Finance.'}>
+              <select id="of-pillar" value={form.pillar} disabled={!!form.id} onChange={(e) => setForm({ ...form, pillar: e.target.value, group: SECTION_GROUPS[e.target.value][0][0] })} className="jt-input">
+                {PILLARS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </Field>
             <Field label="Name" htmlFor="of-title"><input id="of-title" required minLength={3} maxLength={80} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="jt-input" placeholder="Company Website" /></Field>
             <Field label="What it gives the business" htmlFor="of-body"><textarea id="of-body" rows={3} maxLength={400} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="jt-input" /></Field>
             <div className="grid grid-cols-2 gap-gutter-md">
-              <Field label="Group" htmlFor="of-group"><select id="of-group" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} className="jt-input">{groups.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+              <Field label="Group" htmlFor="of-group"><select id="of-group" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} className="jt-input">{SECTION_GROUPS[form.pillar].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
               <Field label="Label (optional)" htmlFor="of-tag"><input id="of-tag" maxLength={24} value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} className="jt-input" placeholder="WEBSITE" /></Field>
             </div>
             <Field label="Icon" htmlFor="of-icon" hint="A Material Symbols name, for example language, storefront or engineering.">

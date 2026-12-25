@@ -255,23 +255,31 @@ Every tracked item has a reference number, a status and a dated history of who c
 
 ## 17. Offerings by kind of business (v0.7)
 
-**R17.1 The company profile decides what a business sees.** At first login a business fills in its company profile. The kind of business it picks puts it in one of three groups:
+**R17.1 The company profile decides what a business sees.** At first login a business fills in its company profile. The kind of business it picks puts it in one of five groups:
 
 | Group | Kinds of business |
 |---|---|
 | Clients | Manufacturer, trader or distributor, service company, startup, something else |
-| System houses & companies | System house, solution company, vendor or supplier |
 | Engineers & freelancers | Engineer, freelancer |
+| System houses & SIs | System house or system integrator |
+| Companies | Solution company |
+| Vendors | Vendor or supplier |
 
-Until the profile is filled in, a customer login counts as a client and a provider login as a system house (or as an engineer if it applied as one). A business can change its profile any time in Profile & Settings, and its offerings change at once. *Enforced:* `my_audience()`, `audience_of_type()`, `save_my_business()`, `business_profiles.profile_completed_at`.
+Until the profile is filled in, a customer login counts as a client and a provider login as a system house (or as an engineer if it applied as one). A business can change its profile any time in Profile & Settings, and its offerings change at once. Before v0.8, system houses, companies and vendors were one group; everything that group could see stays visible to all three until the Superadmin changes it. *Enforced:* `my_audience()`, `audience_of_type()`, `save_my_business()`, `business_profiles.profile_completed_at`, the one-time mark "v0.8 split system houses" in `schema_marks`.
 
 **R17.2 First login.** A business that has not filled in its profile is taken to the company profile page after it signs in. It can choose "Do this later" and is never locked out; the dashboard and each section remind it until it is done. *Enforced:* `my_access().profileComplete`, `homeFor()` and `/welcome` in the app.
 
-**R17.3 Offerings and their full pages are managed by the Superadmin.** In Operations Center → Offerings the Superadmin adds, edits, switches off and deletes the offerings of Grow, Run, Visibility and Finance, picks which groups see each one, and writes each offering's full page (how it helps, how it runs, what the business gets). Staff can look but not change. Deleting an offering keeps every enquiry already sent about it. *Enforced:* `admin_save_catalog_item()`, `admin_set_catalog_active()`, `admin_delete_catalog_item()` (Superadmin only); enquiries keep the offering's name, not a link to it.
+**R17.3 Offerings and their full pages are managed by the Superadmin.** In Operations Center → Offerings the Superadmin adds, edits, switches off and deletes the offerings of Grow, Run, Visibility and Finance (the section is picked in the form and stays fixed once the offering exists), picks which groups see each one, and writes each offering's full page (how it helps, how it runs, what the business gets). Staff can look but not change. Deleting an offering keeps every enquiry already sent about it. *Enforced:* `admin_save_catalog_item()`, `admin_set_catalog_active()`, `admin_delete_catalog_item()` (Superadmin only); enquiries keep the offering's name, not a link to it.
 
 **R17.4 Sections are shown only to the groups picked for them.** The Superadmin picks which groups can open each of Grow, Run, Visibility and Finance. Bank and insurer officers see Finance only; the team sees everything. *Enforced:* `pillar_access`, `my_pillars()`, `admin_save_pillar_access()`.
 
 **R17.5 The database holds these rules, not only the screens.** A business can read only the offerings, sections and finance offers meant for its group, and can send an enquiry or a loan or insurance application only for those. *Enforced:* read rules "catalog is public" and "offers visible"; triggers `enquiries_access_check` and `loan_requests_access_check`.
 
 **R17.6 Banks, NBFCs and insurers by category.** Each institution has a kind (public sector bank, private bank, co-operative bank, small finance bank, development bank, NBFC or insurance company), and each offer a category (loans such as term loan, working capital or machinery loan; insurance such as machinery and fire, marine or staff health cover). The Superadmin adds institutions and picks which groups see each offer; officers list their own offers by category. *Enforced:* `banks.kind`, `loan_offers.category`, `loan_offers.audiences`, `admin_save_bank()`, `admin_save_offer()`, `partner_save_offer()`.
+
+## 18. Who sees each listed service, software and hardware (v0.8)
+
+**R18.1 Every listing has a section and a "Who sees it" choice.** Whoever lists a service, software, hardware or product (a provider in the Pines or Vendor Console, a reseller, or the Jaipur Technology team) picks the section page it also appears on (Grow, Run, Visibility, Finance, or the marketplace only) and ticks which of the five groups can see it. Listings made before v0.8 stay visible to every group. *Enforced:* `listings.pillar`, `listings.audiences`, `save_listing()` (at least one group).
+
+**R18.2 A hidden listing is hidden everywhere.** A business that is not ticked on a listing cannot see it in the marketplace, on a section page or through a direct link, and cannot order it, enquire about it or ask about it in chat. A section the business cannot open shows no listings. The seller and the Jaipur Technology team always see it; bank and insurer officers see what they saw before. *Enforced:* read rule "live listings are public", `market_listings()`, triggers `market_requests_access_check` and `chat_threads_listing_access_check`.
 

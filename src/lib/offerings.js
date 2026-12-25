@@ -3,8 +3,9 @@
 import { rpc } from './db.js';
 import { supabase } from './supabase.js';
 
-export const AUDIENCES = [['client', 'Clients'], ['system_house', 'System houses & companies'], ['freelancer', 'Engineers & freelancers']];
-export const AUDIENCE_SHORT = { client: 'Clients', system_house: 'System houses', freelancer: 'Freelancers' };
+export const AUDIENCES = [['client', 'Clients'], ['freelancer', 'Engineers & freelancers'], ['system_house', 'System houses & SIs'], ['company', 'Companies'], ['vendor', 'Vendors']];
+export const AUDIENCE_SHORT = { client: 'Clients', freelancer: 'Engineers', system_house: 'SIs', company: 'Companies', vendor: 'Vendors' };
+export const ALL_AUDIENCES = AUDIENCES.map(([v]) => v);
 export const PILLARS = [['grow', 'Grow'], ['run', 'Run'], ['visibility', 'Visibility'], ['finance', 'Finance']];
 
 export const INSTITUTION_KINDS = [

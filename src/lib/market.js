@@ -33,7 +33,16 @@ export const toListing = (l) => ({
   pillar: l.pillar, title: l.title, summary: l.summary, price: l.price_text ?? l.price, provider: l.provider_name ?? l.provider,
   active: l.active, hiddenByAdmin: l.hidden_by_admin ?? l.hiddenByAdmin, createdAt: l.created_at ?? l.createdAt,
   live: l.live ?? (l.active && !(l.hidden_by_admin ?? l.hiddenByAdmin)), byPlatform: l.by_platform ?? l.byPlatform ?? false,
+  audiences: l.audiences || null,
 });
+
+// Who can see a listing, in words ("Everyone", or "Vendors and companies")
+export function audienceText(aud, short) {
+  if (!aud || aud.length >= 5) return 'Every kind of business';
+  const order = Object.keys(short);
+  const names = [...aud].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((a) => short[a] || a);
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+}
 
 // Live listings anyone can browse (the database only returns approved, active ones to visitors)
 export async function getListings({ pillar } = {}) {
@@ -50,10 +59,19 @@ export const mySellerStatus = () => rpc('my_seller_status');
 export const requestSellerAccess = (kind, b) => rpc('request_seller_access', {
   p_kind: kind, p_org: b.org, p_focus: b.focus || '', p_gst: b.gst || '', p_note: b.note || '', p_provider_kind: b.providerKind || 'organization',
 });
-export const saveListing = (b) => rpc('save_listing', {
-  p_id: b.id || null, p_kind: b.kind, p_item_type: b.itemType, p_category: b.category || '', p_pillar: b.pillar || '',
-  p_title: b.title, p_summary: b.summary || '', p_price: b.price, p_active: b.active ?? true,
-});
+// p_audiences needs the v0.8 schema; before it runs, the listing saves without it and stays visible to everyone
+export async function saveListing(b) {
+  const args = {
+    p_id: b.id || null, p_kind: b.kind, p_item_type: b.itemType, p_category: b.category || '', p_pillar: b.pillar || '',
+    p_title: b.title, p_summary: b.summary || '', p_price: b.price, p_active: b.active ?? true,
+  };
+  if (!b.audiences) return rpc('save_listing', args);
+  try { return await rpc('save_listing', { ...args, p_audiences: b.audiences }); }
+  catch (e) {
+    if (e.code === 'PGRST202' || /save_listing|function/i.test(e.message)) return rpc('save_listing', args);
+    throw e;
+  }
+}
 export const setListingActive = (id, active) => rpc('set_listing_active', { p_id: id, p_active: active });
 export const deleteListing = (id) => rpc('delete_listing', { p_id: id });
 

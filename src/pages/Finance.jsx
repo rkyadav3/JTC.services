@@ -1,6 +1,7 @@
 import Icon from '../components/Icon.jsx';
 import { SectionOfferings } from '../components/Division.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
+import { PillarMarketplace } from '../components/Market.jsx';
 import { CapitalEnquiry, CatalogLink, PillarHero, StageDemo, useCatalog, useHashScroll } from '../components/Division.jsx';
 
 export default function Finance() {
@@ -13,6 +14,7 @@ export default function Finance() {
       <StageDemo pillar="finance" />
       <CatalogLink pillar="finance" count={items?.length} />
       <CapitalEnquiry capitalItems={items || []} />
+      <PillarMarketplace pillar="finance" title="Finance Products & Services" />
     </PageShell>
   );
 }

@@ -10,9 +10,11 @@ import { ListingCard, useListings, useMarketActions } from '../components/Market
 import { useAuth } from '../lib/auth.jsx';
 import { PILLAR_LABEL } from '../lib/format.js';
 import {
-  SELLER, TYPE_LABEL, adminSetListingHidden, deleteListing, getMyListings, mySellerStatus, requestSellerAccess, saveListing, setListingActive,
+  SELLER, TYPE_LABEL, adminSetListingHidden, audienceText, deleteListing, getMyListings, mySellerStatus, requestSellerAccess, saveListing, setListingActive,
 } from '../lib/market.js';
 import { ShowMore } from '../components/ShowMore.jsx';
+import AudiencePicker from '../components/AudiencePicker.jsx';
+import { ALL_AUDIENCES, AUDIENCE_SHORT } from '../lib/offerings.js';
 
 const ROLES = [
   { key: 'si', badge: 'System House / SI · Marketplace', tag: 'Reseller + Vendor', icon: 'lan', title: 'System Houses & SIs', text: 'Buy from all providers, or list your own projects & products on your page (subject to Superadmin approval).' },
@@ -110,7 +112,7 @@ function ResellerPanel({ role, onChanged }) {
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const [req, setReq] = useState({ org: '', gst: '' });
-  const [form, setForm] = useState({ title: '', itemType: 'service', price: '', pillar: '', summary: '' });
+  const [form, setForm] = useState({ title: '', itemType: 'service', price: '', pillar: '', summary: '', audiences: ALL_AUDIENCES });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -140,9 +142,10 @@ function ResellerPanel({ role, onChanged }) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const l = await saveListing({ kind: 'reseller', itemType: form.itemType, title: form.title, price: form.price, pillar: form.pillar, summary: form.summary, category: form.itemType === 'service' ? 'Turnkey Projects' : 'Resale Products' });
+      if (form.audiences.length === 0) throw new Error('Pick at least one kind of business who can see it.');
+      const l = await saveListing({ kind: 'reseller', itemType: form.itemType, title: form.title, price: form.price, pillar: form.pillar, summary: form.summary, audiences: form.audiences, category: form.itemType === 'service' ? 'Turnkey Projects' : 'Resale Products' });
       toast(`"${l.title}" published to your page & Marketplace.`);
-      setForm({ title: '', itemType: 'service', price: '', pillar: '', summary: '' });
+      setForm({ title: '', itemType: 'service', price: '', pillar: '', summary: '', audiences: ALL_AUDIENCES });
       setOpen(false);
       load(); onChanged();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
@@ -200,12 +203,16 @@ function ResellerPanel({ role, onChanged }) {
             </select>
           </Field>
           <Field label="Rate / Price" htmlFor="res-price"><input id="res-price" required maxLength={60} value={form.price} onChange={set('price')} className="jt-input" placeholder="₹75,000 / bay" /></Field>
-          <Field label="Show on Pillar Page" htmlFor="res-pillar">
+          <Field label="Section" htmlFor="res-pillar">
             <select id="res-pillar" value={form.pillar} onChange={set('pillar')} className="jt-input">
               <option value="">Marketplace only</option>
-              {['grow', 'run', 'visibility'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
+              {['grow', 'run', 'visibility', 'finance'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
             </select>
           </Field>
+          <div className="md:col-span-4">
+            <AudiencePicker id="res-aud" value={form.audiences} onChange={(a) => setForm({ ...form, audiences: a })}
+              hint="Only the kinds of business you tick can see, order or ask about it." />
+          </div>
           <div className="md:col-span-3">
             <Field label="Short Description" htmlFor="res-summary"><input id="res-summary" maxLength={600} value={form.summary} onChange={set('summary')} className="jt-input" placeholder="Scope, standards, delivery time" /></Field>
           </div>
@@ -225,7 +232,7 @@ function ResellerPanel({ role, onChanged }) {
                   </span>
                 </div>
                 <h3 className="font-title text-title-md text-light-on-surface">{l.title}</h3>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account · {l.price}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">Owner: My Account · {l.price}{l.audiences ? ` · Seen by ${audienceText(l.audiences, AUDIENCE_SHORT)}` : ''}</p>
                 <div className="flex gap-gutter-md pt-gutter-xs">
                   <button type="button" onClick={() => toggle(l)} className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary">{l.active ? 'Pause' : 'Resume'}</button>
                   <button type="button" onClick={() => remove(l)} className="font-label text-label-sm text-light-error hover:underline">Delete</button>

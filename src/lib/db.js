@@ -76,7 +76,7 @@ export function toUser(p, authUser) {
 }
 const toOffer = (o) => ({
   id: o.id, title: o.title, rate: o.rate, cap: o.cap, description: o.description, active: o.active, createdAt: o.created_at,
-  category: o.category || 'business_loan', audiences: o.audiences || ['client', 'system_house', 'freelancer'],
+  category: o.category || 'business_loan', audiences: o.audiences || ['client', 'freelancer', 'system_house', 'company', 'vendor'],
   bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name, kind: o.bank.kind || 'bank' } : { id: o.bank_id },
 });
 const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active, kind: b.kind || 'bank' });
