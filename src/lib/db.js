@@ -76,11 +76,11 @@ export function toUser(p, authUser) {
 }
 const toOffer = (o) => ({
   id: o.id, title: o.title, rate: o.rate, cap: o.cap, description: o.description, active: o.active, createdAt: o.created_at,
-  category: o.category || 'business_loan', audiences: o.audiences || ['client', 'freelancer', 'system_house', 'company', 'vendor'],
+  category: o.category || 'business_loan', audiences: o.audiences || ['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer'],
   bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name, kind: o.bank.kind || 'bank' } : { id: o.bank_id },
 });
 const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active, kind: b.kind || 'bank' });
-const toCatalog = (c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null });
+const toCatalog = (c) => ({ id: c.id, pillar: c.pillar, providerName: c.provider_name || '', key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null });
 
 // ---- public ----
 export async function getProfile(userId) {

@@ -3,8 +3,8 @@
 import { rpc } from './db.js';
 import { supabase } from './supabase.js';
 
-export const AUDIENCES = [['client', 'Clients'], ['freelancer', 'Engineers & freelancers'], ['system_house', 'System houses & SIs'], ['company', 'Companies'], ['vendor', 'Vendors & dealers']];
-export const AUDIENCE_SHORT = { client: 'Clients', freelancer: 'Engineers', system_house: 'SIs', company: 'Companies', vendor: 'Vendors' };
+export const AUDIENCES = [['client', 'Clients'], ['freelancer', 'Engineers & freelancers'], ['system_house', 'System houses & SIs'], ['company', 'Companies'], ['vendor', 'Vendors'], ['dealer', 'Dealers & distributors']];
+export const AUDIENCE_SHORT = { client: 'Clients', freelancer: 'Engineers', system_house: 'SIs', company: 'Companies', vendor: 'Vendors', dealer: 'Dealers' };
 export const ALL_AUDIENCES = AUDIENCES.map(([v]) => v);
 export const PILLARS = [['grow', 'Grow'], ['run', 'Run'], ['visibility', 'Visibility'], ['finance', 'Finance']];
 
@@ -45,7 +45,7 @@ export async function adminCatalog(pillar) {
   const { data, error } = await supabase.from('catalog_items').select('*').eq('pillar', pillar).order('sort');
   if (error) throw error;
   return data.map((c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, sort: c.sort,
-    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, edited: !!c.updated_at }));
+    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', edited: !!c.updated_at }));
 }
 export async function pillarAccess() {
   const { data, error } = await supabase.from('pillar_access').select('*').order('pillar');
@@ -72,7 +72,7 @@ const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 export const rupees = (n) => `₹${inr.format(Number(n || 0))}`;
 
 const toPlan = (r) => ({
-  id: r.id, itemId: r.item_id, audience: r.audience, planName: r.plan_name, price: Number(r.price_rupees), billing: r.billing,
+  id: r.id, itemId: r.item_id, audience: r.audience, providerName: r.provider_name || '', planName: r.plan_name, price: Number(r.price_rupees), billing: r.billing,
   gstPct: Number(r.gst_pct), includesGst: r.price_includes_gst, setupFee: Number(r.setup_fee_rupees), minMonths: r.min_months,
   features: r.features ? r.features.split('\n').map((x) => x.trim()).filter(Boolean) : [], note: r.note, sort: r.sort, active: r.active,
   base: Number(r.base_rupees), gst: Number(r.gst_rupees), total: Number(r.total_rupees), updatedAt: r.updated_at, updatedBy: r.updated_by_name,
@@ -92,3 +92,6 @@ export async function allPlans() {
 }
 export const adminSavePlan = (p) => rpc('admin_save_offering_plan', { p });
 export const adminDeletePlan = (id) => rpc('admin_delete_offering_plan', { p_id: id });
+export const adminSetOfferingProvider = (id, name) => rpc('admin_set_offering_provider', { p_id: id, p_name: name || '' });
+// Who provides an offering or a plan: empty means Jaipur Technology
+export const providerLabel = (name) => (name && name.trim() ? name.trim() : 'Jaipur Technology');

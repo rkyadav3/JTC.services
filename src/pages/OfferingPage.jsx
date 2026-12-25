@@ -7,7 +7,7 @@ import { PortalHeaderBase } from '../components/PortalHeader.jsx';
 import { CapitalEnquiry, OfferingCards, OfferingEnquiryForm, TONE, useCatalog } from '../components/Division.jsx';
 export { OfferingCards };
 import { DIVISIONS } from '../data/divisions.js';
-import { SECTION_GROUPS } from '../lib/offerings.js';
+import { SECTION_GROUPS, providerLabel } from '../lib/offerings.js';
 import { OfferingPrices } from '../components/OfferingPrices.jsx';
 
 // For offerings the Superadmin has not written a full page for yet
@@ -51,6 +51,7 @@ export default function OfferingPage({ pillar }) {
                 <span className={`font-mono text-label-sm ${t.soft}`}>{d.section.toUpperCase()}{group ? ` · ${group.toUpperCase()}` : ''}{item.tag ? ` · ${item.tag}` : ''}</span>
                 <h1 className="font-display text-display-lg-mobile md:text-display-lg">{item.title}</h1>
                 <p className="font-title text-title-lg opacity-95 text-pretty">{item.body}</p>
+                <p className="font-label text-label-lg"><Icon name={item.providerName ? 'storefront' : 'verified'} className="text-[18px] align-[-3px] mr-1" />Offered by {providerLabel(item.providerName)}</p>
                 <div className="flex flex-wrap gap-gutter-sm pt-gutter-xs">
                   <a href="#enquire" className="jt-btn-secondary !bg-white !text-light-on-surface">Enquire Now</a>
                 </div>

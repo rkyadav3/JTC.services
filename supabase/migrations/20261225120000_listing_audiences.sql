@@ -13,7 +13,7 @@ alter table public.schema_marks enable row level security; -- no read rule: only
 -- Before v0.8, "System houses & companies" also covered companies and vendors. Anything ticked for them
 -- stays visible to all three. Done once, so a later choice by the Superadmin is never undone.
 do $$
-declare extra text[] := array['company', 'vendor'];
+declare extra text[] := array['company', 'vendor'] /* v0.8 split; dealers are added in Part 11 */;
 begin
   if not exists (select 1 from public.schema_marks where name = 'v0.8 split system houses') then
     update public.catalog_items set audiences = (select array_agg(distinct x order by x) from unnest(audiences || extra) x)
@@ -29,10 +29,10 @@ end $$;
 -- ───────────────────────────── Listings: who sees them ─────────────────────────────
 -- Every existing listing stays visible to every kind of business until its seller or the team changes it.
 alter table public.listings add column if not exists audiences text[] not null
-  default array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[];
+  default array['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer']::text[];
 alter table public.listings drop constraint if exists listings_audiences_check;
 alter table public.listings add constraint listings_audiences_check
-  check (cardinality(audiences) > 0 and audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor']::text[]);
+  check (cardinality(audiences) > 0 and audiences <@ array['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer']::text[]);
 
 -- A live listing is for a viewer whose kind of business is ticked on it. Bank and insurer officers keep
 -- seeing what they saw before; the seller and the Jaipur Technology team always see it.
@@ -110,7 +110,7 @@ begin
     insert into public.listings (owner_id, kind, item_type, category, pillar, title, summary, price_text, provider_name, active, by_platform, audiences)
     values (me.id, p_kind, p_item_type, left(trim(coalesce(p_category, '')), 60), nullif(p_pillar, ''), left(trim(p_title), 140),
             left(trim(coalesce(p_summary, '')), 600), left(trim(p_price), 60), left(v_provider, 160), coalesce(p_active, true), v_team,
-            coalesce(v_aud, array['client', 'freelancer', 'system_house', 'company', 'vendor']))
+            coalesce(v_aud, array['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer']))
     returning * into l;
   else
     update public.listings

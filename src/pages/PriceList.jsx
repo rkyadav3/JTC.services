@@ -11,9 +11,9 @@ import { PriceLines, audienceName } from '../components/OfferingPrices.jsx';
 import { getCatalog } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
 import { isTeam } from '../lib/platform.js';
-import { allPlans, AUDIENCES, AUDIENCE_SHORT, BILLING_PER, canOpen, PILLARS, rupees } from '../lib/offerings.js';
+import { allPlans, AUDIENCES, AUDIENCE_SHORT, BILLING_PER, canOpen, PILLARS, providerLabel, rupees } from '../lib/offerings.js';
 
-const short = (p) => `${p.planName}: ${rupees(p.price)}${BILLING_PER[p.billing] ? ` ${BILLING_PER[p.billing]}` : ''}${p.gstPct === 0 ? ', no GST' : p.includesGst ? ` incl. ${p.gstPct}% GST` : ` + ${p.gstPct}% GST`}`;
+const short = (p) => `${p.planName} (by ${providerLabel(p.providerName)}): ${rupees(p.price)}${BILLING_PER[p.billing] ? ` ${BILLING_PER[p.billing]}` : ''}${p.gstPct === 0 ? ', no GST' : p.includesGst ? ` incl. ${p.gstPct}% GST` : ` + ${p.gstPct}% GST`}`;
 
 export default function PriceList() {
   const { user } = useAuth();
@@ -98,12 +98,12 @@ export default function PriceList() {
                   <li key={it.id} className="py-gutter-md flex flex-col md:flex-row md:items-start justify-between gap-gutter-md">
                     <div className="flex items-start gap-gutter-sm min-w-0 md:w-1/3">
                       <Icon name={it.icon} className="text-[22px] text-light-primary mt-0.5 shrink-0" />
-                      <Link to={`/${it.pillar}/offerings/${it.key}`} className="font-title text-title-md text-light-on-surface hover:text-light-primary">{it.title}</Link>
+                      <div className="flex flex-col"><Link to={`/${it.pillar}/offerings/${it.key}`} className="font-title text-title-md text-light-on-surface hover:text-light-primary">{it.title}</Link><span className="font-body text-body-sm text-light-on-surface-variant">by {providerLabel(it.providerName)}</span></div>
                     </div>
                     <div className="flex-1 flex flex-col gap-gutter-sm">
                       {ps.length === 0
                         ? <p className="font-body text-body-md text-light-on-surface-variant">Price not set yet. <Link to={`/${it.pillar}/offerings/${it.key}#enquire`} className="text-light-primary underline">Ask for a quote</Link></p>
-                        : ps.map((p) => <div key={p.id} className="flex flex-col"><span className="font-label text-label-lg text-light-on-surface">{p.planName}</span><PriceLines plan={p} big={false} /></div>)}
+                        : ps.map((p) => <div key={p.id} className="flex flex-col"><span className="font-label text-label-lg text-light-on-surface">{p.planName} <span className="font-body text-body-sm text-light-primary">by {providerLabel(p.providerName)}</span></span><PriceLines plan={p} big={false} /></div>)}
                     </div>
                   </li>
                 );

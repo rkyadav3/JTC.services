@@ -251,11 +251,11 @@ begin
   delete from public.loan_offers where bank_id in (select id from public.banks where short_name in ('RMF', 'AGI'));
   insert into public.loan_offers (bank_id, title, rate, cap, description, category, audiences)
   select b.id, x.title, x.rate, x.cap, x.descr, x.cat, x.aud from public.banks b join (values
-    ('RMF', 'Invoice Discounting for Suppliers', '1.1% a month', 'Up to ₹50 Lakh · paid in 48 hours', 'Get paid against your approved invoices from large buyers.', 'invoice_finance', array['client', 'freelancer', 'system_house', 'company', 'vendor']),
-    ('RMF', 'Small Business Term Loan', '13.5% p.a.', 'Up to ₹25 Lakh · 36 months', 'Unsecured loan for tools, vehicles and working needs of small firms and freelancers.', 'msme_loan', array['freelancer', 'system_house', 'company', 'vendor']),
-    ('AGI', 'Factory Fire & Machinery Cover', 'From ₹9,500 a year', 'Sum insured up to ₹5 Cr', 'Covers your plant, machines and stock against fire, breakdown and natural disasters.', 'machinery_insurance', array['client', 'system_house', 'company', 'vendor']),
-    ('AGI', 'Marine Transit Cover', '0.08% of cargo value', 'Per shipment or yearly', 'Insures goods while they travel by road, rail, sea or air.', 'marine_insurance', array['client', 'system_house', 'company', 'vendor']),
-    ('AGI', 'Group Health Cover for Staff', 'From ₹4,200 per person a year', 'Up to ₹5 Lakh each', 'Health insurance for your team, managed from one place.', 'health_insurance', array['client', 'freelancer', 'system_house', 'company', 'vendor'])
+    ('RMF', 'Invoice Discounting for Suppliers', '1.1% a month', 'Up to ₹50 Lakh · paid in 48 hours', 'Get paid against your approved invoices from large buyers.', 'invoice_finance', array['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer']),
+    ('RMF', 'Small Business Term Loan', '13.5% p.a.', 'Up to ₹25 Lakh · 36 months', 'Unsecured loan for tools, vehicles and working needs of small firms and freelancers.', 'msme_loan', array['freelancer', 'system_house', 'company', 'vendor', 'dealer']),
+    ('AGI', 'Factory Fire & Machinery Cover', 'From ₹9,500 a year', 'Sum insured up to ₹5 Cr', 'Covers your plant, machines and stock against fire, breakdown and natural disasters.', 'machinery_insurance', array['client', 'system_house', 'company', 'vendor', 'dealer']),
+    ('AGI', 'Marine Transit Cover', '0.08% of cargo value', 'Per shipment or yearly', 'Insures goods while they travel by road, rail, sea or air.', 'marine_insurance', array['client', 'system_house', 'company', 'vendor', 'dealer']),
+    ('AGI', 'Group Health Cover for Staff', 'From ₹4,200 per person a year', 'Up to ₹5 Lakh each', 'Health insurance for your team, managed from one place.', 'health_insurance', array['client', 'freelancer', 'system_house', 'company', 'vendor', 'dealer'])
   ) as x(short, title, rate, cap, descr, cat, aud) on x.short = b.short_name;
 
   return 'B2B demo: 4 problems, 3 quote requests, 3 deals, 2 engineer visits, 5 partner catalog items and Apex Controls'' free tools';

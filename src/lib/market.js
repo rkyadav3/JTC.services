@@ -38,7 +38,7 @@ export const toListing = (l) => ({
 
 // Who can see a listing, in words ("Everyone", or "Vendors and companies")
 export function audienceText(aud, short) {
-  if (!aud || aud.length >= 5) return 'Every kind of business';
+  if (!aud || aud.length >= Object.keys(short).length) return 'Every kind of business';
   const order = Object.keys(short);
   const names = [...aud].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((a) => short[a] || a);
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];

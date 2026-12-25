@@ -9,7 +9,7 @@ import AudiencePicker from './AudiencePicker.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { isTeam } from '../lib/platform.js';
 import {
-  adminDeletePlan, adminSavePlan, ALL_AUDIENCES, AUDIENCES, AUDIENCE_SHORT, BILLING, BILLING_PER, GST_RATES, offeringPlans, rupees,
+  adminDeletePlan, adminSavePlan, ALL_AUDIENCES, AUDIENCES, AUDIENCE_SHORT, BILLING, BILLING_PER, GST_RATES, offeringPlans, providerLabel, rupees,
 } from '../lib/offerings.js';
 
 export const audienceName = (a) => (AUDIENCES.find(([v]) => v === a) || [a, a])[1];
@@ -39,7 +39,10 @@ export function PlanCards({ plans, empty }) {
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
       {plans.map((p) => (
         <article key={p.id} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
-          <h3 className="font-title text-title-md text-light-on-surface">{p.planName}</h3>
+          <div className="flex flex-col">
+            <h3 className="font-title text-title-md text-light-on-surface">{p.planName}</h3>
+            <span className="font-label text-label-md text-light-primary">by {providerLabel(p.providerName)}</span>
+          </div>
           <PriceLines plan={p} />
           {p.features.length > 0 && (
             <ul className="flex flex-col gap-1">
@@ -78,7 +81,7 @@ export function OfferingPrices({ item }) {
   );
 }
 
-const BLANK = { planName: 'Standard', price: '', billing: 'monthly', gstPct: 18, includesGst: false, setupFee: '', minMonths: '', features: '', note: '', active: true, audiences: ALL_AUDIENCES };
+const BLANK = { providerName: '', planName: 'Standard', price: '', billing: 'monthly', gstPct: 18, includesGst: false, setupFee: '', minMonths: '', features: '', note: '', active: true, audiences: ALL_AUDIENCES };
 
 // Superadmin: every kind's plans for one offering, with add, edit and delete
 export function PricesManager({ item }) {
@@ -120,7 +123,7 @@ export function PricesManager({ item }) {
                   {mine.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant">Price not set yet</p>}
                   {mine.map((p) => (
                     <div key={p.id} className={`flex flex-wrap items-start justify-between gap-gutter-sm ${p.active ? '' : 'opacity-60'}`}>
-                      <div className="flex flex-col"><span className="font-body text-body-md">{p.planName}{!p.active && ' (switched off)'}</span><PriceLines plan={p} big={false} /></div>
+                      <div className="flex flex-col"><span className="font-body text-body-md">{p.planName} · by {providerLabel(p.providerName)}{!p.active && ' (switched off)'}</span><PriceLines plan={p} big={false} /></div>
                       {isSuper && (
                         <div className="flex gap-gutter-sm">
                           <button type="button" onClick={() => setForm({ ...p, price: String(p.price), setupFee: p.setupFee ? String(p.setupFee) : '', minMonths: p.minMonths ?? '', features: p.features.join('\n') })} className="jt-btn-soft">Edit</button>
@@ -133,7 +136,7 @@ export function PricesManager({ item }) {
               );
             })}
           </ul>
-          {isSuper && <button type="button" onClick={() => setForm({ ...BLANK })} className="jt-btn-primary self-start"><Icon name="add" />Add a Price</button>}
+          {isSuper && <button type="button" onClick={() => setForm({ ...BLANK, providerName: item.providerName || '' })} className="jt-btn-primary self-start"><Icon name="add" />Add a Price</button>}
           {!isSuper && <p className="font-body text-body-sm text-light-on-surface-variant">Only the Superadmin can change prices.</p>}
         </>
       )}
@@ -143,6 +146,9 @@ export function PricesManager({ item }) {
             ? <p className="font-body text-body-md">For <b>{audienceName(form.audience)}</b></p>
             : <AudiencePicker id="pl-aud" legend="For which kinds of business" value={form.audiences} onChange={(v) => setForm({ ...form, audiences: v })}
                 hint="Each kind gets its own copy of this price, so you can change one later without the others." />}
+          <Field label="Offered by" htmlFor="pl-provider" hint="Leave empty for Jaipur Technology, or the vendor's name. The same offering can have a Jaipur Technology price and a vendor's price.">
+            <input id="pl-provider" maxLength={120} value={form.providerName} onChange={set('providerName')} className="jt-input" placeholder="Jaipur Technology" />
+          </Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
             <Field label="Plan name" htmlFor="pl-name"><input id="pl-name" required maxLength={60} value={form.planName} onChange={set('planName')} className="jt-input" placeholder="Standard" /></Field>
             <Field label="Price (₹)" htmlFor="pl-price"><input id="pl-price" required inputMode="decimal" value={form.price} onChange={set('price')} className="jt-input" placeholder="4999" /></Field>

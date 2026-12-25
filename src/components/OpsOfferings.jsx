@@ -13,7 +13,7 @@ import { adminBanks } from '../lib/db.js';
 import AudiencePicker from './AudiencePicker.jsx';
 import { PricesManager } from './OfferingPrices.jsx';
 import {
-  adminCatalog, adminDeleteCatalogItem, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
+  adminCatalog, adminDeleteCatalogItem, adminSetOfferingProvider, providerLabel, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
   INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS,
 } from '../lib/offerings.js';
 
@@ -26,7 +26,7 @@ function Switch({ on, onClick, label, disabled }) {
   );
 }
 
-const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '' };
+const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '' };
 const toForm = (it, pillar) => ({ ...it, pillar, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -74,8 +74,13 @@ export function OfferingsPanel() {
   async function save(e) {
     e.preventDefault();
     try {
-      const { intro, steps, benefits, ...rest } = form;
-      await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
+      const { intro, steps, benefits, providerName, ...rest } = form;
+      const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
+      const before = items?.find((x) => x.id === form.id)?.providerName || '';
+      if ((providerName || '').trim() !== before) {
+        // Needs the v0.9 database update; before it runs, the offering saves and stays "by Jaipur Technology"
+        await adminSetOfferingProvider(form.id || saved?.id, providerName).catch((e3) => toast(/function|schema/i.test(e3.message) ? 'Saved. The provider name works after the v0.9 database update.' : e3.message, 'error'));
+      }
       toast(form.id ? 'Offering saved.' : `Offering added to ${PILLARS.find(([v]) => v === form.pillar)[1]}.`);
       setForm(null);
       if (form.pillar !== pillar) setPillar(form.pillar); else load();
@@ -125,7 +130,7 @@ export function OfferingsPanel() {
               <div className="flex items-start gap-gutter-sm min-w-0">
                 <Icon name={it.icon} className="text-[22px] text-light-primary mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span></p>
+                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-primary">by {providerLabel(it.providerName)}</span><span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span></p>
                   {it.body && <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">{it.body}</p>}
                   <div className="flex flex-wrap gap-1 mt-1">
                     {it.audiences.map((a) => <span key={a} className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{AUDIENCE_SHORT[a]}</span>)}
@@ -163,6 +168,9 @@ export function OfferingsPanel() {
               <Field label="Group" htmlFor="of-group"><select id="of-group" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} className="jt-input">{SECTION_GROUPS[form.pillar].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
               <Field label="Label (optional)" htmlFor="of-tag"><input id="of-tag" maxLength={24} value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} className="jt-input" placeholder="WEBSITE" /></Field>
             </div>
+            <Field label="Offered by" htmlFor="of-provider" hint="Leave empty if Jaipur Technology provides it. Otherwise the vendor's name, shown to businesses as by that vendor.">
+              <input id="of-provider" maxLength={120} value={form.providerName || ''} onChange={(e) => setForm({ ...form, providerName: e.target.value })} className="jt-input" placeholder="Jaipur Technology" />
+            </Field>
             <Field label="Icon" htmlFor="of-icon" hint="A Material Symbols name, for example language, storefront or engineering.">
               <div className="flex items-center gap-gutter-sm">
                 <input id="of-icon" value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })} className="jt-input" />

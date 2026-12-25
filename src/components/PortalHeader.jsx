@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
-import { useAuth } from '../lib/auth.jsx';
+import { homeFor, useAuth } from '../lib/auth.jsx';
 import { chatUnreadTotal, isTeam } from '../lib/platform.js';
 
 // Unread chats for the header badge (team: chats waiting for a reply)
@@ -49,6 +49,7 @@ export function UserMenu() {
       { to: '/deals', icon: 'handshake', label: 'Deals' },
       { to: '/engineers', icon: 'engineering', label: 'Request an Engineer' },
       { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
+      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
       { to: '/pricing', icon: 'sell', label: 'Price List' },
       { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
       { to: '/business', icon: 'business', label: 'Business Profile' },
@@ -60,6 +61,7 @@ export function UserMenu() {
     provider: [
       { to: '/dashboard', icon: 'space_dashboard', label: 'Provider Dashboard' },
       { to: '/tools', icon: 'construction', label: 'Free Business Tools' },
+      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
       { to: '/pricing', icon: 'sell', label: 'Price List' },
       { to: '/quotes', icon: 'request_quote', label: 'Quote Requests' },
       { to: '/deals', icon: 'handshake', label: 'Deals' },
@@ -82,6 +84,7 @@ export function UserMenu() {
     team: [
       { to: '/admin', icon: 'admin_panel_settings', label: 'Operations Center' },
       { to: '/home', icon: 'apps', label: 'Portal Home' },
+      { to: '/offerings-list', icon: 'list', label: 'All Offerings' },
       { to: '/pricing', icon: 'sell', label: 'Price List (MRP)' },
       msgs, meet, { to: '/marketplace', icon: 'storefront', label: 'Marketplace' },
       { to: '/pines', icon: 'engineering', label: 'Jaipur Technology Listings' },
@@ -123,15 +126,22 @@ export function UserMenu() {
 }
 
 // Sticky header used on every inner page: back button, brand + section, then actions
-export function PortalHeaderBase({ back = { to: '/home', label: 'Back to Portal' }, section, action }) {
+// Back opens the page the person came from. Opened straight from a link, it goes to their own start page.
+export function PortalHeaderBase({ back, section, action }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const goBack = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate(back?.to || homeFor(user), { replace: true });
+  };
   return (
     <header className="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-[68px] flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-md min-w-0">
-          <Link to={back.to} className="jt-btn-secondary shrink-0 px-gutter-sm sm:px-gutter-md">
+          <button type="button" onClick={goBack} aria-label="Back" className="jt-btn-secondary shrink-0 px-gutter-sm sm:px-gutter-md">
             <Icon name="arrow_back" />
-            <span className="hidden sm:inline">{back.label}</span>
-          </Link>
+            <span className="hidden sm:inline">Back</span>
+          </button>
           <div className="hidden sm:flex items-center gap-gutter-sm min-w-0">
             <img src="/logo.png" alt="Jaipur Technology logo" className="w-7 h-7 rounded-sm object-cover shrink-0" />
             <span className="font-label text-label-md text-light-on-surface-variant truncate">Jaipur Technology{section ? ` · ${section}` : ''}</span>

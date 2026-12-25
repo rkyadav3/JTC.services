@@ -8,7 +8,8 @@ import { getCatalog, getPublicOffers, submitEnquiry, submitLoan } from '../lib/d
 import { DIVISIONS } from '../data/divisions.js';
 import { ShowMore } from './ShowMore.jsx';
 import Segmented from './Segmented.jsx';
-import { CATEGORY_LABEL, INSTITUTION_GROUPS, INSTITUTION_LABEL, institutionGroup } from '../lib/offerings.js';
+import { E } from '../lib/pageContent.jsx';
+import { canOpen, CATEGORY_LABEL, INSTITUTION_GROUPS, INSTITUTION_LABEL, institutionGroup } from '../lib/offerings.js';
 
 export const TONE = {
   grow: { hero: 'bg-light-primary text-light-on-primary', soft: 'text-light-on-primary-container', text: 'text-light-primary', bg: 'bg-light-primary', border: 'border-light-primary', hoverBorder: 'hover:border-light-primary', btn: 'bg-light-primary hover:bg-light-primary-container', hoverBg: 'hover:bg-light-primary hover:text-light-on-primary' },
@@ -17,19 +18,42 @@ export const TONE = {
   finance: { hero: 'bg-light-inverse-surface text-light-inverse-on-surface', soft: 'text-light-inverse-primary', text: 'text-light-primary', bg: 'bg-light-primary', border: 'border-light-primary', hoverBorder: 'hover:border-light-primary', btn: 'bg-light-primary hover:bg-light-primary-container', hoverBg: 'hover:bg-light-primary hover:text-light-on-primary' },
 };
 
+// Switch between the sections the business can open; also remembers the last one, so the four-section
+// home page is shown only until the business has picked a section once.
+const SECTION_TABS = [['grow', 'Grow', 'trending_up'], ['run', 'Run', 'settings_suggest'], ['visibility', 'Visibility', 'visibility'], ['finance', 'Finance', 'account_balance']];
+export const lastSectionKey = (user) => `jt.section.${user?.id || 'guest'}`;
+export function SectionTabs({ pillar }) {
+  const { user } = useAuth();
+  useEffect(() => { try { localStorage.setItem(lastSectionKey(user), pillar); } catch { /* private mode */ } }, [user, pillar]);
+  const open = SECTION_TABS.filter(([v]) => canOpen(user, v));
+  if (open.length < 2) return null;
+  return (
+    <nav aria-label="Sections" className="flex flex-wrap gap-gutter-xs -mb-gutter-md">
+      {open.map(([v, l, icon]) => (
+        <Link key={v} to={`/${v}`} aria-current={v === pillar ? 'page' : undefined}
+          className={`inline-flex items-center gap-gutter-xs rounded-full px-gutter-md py-1.5 font-label text-label-md border transition-colors duration-state-change ${v === pillar ? 'bg-light-on-surface text-light-surface border-light-on-surface' : 'border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low'}`}>
+          <Icon name={icon} className="text-[18px]" />{l}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function PillarHero({ pillar, count }) {
   const d = DIVISIONS[pillar];
   const t = TONE[pillar];
   return (
+    <>
+    <SectionTabs pillar={pillar} />
     <section className={`${t.hero} rounded-lg p-gutter-lg md:p-gutter-xl soft-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg animate-fade-up`}>
       <div className="flex flex-col gap-gutter-xs max-w-2xl">
         <div className="flex items-center gap-gutter-sm">
           <Icon name={d.icon} className={`text-[24px] ${t.soft}`} />
-          <span className={`font-mono text-label-sm ${t.soft}`}>{d.eyebrow}</span>
+          <span className={`font-mono text-label-sm ${t.soft}`}><E k="hero.eyebrow" label="Top line" d={d.eyebrow} /></span>
         </div>
-        <h1 className="font-headline text-headline-lg">{d.title}</h1>
-        <p className={`font-title text-title-md ${t.soft}`}>{d.tagline}</p>
-        <p className="font-body text-body-md text-pretty opacity-95">{d.summary}</p>
+        <h1 className="font-headline text-headline-lg"><E k="hero.title" label="Page heading" d={d.title} /></h1>
+        <p className={`font-title text-title-md ${t.soft}`}><E k="hero.tagline" label="Tagline" d={d.tagline} /></p>
+        <p className="font-body text-body-md text-pretty opacity-95"><E k="hero.summary" label="Summary" d={d.summary} /></p>
       </div>
       {count > 0 && (
         <div className="flex items-center gap-gutter-sm shrink-0">
@@ -40,6 +64,7 @@ export function PillarHero({ pillar, count }) {
         </div>
       )}
     </section>
+    </>
   );
 }
 
@@ -135,9 +160,9 @@ export function SectionOfferings({ pillar, items }) {
     <section className="jt-section-card">
       <div className="flex flex-wrap items-end justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
-          <span className={`font-mono text-label-sm ${t.text}`}>OFFERINGS FOR YOUR BUSINESS</span>
-          <h2 className="font-headline text-headline-md text-light-on-surface">What {DIVISIONS[pillar].section} can do for you</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">Picked for your business from your company profile. Open any one to see how it works.</p>
+          <span className={`font-mono text-label-sm ${t.text}`}><E k="offerings.eyebrow" label="Offerings: small heading" d="OFFERINGS FOR YOUR BUSINESS" /></span>
+          <h2 className="font-headline text-headline-md text-light-on-surface"><E k="offerings.title" label="Offerings: heading" d={`What ${DIVISIONS[pillar].section} can do for you`} /></h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant"><E k="offerings.text" label="Offerings: text" d="Picked for your business from your company profile. Open any one to see how it works." /></p>
           {user?.access?.profileComplete === false && <Link to="/welcome" className="font-label text-label-md text-light-primary underline self-start">Fill in your company profile to see the offerings meant for you</Link>}
         </div>
         {items.length > 6 && <button type="button" onClick={() => setAll((a) => !a)} className="jt-btn-secondary">{all ? 'Show fewer' : `Show all ${items.length}`}</button>}
@@ -148,23 +173,6 @@ export function SectionOfferings({ pillar, items }) {
   );
 }
 
-export function CatalogLink({ pillar, count }) {
-  const d = DIVISIONS[pillar];
-  const t = TONE[pillar];
-  return (
-    <section className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg border border-light-outline-variant animate-fade-up">
-      <div className="flex flex-col gap-gutter-xs max-w-2xl">
-        <span className={`font-mono text-label-sm ${t.text}`}>DEDICATED CATALOG PAGE</span>
-        <h2 className="font-headline text-headline-md text-light-on-surface">{d.catalogTitle}</h2>
-        <p className="font-body text-body-md text-light-on-surface-variant">{d.catalogText}</p>
-      </div>
-      <Link to={`/${pillar}/offerings`} className={`jt-btn-primary px-gutter-xl min-h-[44px] shrink-0 ${t.btn}`}>
-        <span>{count ? `View ${count} Core Offerings` : 'View Core Offerings'}</span>
-        <Icon name="arrow_forward" />
-      </Link>
-    </section>
-  );
-}
 
 export function useCatalog(pillar) {
   const [items, setItems] = useState(null);
@@ -421,6 +429,7 @@ export function OfferingCards({ pillar, items }) {
               {it.tag && <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>}
             </div>
             <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
+            <p className="font-label text-label-sm text-light-on-surface-variant">by {it.providerName ? it.providerName : 'Jaipur Technology'}</p>
             <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>
           </div>
           <span className={`inline-flex items-center gap-1 font-label text-label-md ${t.text}`}>View details<Icon name="arrow_forward" className="text-[18px]" /></span>

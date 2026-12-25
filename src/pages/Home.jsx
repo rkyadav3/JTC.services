@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { UserMenu } from '../components/PortalHeader.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { adminResetContent, adminSaveContent, getContent } from '../lib/db.js';
 import { canOpen } from '../lib/offerings.js';
+import { lastSectionKey } from '../components/Division.jsx';
+import { PageContentProvider } from '../lib/pageContent.jsx';
+import EditPen from '../components/EditPen.jsx';
 
 const ORDER = ['grow', 'run', 'visibility', 'finance'];
 const QUADRANT = {
@@ -18,6 +21,10 @@ const QUADRANT = {
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 export default function Home() {
+  return <PageContentProvider pageKey="home"><HomePage /></PageContentProvider>;
+}
+
+function HomePage() {
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -39,7 +46,8 @@ export default function Home() {
     getContent().then((p) => { if (p) setPillars(p); else setError('The landing page content is missing. Run the SQL in supabase/migrations.'); }).catch((e) => setError(e.message));
   }, []);
 
-  const openPillar = (id) => setParams(id ? { pillar: id } : {});
+  // A section opens its full page straight away. While the Superadmin edits the layout, it opens here to edit.
+  const openPillar = (id) => { if (id && !editing) navigate(`/${id}`); else setParams(id ? { pillar: id } : {}); };
 
   const save = useCallback(async (next, quiet = false) => {
     setSaving(true);
@@ -122,6 +130,14 @@ export default function Home() {
   const pillar = active && pillars ? pillars[active] : null;
   const divisionPath = `/${active}`;
   const offeringsPath = `/${active}/offerings`;
+
+  // The four-section page shows until a business has picked a section once; after that it opens that
+  // section, where tabs switch between sections. ?choose=1 still shows this page.
+  let last = null;
+  try { last = localStorage.getItem(lastSectionKey(user)); } catch { /* private mode */ }
+  if (['customer', 'provider'].includes(user?.role) && last && OPEN.includes(last) && !params.get('choose') && !active) {
+    return <Navigate to={`/${last}`} replace />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -277,6 +293,7 @@ export default function Home() {
           </section>
         )}
       </main>
+      {!editing && <EditPen onOpen={toggleEditing} />}
     </div>
   );
 }

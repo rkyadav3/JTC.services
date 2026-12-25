@@ -7,6 +7,8 @@ import Icon from '../components/Icon.jsx';
 import { UserMenu } from '../components/PortalHeader.jsx';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 import { ecosystemStats } from '../lib/b2b.js';
+import { E, PageContentProvider } from '../lib/pageContent.jsx';
+import EditPen from '../components/EditPen.jsx';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -277,6 +279,10 @@ function GrowthCurve() {
 // ───────── Page ─────────
 
 export default function Landing() {
+  return <PageContentProvider pageKey="landing"><LandingPage /><EditPen /></PageContentProvider>;
+}
+
+function LandingPage() {
   const { user } = useAuth();
   const [heroRef, heroIn] = useInView(0.1);
   const join = user ? { to: homeFor(user), label: 'Open the Portal' } : { to: '/signup', label: 'Join the Group' };
@@ -306,14 +312,13 @@ export default function Landing() {
           <div className="relative max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section md:py-24 grid lg:grid-cols-2 gap-gutter-xl items-center">
             <div className="jt-reveal flex flex-col gap-gutter-lg">
               <span className="self-start inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container-low px-gutter-md py-1 font-label text-label-sm text-light-primary">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />A business-to-business group from Jaipur
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" /><E k="hero.badge" label="Top badge" d="A business-to-business group from Jaipur" />
               </span>
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">
-                Businesses grow faster <span className="text-light-primary">when they grow together.</span>
+                <E k="hero.title" label="Main heading" d="Businesses grow faster" /> <span className="text-light-primary"><E k="hero.title2" label="Main heading, coloured part" d="when they grow together." /></span>
               </h1>
               <p className="font-body text-body-lg text-light-on-surface-variant max-w-xl">
-                Jaipur Technology brings businesses, vendors, system houses, freelancers, engineers and banks into one trusted group.
-                Tell us what your business needs. We find it inside the group at the best price, put it on paper, and have our own engineers check it before it reaches you.
+                <E k="hero.text" label="Text under the heading" d="Jaipur Technology brings businesses, vendors, system houses, freelancers, engineers and banks into one trusted group. Tell us what your business needs. We find it inside the group at the best price, put it on paper, and have our own engineers check it before it reaches you." />
               </p>
               <div className="flex flex-wrap gap-gutter-sm">
                 <Link to={join.to} className="jt-btn-primary text-label-lg px-gutter-xl min-h-[48px]">{join.label}<Icon name="arrow_forward" /></Link>
@@ -331,20 +336,20 @@ export default function Landing() {
 
         <LiveNumbers />
 
-        <Section id="how" eyebrow="HOW IT WORKS" title="Everything goes through one partner you can hold to account"
-          text="You never chase ten suppliers or wonder who is responsible. Jaipur Technology takes your requirement, gets the group to compete for it, and stands behind the result.">
+        <Section id="how" eyebrow={<E k="how.eyebrow" label="How it works: small heading" d="HOW IT WORKS" />} title={<E k="how.title" label="How it works: heading" d="Everything goes through one partner you can hold to account" />}
+          text={<E k="how.text" label="How it works: text" d="You never chase ten suppliers or wonder who is responsible. Jaipur Technology takes your requirement, gets the group to compete for it, and stands behind the result." />}>
           {(inView) => (
             <>
               <FlowSteps run={inView} />
               <div className="grid lg:grid-cols-2 gap-gutter-xl items-center">
                 <QuotesChart />
                 <div className="jt-reveal flex flex-col gap-gutter-md">
-                  <h3 className="font-headline text-headline-md">Why the price comes out lower</h3>
+                  <h3 className="font-headline text-headline-md"><E k="price.title" label="Price: heading" d="Why the price comes out lower" /></h3>
                   <p className="font-body text-body-lg text-light-on-surface-variant">
-                    The group holds many vendors, system houses and freelancers. When your requirement reaches all of them through one partner, they compete for it, and the price comes down.
+                    <E k="price.text1" label="Price: first paragraph" d="The group holds many vendors, system houses and freelancers. When your requirement reaches all of them through one partner, they compete for it, and the price comes down." />
                   </p>
                   <p className="font-body text-body-lg text-light-on-surface-variant">
-                    Hardware or software, operational or not, a part, a system or a person with the right skill: whatever your business is stuck on, bring it to us.
+                    <E k="price.text2" label="Price: second paragraph" d="Hardware or software, operational or not, a part, a system or a person with the right skill: whatever your business is stuck on, bring it to us." />
                   </p>
                 </div>
               </div>
@@ -352,8 +357,8 @@ export default function Landing() {
           )}
         </Section>
 
-        <Section id="quality" eyebrow="QUALITY" className="bg-light-surface-container-lowest" title="Nothing reaches you without a check"
-          text="Jaipur Technology has its own qualified engineers and technical experts. They check the work before hand-over, and if your business needs an engineer on site, we send one.">
+        <Section id="quality" eyebrow={<E k="quality.eyebrow" label="Quality: small heading" d="QUALITY" />} className="bg-light-surface-container-lowest" title={<E k="quality.title" label="Quality: heading" d="Nothing reaches you without a check" />}
+          text={<E k="quality.text" label="Quality: text" d="Jaipur Technology has its own qualified engineers and technical experts. They check the work before hand-over, and if your business needs an engineer on site, we send one." />}>
           <div className="grid lg:grid-cols-2 gap-gutter-xl items-center">
             <QualityGraphic />
             <div className="jt-reveal grid sm:grid-cols-2 gap-gutter-md">
@@ -371,8 +376,8 @@ export default function Landing() {
           </div>
         </Section>
 
-        <Section id="growth" eyebrow="GROWTH" title="A group where every member makes the others stronger"
-          text="Jaipur Technology helps startups and companies grow by giving them the support they need. In return we ask for three things: trust, loyalty and a long-term partnership.">
+        <Section id="growth" eyebrow={<E k="growth.eyebrow" label="Growth: small heading" d="GROWTH" />} title={<E k="growth.title" label="Growth: heading" d="A group where every member makes the others stronger" />}
+          text={<E k="growth.text" label="Growth: text" d="Jaipur Technology helps startups and companies grow by giving them the support they need. In return we ask for three things: trust, loyalty and a long-term partnership." />}>
           <div className="grid lg:grid-cols-[minmax(0,360px)_1fr] gap-gutter-xl items-center">
             <div className="jt-reveal"><GrowthLoop /></div>
             <div className="flex flex-col gap-gutter-lg">
@@ -389,7 +394,7 @@ export default function Landing() {
           </div>
         </Section>
 
-        <Section eyebrow="WHO IT IS FOR" className="bg-light-surface-container-lowest" title="Two kinds of member, one group">
+        <Section eyebrow={<E k="who.eyebrow" label="Who it is for: small heading" d="WHO IT IS FOR" />} className="bg-light-surface-container-lowest" title={<E k="who.title" label="Who it is for: heading" d="Two kinds of member, one group" />}>
           <div className="grid md:grid-cols-2 gap-gutter-lg">
             {[['shopping_bag', 'If your business needs something', ['Bring any requirement or problem to one partner', 'Reasonable quotes, because many providers compete', 'Signed papers and an engineer check on every deal', 'Chat or meet the people doing the work']],
               ['storefront', 'If your business provides something', ['Everyday business tools, free or at a minimal fee', 'Clients that come through the group', 'The best quotes when you need to buy too', 'A profile that shows how you grew with us']]].map(([icon, title, points]) => (
@@ -408,8 +413,8 @@ export default function Landing() {
           <div aria-hidden="true" className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/5 to-transparent jt-sweep" />
           <div className="relative max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section md:py-24 flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
             <div className="flex flex-col gap-gutter-sm max-w-2xl">
-              <h2 className="font-headline text-headline-md md:text-headline-lg">Grow your business with the Jaipur Technology group</h2>
-              <p className="font-body text-body-lg opacity-80">Create your business account. Once you sign in, Grow, Run, Visibility and Finance open up, along with everything the group offers.</p>
+              <h2 className="font-headline text-headline-md md:text-headline-lg"><E k="join.title" label="Join: heading" d="Grow your business with the Jaipur Technology group" /></h2>
+              <p className="font-body text-body-lg opacity-80"><E k="join.text" label="Join: text" d="Create your business account. Once you sign in, Grow, Run, Visibility and Finance open up, along with everything the group offers." /></p>
             </div>
             <div className="flex flex-wrap gap-gutter-sm shrink-0">
               <Link to={join.to} className="jt-btn-primary text-label-lg px-gutter-xl min-h-[48px]">{join.label}</Link>
