@@ -6,6 +6,7 @@ import { Field, FormError } from '../components/Field.jsx';
 import Drawer, { Modal } from '../components/Drawer.jsx';
 import Timeline from '../components/Timeline.jsx';
 import Segmented from '../components/Segmented.jsx';
+import MembersPanel from '../components/OpsMembers.jsx';
 import { adminBanks, adminCreateUser, adminOffers, adminRequests, adminRouteLoan, adminSaveOffer, adminSetOfferActive, adminSetUser, adminSummary, adminUpdateEnquiry, adminUsers } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -121,6 +122,7 @@ export default function AdminDashboard() {
       {area === 'deals' && <DealsPanel />}
       {area === 'engineers' && <EngineersPanel />}
       {area === 'catalog' && <CatalogPanel />}
+      {area === 'members' && <MembersPanel />}
       {area === 'businesses' && <BusinessesPanel />}
       {area === 'offerings' && <OfferingsPanel />}
       {area === 'tracking' && <TrackingPanel onChat={chatWith} />}

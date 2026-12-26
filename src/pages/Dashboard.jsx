@@ -153,7 +153,7 @@ function CustomerDashboard() {
             <div className="flex flex-wrap gap-gutter-sm">
               <button type="button" onClick={() => chat.open(openSupportChat)} className="jt-btn-secondary"><Icon name="support_agent" />Message Jaipur Technology</button>
               <button type="button" onClick={() => setTab('support')} className="jt-btn-secondary"><Icon name="confirmation_number" />Open a Support Ticket</button>
-              <Link to="/marketplace" className="jt-btn-secondary"><Icon name="storefront" />Marketplace</Link>
+              <Link to="/marketplace" className="jt-btn-secondary"><Icon name="storefront" />Partner Solutions</Link>
             </div>
           </section>
           {visibility.length > 0 && (
@@ -180,10 +180,10 @@ function CustomerDashboard() {
         <>
           <section className="jt-section-card">
             <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
-              <h2 className="font-title text-title-lg text-light-on-surface">Marketplace orders and enquiries</h2>
+              <h2 className="font-title text-title-lg text-light-on-surface">Partner Solutions orders and enquiries</h2>
               <Link to="/my-requests" className="font-label text-label-md text-light-primary hover:underline">Payment details and full history →</Link>
             </div>
-            {data.orders.length === 0 && <Empty>No orders yet. Browse the marketplace to buy or ask about anything.</Empty>}
+            {data.orders.length === 0 && <Empty>No orders yet. Open Partner Solutions to order or ask about anything.</Empty>}
             <ShowMore items={data.orders} label="orders">{(visible) => (
               <ul className="flex flex-col divide-y divide-light-outline-variant">
                 {visible.map((o) => (
@@ -436,7 +436,7 @@ function ProviderDashboard() {
       {data && tab === 'catalogue' && (
         <section className="jt-section-card">
           <h2 className="font-title text-title-lg text-light-on-surface">My products, services and hardware</h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant">{data.listings.length} listings, {data.listings.filter((l) => l.live).length} live in the marketplace. Manage them in each console.</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{data.listings.length} listings, {data.listings.filter((l) => l.live).length} live in Partner Solutions. Manage them in each console.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
             {['vendor', 'pines', 'reseller'].map((k) => (
               <Link key={k} to={SELLER[k].path} className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-xs hover:bg-light-surface-container-low">

@@ -176,7 +176,7 @@ export default function Profile() {
               <h2 className="font-title text-title-lg text-light-on-surface">Company Profile</h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">Your kind of business decides which offerings you see in Grow, Run, Visibility and Finance.</p>
               <p className="font-body text-body-md text-light-on-surface">
-                {user.access.profileComplete ? <>{typeLabel(user.access.businessType)} · you see offerings for <b>{(AUDIENCES.find(([v]) => v === user.access.audience) || AUDIENCES[0])[1]}</b></> : 'Not filled in yet.'}
+                {user.access.profileComplete ? (user.access.memberStatus && user.access.memberStatus !== 'approved' ? <>{typeLabel(user.access.businessType)} · {user.access.memberStatus === 'pending' ? 'waiting for approval by the Jaipur Technology team' : 'not approved by the Jaipur Technology team'}</> : <>{typeLabel(user.access.businessType)} · you see offerings for <b>{(AUDIENCES.find(([v]) => v === user.access.audience) || AUDIENCES[0])[1]}</b></>) : 'Not filled in yet.'}
               </p>
             </div>
             <Link to="/welcome?edit=1" className="jt-btn-primary">{user.access.profileComplete ? 'Check or Change' : 'Fill In Now'}</Link>

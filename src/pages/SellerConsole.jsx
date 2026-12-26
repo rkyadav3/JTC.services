@@ -119,7 +119,7 @@ export default function SellerConsole({ kind }) {
   return (
     <PageShell section={c.section} action={
       <>
-        <Link to="/marketplace" className="jt-btn-secondary hidden md:inline-flex"><Icon name="storefront" /><span>Marketplace</span></Link>
+        <Link to="/marketplace" className="jt-btn-secondary hidden md:inline-flex"><Icon name="storefront" /><span>Partner Solutions</span></Link>
         {approved && <button type="button" onClick={startNew} aria-label={`List ${c.noun}`} className="jt-btn-primary"><Icon name="add" /><span className="hidden sm:inline">List {c.noun}</span></button>}
       </>
     }>
@@ -199,7 +199,7 @@ export default function SellerConsole({ kind }) {
             <Field label={c.priceLabel} htmlFor="prod-price"><input id="prod-price" required maxLength={60} value={form.price} onChange={set('price')} className="jt-input" placeholder={c.pricePh} /></Field>
             <Field label="Section" htmlFor="prod-pillar" hint="Also lists it on that section's page: Grow, Run, Visibility or Finance.">
               <select id="prod-pillar" value={form.pillar} onChange={set('pillar')} className="jt-input">
-                <option value="">Marketplace only</option>
+                <option value="">Partner Solutions only</option>
                 {['grow', 'run', 'visibility', 'finance'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
               </select>
             </Field>

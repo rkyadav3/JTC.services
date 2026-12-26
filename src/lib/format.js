@@ -127,7 +127,7 @@ export function requestTitle(item) {
 }
 
 export function requestTag(item) {
-  if (item.type === 'market') return item.kind === 'order' ? 'Marketplace · Order' : 'Marketplace · Enquiry';
+  if (item.type === 'market') return item.kind === 'order' ? 'Partner Solutions · Order' : 'Partner Solutions · Enquiry';
   if (item.type === 'loan') return 'Finance · Bank Loan';
   return `${PILLAR_LABEL[item.pillar]} · Offering`;
 }

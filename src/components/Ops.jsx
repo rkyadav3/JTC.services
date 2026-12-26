@@ -232,7 +232,7 @@ export function TrackingPanel({ onChat }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
           <Counts title="Pillar enquiries" data={data.pipeline.enquiries} />
           <Counts title="Loan applications" data={data.pipeline.loans} />
-          <Counts title="Marketplace orders" data={data.pipeline.orders} />
+          <Counts title="Partner Solutions orders" data={data.pipeline.orders} />
           <Counts title="Projects" data={data.pipeline.projects} />
           <Counts title="Deliveries" data={data.pipeline.deliveries} />
           <Counts title="Service health" data={data.pipeline.services} />
@@ -343,7 +343,7 @@ export function OrdersPanel({ onOpenThread, onChat }) {
   const queue = (orders || []).filter((o) => o.status === 'placed' && !o.forwardedAt).length;
   return (
     <section aria-labelledby="orders-ops-heading" className="jt-section-card">
-      <Heading id="orders-ops-heading" title="Marketplace Orders Through Jaipur Technology"
+      <Heading id="orders-ops-heading" title="Partner Solutions Orders Through Jaipur Technology"
         text="Every order and enquiry comes to Jaipur Technology first. Check it, then forward it to the provider or decline it. Customers pay Jaipur Technology, and you record when each provider is paid.">
         <Segmented value={tab} onChange={setTab} options={[['queue', `To forward (${queue})`], ['open', 'Open'], ['payouts', 'Payouts due'], ['all', 'All'], ['listings', `Listings (${listings.length})`]]} />
       </Heading>
@@ -826,7 +826,7 @@ export async function teamChatWith(person, setChat, toast) {
 }
 
 export const OPS_TABS = (role) => [
-  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['businesses', 'Businesses'], ['offerings', 'Offerings'],
+  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['members', 'Members & Joining'], ['businesses', 'Businesses'], ['offerings', 'Offerings'],
   ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['meetings', 'Meetings'], ['deliveries', 'Deliveries'],
   ['services', 'Services'], ['support', 'Support'], ['email', 'Email'], ['settings', 'Settings'],
   ...(role === 'superadmin' ? [['users', 'Users']] : []),

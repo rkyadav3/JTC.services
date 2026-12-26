@@ -17,7 +17,7 @@ export function MarketplaceLinks() {
     { to: '/marketplace', eyebrow: 'BUYERS DASHBOARD', title: 'SIs, Engineers & Plants', text: 'System Houses, Engineers (Reseller/Vendor mode), and End Customers.', icon: 'storefront', tone: 'text-light-tertiary' },
   ];
   return (
-    <section aria-label="Marketplace dashboards" className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+    <section aria-label="Partner Solutions dashboards" className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
       {cards.map((c, i) => (
         <Link key={c.to} to={c.to} style={{ animationDelay: `${i * 60}ms` }}
           className="jt-card p-gutter-lg border border-light-outline-variant flex items-start gap-gutter-md transition-transform duration-state-change ease-state-change hover:-translate-y-0.5 active:scale-[0.99] animate-fade-up">

@@ -10,17 +10,12 @@ import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { myBusiness, saveMyBusiness } from '../lib/b2b.js';
 import { supabase } from '../lib/supabase.js';
+import { DEFAULT_ONBOARDING, MEMBER_GROUPS, MEMBER_TYPES, groupOf, memberLabel, onboardingRules } from '../lib/members.js';
 
-export const KINDS = [
-  { id: 'client', icon: 'factory', title: 'We use or buy solutions', text: 'Manufacturers, traders, service businesses and startups that need things done.',
-    types: [['manufacturer', 'Manufacturer'], ['trader', 'Trader'], ['service_company', 'Service company'], ['startup', 'Startup'], ['other', 'Something else']] },
-  { id: 'system_house', icon: 'domain', title: 'We provide solutions as a company', text: 'System houses and SIs, solution companies, vendors and dealers that build, supply or sell for others.',
-    types: [['system_house', 'System house or SI'], ['company', 'Solution company'], ['vendor', 'Vendor or supplier'], ['dealer', 'Dealer or distributor']] },
-  { id: 'freelancer', icon: 'engineering', title: 'I provide solutions myself', text: 'Engineers and freelancers who work for clients on their own.',
-    types: [['engineer', 'Engineer'], ['freelancer', 'Freelancer']] },
-];
-export const kindOfType = (t) => KINDS.find((k) => k.types.some(([v]) => v === t))?.id || 'client';
-export const typeLabel = (t) => KINDS.flatMap((k) => k.types).find(([v]) => v === t)?.[1] || 'Not set';
+// The five groups of member and the kinds in each (Rules R23). Older kinds stay in the nearest group.
+export const KINDS = MEMBER_GROUPS.map((g) => ({ id: g.id, icon: g.icon, title: g.title, types: MEMBER_TYPES.filter((t) => t.group === g.id).map((t) => [t.code, t.label]) }));
+export const kindOfType = (t) => groupOf(t);
+export const typeLabel = (t) => memberLabel(t);
 
 export default function Welcome() {
   const toast = useToast();
@@ -31,19 +26,24 @@ export default function Welcome() {
   const [f, setF] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rules, setRules] = useState(null);
+  useEffect(() => { onboardingRules().then(setRules).catch(() => {}); }, []);
 
   useEffect(() => {
     // What they gave at registration fills any gaps (before the v0.10 database update it is only kept on the login)
     Promise.all([myBusiness(), supabase.auth.getUser().then((r) => r.data?.user?.user_metadata || {}).catch(() => ({}))])
       .then(([b, meta]) => setF({ name: b.name || user?.company || '',
-        businessType: (!b.profileComplete && KINDS.some((k) => k.types.some(([v]) => v === meta.business_type)) ? meta.business_type : b.businessType) || 'manufacturer',
+        businessType: (!b.profileComplete && MEMBER_TYPES.some((t) => t.code === meta.business_type) ? meta.business_type : b.businessType) || 'manufacturer',
+        serves: b.serves ?? meta.serves ?? '', experienceYears: b.experienceYears ?? meta.experience_years ?? '', memberStatus: b.memberStatus || 'approved', originalType: b.businessType,
         city: b.city || meta.city || '', industry: b.industry || '', teamSize: b.teamSize ?? '', about: b.about || meta.about || '',
         address: b.address || meta.address || '', foundedYear: b.foundedYear ?? '' }))
       .catch((e) => setError(e.message.includes('my_business') ? 'The company profile needs the latest Supabase schema. Ask the Superadmin to run it.' : e.message));
   }, [user?.company]);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const kind = f ? kindOfType(f.businessType) : 'client';
+  const kind = f ? kindOfType(f.businessType) : 'clients';
+  const needsApproval = !!f && f.businessType !== f.originalType && user?.role === 'customer' && f.memberStatus !== 'declined'
+    && ((rules || DEFAULT_ONBOARDING)[f.businessType] || 'approval') !== 'direct' && !!rules;
   const done = () => navigate(editing ? '/profile' : '/home', { replace: true });
 
   async function save(e) {
@@ -69,23 +69,23 @@ export default function Welcome() {
       {f && (
         <form onSubmit={save} className="flex flex-col gap-gutter-lg">
           <fieldset className="flex flex-col gap-gutter-sm">
-            <legend className="font-title text-title-md text-light-on-surface mb-gutter-sm">What kind of business are you?</legend>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <legend className="font-title text-title-md text-light-on-surface mb-gutter-sm">What kind of member are you?</legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm">
               {KINDS.map((k) => (
-                <label key={k.id} className={`jt-card p-gutter-lg flex flex-col gap-gutter-sm cursor-pointer border-2 transition-colors duration-state-change ${kind === k.id ? 'border-light-primary' : 'border-transparent hover:border-light-outline-variant'}`}>
+                <label key={k.id} className={`jt-card p-gutter-md flex flex-col gap-gutter-xs cursor-pointer border-2 transition-colors duration-state-change ${kind === k.id ? 'border-light-primary' : 'border-transparent hover:border-light-outline-variant'}`}>
                   <span className="flex items-center justify-between">
                     <Icon name={k.icon} className="text-[28px] text-light-primary" />
                     <input type="radio" name="kind" className="text-light-primary" checked={kind === k.id} onChange={() => setF({ ...f, businessType: k.types[0][0] })} />
                   </span>
                   <span className="font-title text-title-md text-light-on-surface">{k.title}</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant">{k.text}</span>
                 </label>
               ))}
             </div>
           </fieldset>
+          {needsApproval && <p role="status" className="rounded bg-light-tertiary-container/40 p-gutter-md font-body text-body-sm text-light-on-surface flex gap-gutter-xs"><Icon name="info" className="text-[18px] text-light-tertiary" />{memberLabel(f.businessType)} members are approved by the Jaipur Technology team. After you save, your account waits for their approval before you are shown to members and see offerings.</p>}
           <section className="jt-section-card">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <Field label="Business type" htmlFor="wc-type">
+              <Field label="Kind of member" htmlFor="wc-type">
                 <select id="wc-type" value={f.businessType} onChange={set('businessType')} className="jt-input">
                   {KINDS.find((k) => k.id === kind).types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
@@ -93,6 +93,8 @@ export default function Welcome() {
               <Field label="Business name" htmlFor="wc-name"><input id="wc-name" required minLength={2} maxLength={160} value={f.name} onChange={set('name')} className="jt-input" /></Field>
               <Field label="City" htmlFor="wc-city"><input id="wc-city" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" placeholder="Jaipur" /></Field>
               <Field label="Industry" htmlFor="wc-ind"><input id="wc-ind" maxLength={80} value={f.industry} onChange={set('industry')} className="jt-input" placeholder="Automotive parts" /></Field>
+              <div className="md:col-span-2"><Field label={kind === 'clients' ? 'What you need' : 'What you serve'} htmlFor="wc-serves"><textarea id="wc-serves" rows={2} maxLength={600} value={f.serves} onChange={set('serves')} className="jt-input" placeholder={kind === 'clients' ? 'PLC upgrade for two press lines' : 'PLC and SCADA commissioning for auto parts plants'} /></Field></div>
+              <Field label="Years of experience" htmlFor="wc-exp"><input id="wc-exp" type="number" min="0" max="80" value={f.experienceYears} onChange={set('experienceYears')} className="jt-input" /></Field>
               <Field label="Team size" htmlFor="wc-team"><input id="wc-team" type="number" min="0" max="1000000" value={f.teamSize} onChange={set('teamSize')} className="jt-input" /></Field>
               <div className="md:col-span-2"><Field label="Address" htmlFor="wc-address"><textarea id="wc-address" rows={2} maxLength={300} value={f.address} onChange={set('address')} className="jt-input" placeholder="Plot 12, Sitapura Industrial Area, Jaipur 302022" /></Field>
                 <p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Only you and the Jaipur Technology team see the full address. Other members see your city.</p></div>

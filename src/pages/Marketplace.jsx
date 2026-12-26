@@ -17,9 +17,9 @@ import AudiencePicker from '../components/AudiencePicker.jsx';
 import { ALL_AUDIENCES, AUDIENCE_SHORT } from '../lib/offerings.js';
 
 const ROLES = [
-  { key: 'si', badge: 'System House / SI · Marketplace', tag: 'Reseller + Vendor', icon: 'lan', title: 'System Houses & SIs', text: 'Buy from all providers, or list your own projects & products on your page (subject to Superadmin approval).' },
-  { key: 'engineer', badge: 'Engineer · Reseller & Marketplace', tag: 'Reseller + Vendor', icon: 'engineering', title: 'Engineers', text: 'Source field hardware & software, or request approval to list your own engineering projects.' },
-  { key: 'manufacturer', badge: 'Manufacturing End Customer · Marketplace', tag: 'End Customer', icon: 'factory', title: 'Manufacturing Companies', text: 'Browse and purchase from all approved Vendors, Pines providers, and SIs.' },
+  { key: 'si', badge: 'System House / SI · Partner Solutions', tag: 'Reseller + Vendor', icon: 'lan', title: 'System Houses & SIs', text: 'Buy from all providers, or list your own projects & products on your page (subject to Superadmin approval).' },
+  { key: 'engineer', badge: 'Engineer · Reseller & Partner Solutions', tag: 'Reseller + Vendor', icon: 'engineering', title: 'Engineers', text: 'Source field hardware & software, or request approval to list your own engineering projects.' },
+  { key: 'manufacturer', badge: 'Manufacturing End Customer · Partner Solutions', tag: 'End Customer', icon: 'factory', title: 'Manufacturing Companies', text: 'Browse and purchase from all approved Vendors, Pines providers, and SIs.' },
 ];
 const FILTERS = [['all', 'All'], ['hardware', 'Hardware'], ['software', 'Software'], ['service', 'Services']];
 
@@ -41,18 +41,18 @@ export default function Marketplace() {
   const r = ROLES.find((x) => x.key === role);
 
   async function hide(l) {
-    try { await adminSetListingHidden(l.id, true); toast(`"${l.title}" hidden from the marketplace.`); reload(); } catch (e) { toast(e.message, 'error'); }
+    try { await adminSetListingHidden(l.id, true); toast(`"${l.title}" hidden from Partner Solutions.`); reload(); } catch (e) { toast(e.message, 'error'); }
   }
 
   return (
-    <PageShell section="Marketplace" action={
+    <PageShell section="Partner Solutions" action={
       <button type="button" onClick={actions.openInbox} aria-label="Chat" className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
     }>
       <section className="flex flex-col gap-gutter-sm animate-fade-up">
-        <span className="font-mono text-label-sm text-light-tertiary">UNIFIED MARKETPLACE · BUYERS, RESELLERS &amp; END CUSTOMERS</span>
-        <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">All Providers Marketplace</h1>
+        <span className="font-mono text-label-sm text-light-tertiary">DELIVERED BY JAIPUR TECHNOLOGY · WITH VERIFIED PARTNERS</span>
+        <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Partner Solutions</h1>
         <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl text-pretty">
-          System Houses &amp; SIs, Engineers, and Manufacturing End Customers can browse Jaipur Technology&apos;s own services and every approved provider&apos;s Software, Hardware, and Services here. You buy from Jaipur Technology, which works with the provider for you, so there is one place to pay, track and get support. Sign in is required to buy.
+          Software, hardware and services from Jaipur Technology and its verified partners. Jaipur Technology stays your provider: we deliver, check the work and support it, so there is one place to order, track and get help. Sign in is required to order.
         </p>
       </section>
 
@@ -83,7 +83,7 @@ export default function Marketplace() {
           <Segmented value={filter} onChange={setFilter} options={FILTERS} />
         </div>
         <FormError error={error} />
-        {!listings && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading the marketplace…</p>}
+        {!listings && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading partner solutions…</p>}
         {listings && shown.length === 0 && <p className="font-body text-body-md text-light-on-surface-variant">No approved offerings here yet.</p>}
         <ShowMore items={shown} resetKey={filter} label="offerings">{(visible) => (
           <div id="marketplace-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
@@ -133,7 +133,7 @@ function ResellerPanel({ role, onChanged }) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      await requestSellerAccess('reseller', { org: req.org, gst: req.gst, focus: role === 'engineer' ? 'Field Engineer' : 'System House / SI', note: 'List own Services & Products in Marketplace' });
+      await requestSellerAccess('reseller', { org: req.org, gst: req.gst, focus: role === 'engineer' ? 'Field Engineer' : 'System House / SI', note: 'List own Services & Products in Partner Solutions' });
       toast('Your provider application was sent to the Jaipur Technology Superadmin.');
       load();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
@@ -154,7 +154,7 @@ function ResellerPanel({ role, onChanged }) {
     try { await setListingActive(l.id, !l.active); load(); onChanged(); } catch (err) { toast(err.message, 'error'); }
   }
   async function remove(l) {
-    if (!window.confirm(`Delete "${l.title}" from the marketplace? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${l.title}" from Partner Solutions? This cannot be undone.`)) return;
     try { await deleteListing(l.id); toast('Listing deleted.'); load(); onChanged(); } catch (err) { toast(err.message, 'error'); }
   }
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -178,7 +178,7 @@ function ResellerPanel({ role, onChanged }) {
           <Link to="/login" state={{ from: location.pathname + '#my-listings' }} className="text-light-primary font-label hover:underline">Sign in</Link> to request reseller access or manage your listings.
         </p>
       )}
-      {user?.role === 'partner' && <p className="font-body text-body-sm text-light-on-surface-variant">Partner bank accounts cannot list in the marketplace.</p>}
+      {user?.role === 'partner' && <p className="font-body text-body-sm text-light-on-surface-variant">Partner bank accounts cannot list in Partner Solutions.</p>}
       <FormError error={error} />
 
       {user && user.role !== 'partner' && status !== undefined && !approved && !pending && (
@@ -205,7 +205,7 @@ function ResellerPanel({ role, onChanged }) {
           <Field label="Rate / Price" htmlFor="res-price"><input id="res-price" required maxLength={60} value={form.price} onChange={set('price')} className="jt-input" placeholder="₹75,000 / bay" /></Field>
           <Field label="Section" htmlFor="res-pillar">
             <select id="res-pillar" value={form.pillar} onChange={set('pillar')} className="jt-input">
-              <option value="">Marketplace only</option>
+              <option value="">Partner Solutions only</option>
               {['grow', 'run', 'visibility', 'finance'].map((p) => <option key={p} value={p}>{PILLAR_LABEL[p]}</option>)}
             </select>
           </Field>

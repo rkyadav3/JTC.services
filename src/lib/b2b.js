@@ -1,6 +1,7 @@
 // v0.6 B2B ecosystem: business profiles, problems, quotes, deals, engineers,
 // the partner catalog and the free business tools (Rules.md sections 11 to 16).
 import { rpc } from './db.js';
+import { MEMBER_TYPES } from './members.js';
 import { supabase } from './supabase.js';
 
 // Business profiles and growth (R11)
@@ -100,8 +101,7 @@ export const adminSaveB2bSettings = (p) => rpc('admin_save_b2b_settings', { p })
 export const PROBLEM_CATEGORIES = [['hardware', 'Hardware'], ['software', 'Software'], ['operations', 'Operations'], ['people', 'People and HR'],
   ['finance', 'Money and finance'], ['marketing', 'Sales and marketing'], ['compliance', 'Compliance'], ['other', 'Something else']];
 export const SOURCING_CATEGORIES = [['hardware', 'Hardware'], ['software', 'Software'], ['service', 'Service'], ['integration', 'System integration'], ['visibility', 'Visibility & SEO']];
-export const BUSINESS_TYPES = [['manufacturer', 'Manufacturer'], ['vendor', 'Vendor'], ['dealer', 'Dealer or distributor'], ['system_house', 'System house'], ['company', 'Company'], ['engineer', 'Engineer'], ['freelancer', 'Freelancer'],
-  ['service_company', 'Service company'], ['trader', 'Trader'], ['startup', 'Startup'], ['other', 'Other']];
+export const BUSINESS_TYPES = MEMBER_TYPES.map((t) => [t.code, t.label]);
 export const ENGINEER_PURPOSES = [['inspection', 'Inspection'], ['installation', 'Installation'], ['repair', 'Repair'], ['maintenance', 'Maintenance'],
   ['consultation', 'Consultation'], ['quality_check', 'Quality check'], ['training', 'Training'], ['other', 'Something else']];
 export const PRICE_UNIT = { one_time: 'one-time', per_month: 'a month', per_year: 'a year', per_unit: 'each', per_user_month: 'per user a month' };

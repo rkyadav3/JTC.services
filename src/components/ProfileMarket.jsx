@@ -45,7 +45,7 @@ export function MyListingsCard() {
       )}
       {listings?.length === 0 && (
         <p className="font-body text-body-md text-light-on-surface-variant">
-          You haven&apos;t listed anything yet. To sell software or hardware, request access from the Vendor Console; for services, the Pines Console; for SI or engineering projects, the <Link to="/marketplace#my-listings" className="text-light-primary hover:underline">Marketplace</Link>.
+          You haven&apos;t listed anything yet. To sell software or hardware, request access from the Vendor Console; for services, the Pines Console; for SI or engineering projects, the <Link to="/marketplace#my-listings" className="text-light-primary hover:underline">Partner Solutions</Link>.
         </p>
       )}
       {listings?.length > 0 && (

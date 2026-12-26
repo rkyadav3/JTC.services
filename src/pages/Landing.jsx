@@ -1,10 +1,12 @@
-// / : the public story of the Jaipur Technology group (v0.6, Rules R11.4).
-// Marketing only. It says what the group does for a business, never how the business model works inside,
-// and it lists no services: the four sections and everything else open after sign-in.
+// / : the public main page (v0.11, Rules R23.5). Jaipur Technology is a technology infrastructure provider for all,
+// not a marketplace: it builds, delivers and supports, with its own engineers and verified partners.
+// Tabs: What we provide, Who we work with, Learner, Industrial Startups, Contact Us / Enquiry. Every piece of text
+// can be changed by the Superadmin with the pen.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
-import { UserMenu } from '../components/PortalHeader.jsx';
+import { JoinStrip, PublicFooter, PublicHeader } from '../components/PublicShell.jsx';
+import { MEMBER_GROUPS, OFFERED_TYPES } from '../lib/members.js';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 import { ecosystemStats } from '../lib/b2b.js';
 import { E, PageContentProvider } from '../lib/pageContent.jsx';
@@ -56,11 +58,11 @@ function Section({ id, eyebrow, title, text, children, className = '' }) {
   );
 }
 
-// ───────── The ecosystem: Jaipur Technology at the centre, every member connected through it ─────────
+// ───────── Jaipur Technology at the centre, everyone it works with around it ─────────
 
 const NODES = [
-  ['Businesses', 'that need things'], ['Vendors', 'hardware & parts'], ['System houses', 'complete solutions'],
-  ['Freelancers', 'skills on demand'], ['Engineers', 'quality checked'], ['Banks', 'credit & loans'],
+  ['Engineers', 'solo & agencies'], ['Integrators', 'SIs & system houses'], ['Hardware', 'makers & OEMs'],
+  ['Service', 'repair partners'], ['Finance', 'banks & lenders'], ['Industry', 'plants & companies'],
 ];
 
 function EcosystemGraphic() {
@@ -68,7 +70,7 @@ function EcosystemGraphic() {
   const pts = NODES.map((_, i) => { const a = (-90 + i * 60) * (Math.PI / 180); return [C + R * Math.cos(a), C + R * Math.sin(a)]; });
   return (
     <svg viewBox="0 0 520 520" role="img" aria-labelledby="eco-t" className="w-full max-w-[520px] mx-auto">
-      <title id="eco-t">Jaipur Technology at the centre of a group of businesses, vendors, system houses, freelancers, engineers and banks, all connected through it</title>
+      <title id="eco-t">Jaipur Technology at the centre, providing technology infrastructure with engineers, integrators, hardware makers, service partners, finance and insurance</title>
       <defs>
         <radialGradient id="eco-hub" cx="50%" cy="40%" r="60%"><stop offset="0%" stopColor="#B91C1C" /><stop offset="100%" stopColor="#93000B" /></radialGradient>
         <radialGradient id="eco-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#93000B" stopOpacity="0.12" /><stop offset="100%" stopColor="#93000B" stopOpacity="0" /></radialGradient>
@@ -112,8 +114,8 @@ function LiveNumbers() {
   const [ref, inView] = useInView(0.3);
   useEffect(() => { ecosystemStats().then(setS).catch(() => setS(null)); }, []);
   const items = s ? [
-    [s.businesses, '', 'businesses in the group'], [s.partners, '', 'providers and banks'], [s.dealsDone, '', 'deals delivered'],
-    [s.qualityChecks, '', 'quality checks passed'], [s.avgSavingPct, '%', 'average saving against the market'], [s.engineerVisits, '', 'engineer visits'],
+    [s.businesses, '', 'members'], [s.partners, '', 'partners and banks'], [s.dealsDone, '', 'projects delivered'],
+    [s.qualityChecks, '', 'quality checks passed'], [s.engineerVisits, '', 'engineer visits'],
     [s.problemsSolved, '', 'problems solved'],
   ].filter(([v]) => Number(v) > 0) : [];
   if (items.length < 2) return <div ref={ref} />;
@@ -131,15 +133,15 @@ function LiveNumbers() {
   );
 }
 
-// ───────── From a requirement to a result ─────────
+// ───────── How we deliver ─────────
 
 const STEPS = [
-  ['edit_note', 'You tell us', 'A requirement, or a problem your business faces.'],
-  ['manage_search', 'We study it', 'Jaipur Technology works out exactly what is needed.'],
-  ['groups', 'The group quotes', 'Many providers compete for your work.'],
-  ['handshake', 'Best quote, on paper', 'Clear terms, signed papers, one accountable partner.'],
+  ['edit_note', 'You tell us', 'What your plant or business needs, or the problem it faces.'],
+  ['architecture', 'We design it', 'Our engineers work out the right technology for it.'],
+  ['construction', 'We build and integrate', 'With our own team and verified partners.'],
   ['verified', 'Engineer checks it', 'A qualified engineer checks before hand-over.'],
-  ['task_alt', 'Delivered', 'With every record kept in your account.'],
+  ['rocket_launch', 'It goes live', 'Papers signed, records kept in your account.'],
+  ['support_agent', 'We support it', 'One provider answers for it, for as long as it runs.'],
 ];
 
 function FlowSteps({ run }) {
@@ -174,32 +176,6 @@ function FlowSteps({ run }) {
   );
 }
 
-// Illustration: more providers quoting brings the best price down
-function QuotesChart() {
-  const bars = [0.92, 0.84, 0.88, 0.76, 0.81, 0.71, 0.86];
-  const best = bars.indexOf(Math.min(...bars));
-  const H = 200; const W = 420; const bw = 34; const gap = 16; const x0 = 70;
-  return (
-    <figure className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-md">
-      <svg viewBox={`0 0 ${W} ${H + 40}`} role="img" aria-labelledby="qc-t" className="w-full">
-        <title id="qc-t">Illustration: seven providers quote below the usual market price, and the best quote is the lowest</title>
-        <line x1="20" x2={W - 10} y1={H} y2={H} stroke="#E4BEB9" />
-        <rect x="20" y={H - H * 0.98} width={bw} height={H * 0.98} rx="5" fill="#D9C2BF" className="jt-bar" />
-        <text x={20 + bw / 2} y={H + 18} textAnchor="middle" fontSize="11" fill="#5B403D" className="font-label">Market</text>
-        <line x1="20" x2={W - 10} y1={H - H * 0.98} y2={H - H * 0.98} stroke="#8F6F6C" strokeDasharray="4 5" />
-        {bars.map((v, i) => (
-          <g key={i}>
-            <rect x={x0 + i * (bw + gap)} y={H - H * v} width={bw} height={H * v} rx="5" fill={i === best ? '#93000B' : '#F1D3D0'} className="jt-bar" style={{ animationDelay: `${200 + i * 110}ms` }} />
-            {i === best && <text x={x0 + i * (bw + gap) + bw / 2} y={H - H * v - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="#93000B" className="font-label">Best</text>}
-          </g>
-        ))}
-        <text x={x0 + (bars.length * (bw + gap)) / 2 - gap / 2} y={H + 18} textAnchor="middle" fontSize="11" fill="#5B403D" className="font-label">Quotes from the group</text>
-      </svg>
-      <figcaption className="font-body text-body-sm text-light-on-surface-variant">An illustration, not real prices: when many providers compete for the same work, the best quote lands well below the usual market price.</figcaption>
-    </figure>
-  );
-}
-
 // ───────── Quality ─────────
 
 const CHECKS = ['Matches the agreed specification', 'Inspected or tested by a qualified engineer', 'Papers signed on both sides', 'Hand-over confirmed by you'];
@@ -230,102 +206,44 @@ function QualityGraphic() {
   );
 }
 
-// ───────── The growth loop ─────────
+// ───────── What we provide: the infrastructure ─────────
 
-const LOOP = ['Free tools to run the business', 'Trust in one accountable partner', 'More clients through the group', 'More providers join', 'Better quotes for everyone'];
-
-function GrowthLoop() {
-  const C = 160; const R = 112;
-  return (
-    <svg viewBox="0 0 320 320" role="img" aria-labelledby="gl-t" className="w-full max-w-[360px] mx-auto">
-      <title id="gl-t">A loop: free tools build trust, trust brings clients, clients bring more providers, more providers bring better quotes, and better quotes help every business</title>
-      <circle cx={C} cy={C} r={R} fill="none" stroke="#FFE2DE" strokeWidth="18" />
-      <circle cx={C} cy={C} r={R} fill="none" stroke="#006A61" strokeWidth="4" strokeLinecap="round" className="jt-flow" style={{ animationDuration: '3s' }} />
-      <circle cx={C} cy={C} r="48" fill="#FFF0EE" />
-      <text x={C} y={C - 4} textAnchor="middle" fontSize="15" fontWeight="800" fill="#93000B" className="font-display">Grow</text>
-      <text x={C} y={C + 14} textAnchor="middle" fontSize="15" fontWeight="800" fill="#93000B" className="font-display">together</text>
-      {LOOP.map((l, i) => {
-        const a = (-90 + i * 72) * (Math.PI / 180);
-        const x = C + R * Math.cos(a); const y = C + R * Math.sin(a);
-        return (
-          <g key={l} className="jt-tick" style={{ animationDelay: `${300 + i * 250}ms` }}>
-            <circle cx={x} cy={y} r="16" fill="#93000B" />
-            <text x={x} y={y + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#FFFFFF" className="font-label">{i + 1}</text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function GrowthCurve() {
-  const path = 'M10 170 C 70 168, 90 150, 130 140 S 200 120, 240 92 S 320 40, 390 20';
-  return (
-    <figure className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm">
-      <svg viewBox="0 0 400 190" role="img" aria-labelledby="gc-t" className="w-full">
-        <title id="gc-t">Illustration: a member business growing steadily after joining the group</title>
-        <defs><linearGradient id="gc-f" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#93000B" stopOpacity="0.18" /><stop offset="100%" stopColor="#93000B" stopOpacity="0" /></linearGradient></defs>
-        {[40, 80, 120, 160].map((y) => <line key={y} x1="10" x2="390" y1={y} y2={y} stroke="#FFE9E6" />)}
-        <line x1="70" x2="70" y1="10" y2="180" stroke="#8F6F6C" strokeDasharray="3 5" />
-        <text x="76" y="24" fontSize="9" fill="#5B403D" className="font-label">Joins the group</text>
-        <path d={`${path} L 390 180 L 10 180 Z`} fill="url(#gc-f)" className="jt-reveal" />
-        <path d={path} fill="none" stroke="#93000B" strokeWidth="3.5" strokeLinecap="round" className="jt-draw" style={{ '--len': 460 }} />
-      </svg>
-      <figcaption className="font-body text-body-sm text-light-on-surface-variant">An illustration. Each member's own profile shows its real growth since joining, when the member chooses to share it.</figcaption>
-    </figure>
-  );
-}
-
-// ───────── Page ─────────
-
-export default function Landing() {
-  return <PageContentProvider pageKey="landing"><LandingPage /><EditPen /></PageContentProvider>;
-}
+const INFRA = [
+  ['grow', 'trending_up', 'Grow', 'Engineering intelligence, websites, sales tools and AI that bring in work.'],
+  ['run', 'precision_manufacturing', 'Run', 'Automation, PLC and SCADA, ERP, inventory, maintenance and the systems a plant runs on.'],
+  ['visibility', 'visibility', 'Visibility', 'Data, dashboards, market discovery and tracking, so you see the whole operation.'],
+  ['finance', 'account_balance', 'Finance', 'Loans, leasing and insurance for technology, through partner banks and insurers.'],
+  ['engineering', 'engineering', 'Engineers on call', 'Qualified engineers to inspect, install, repair, commission and train.'],
+  ['hub', 'hub', 'Integration', 'Hardware, software and people brought together into one working system.'],
+];
 
 function LandingPage() {
   const { user } = useAuth();
   const [heroRef, heroIn] = useInView(0.1);
-  const join = user ? { to: homeFor(user), label: 'Open the Portal' } : { to: '/signup', label: 'Join the Group' };
+  const join = user ? { to: homeFor(user), label: 'Open the Portal' } : { to: '/signup', label: 'Register' };
   return (
     <div className="min-h-screen bg-light-surface text-light-on-surface">
-      <header className="sticky top-0 z-30 bg-light-surface/90 backdrop-blur border-b border-light-outline-variant">
-        <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin h-[68px] flex items-center justify-between gap-gutter-md">
-          <Link to="/" className="flex items-center gap-gutter-sm min-w-0">
-            <img src="/logo.png" alt="" className="w-9 h-9 rounded-sm object-cover" />
-            <span className="font-title text-title-md truncate">Jaipur Technology</span>
-          </Link>
-          <nav aria-label="Page" className="hidden md:flex items-center gap-gutter-lg font-label text-label-md text-light-on-surface-variant">
-            <a href="#how" className="hover:text-light-primary">How it works</a>
-            <a href="#quality" className="hover:text-light-primary">Quality</a>
-            <a href="#growth" className="hover:text-light-primary">Growth</a>
-          </nav>
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            {user ? <><Link to={join.to} className="jt-btn-primary hidden sm:inline-flex">{join.label}</Link><UserMenu /></>
-              : <><Link to="/login" className="jt-btn-secondary">Sign In</Link><Link to="/signup" className="jt-btn-primary hidden sm:inline-flex">Join the Group</Link></>}
-          </div>
-        </div>
-      </header>
-
+      <PublicHeader />
       <main>
         <section ref={heroRef} className={`${heroIn ? 'jt-in ' : ''}relative overflow-hidden`}>
           <div aria-hidden="true" className="absolute -top-40 -right-40 w-[560px] h-[560px] rounded-full bg-light-surface-container blur-3xl opacity-70" />
           <div className="relative max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section md:py-24 grid lg:grid-cols-2 gap-gutter-xl items-center">
             <div className="jt-reveal flex flex-col gap-gutter-lg">
               <span className="self-start inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container-low px-gutter-md py-1 font-label text-label-sm text-light-primary">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" /><E k="hero.badge" label="Top badge" d="A business-to-business group from Jaipur" />
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" /><E k="hero.badge" label="Top badge" d="Technology infrastructure provider, Jaipur" />
               </span>
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">
-                <E k="hero.title" label="Main heading" d="Businesses grow faster" /> <span className="text-light-primary"><E k="hero.title2" label="Main heading, coloured part" d="when they grow together." /></span>
+                <E k="hero.title" label="Main heading" d="The technology infrastructure" /> <span className="text-light-primary"><E k="hero.title2" label="Main heading, coloured part" d="industry runs on." /></span>
               </h1>
               <p className="font-body text-body-lg text-light-on-surface-variant max-w-xl">
-                <E k="hero.text" label="Text under the heading" d="Jaipur Technology brings businesses, vendors, system houses, freelancers, engineers and banks into one trusted group. Tell us what your business needs. We find it inside the group at the best price, put it on paper, and have our own engineers check it before it reaches you." />
+                <E k="hero.text" label="Text under the heading" d="Jaipur Technology builds, delivers and supports the technology behind plants and businesses: automation, software, hardware, engineering and finance. One provider for all, working with its own engineers and a network of verified partners." />
               </p>
               <div className="flex flex-wrap gap-gutter-sm">
                 <Link to={join.to} className="jt-btn-primary text-label-lg px-gutter-xl min-h-[48px]">{join.label}<Icon name="arrow_forward" /></Link>
-                <a href="#how" className="jt-btn-secondary min-h-[48px]">See how it works</a>
+                <Link to="/contact" className="jt-btn-secondary min-h-[48px]">Send an Enquiry</Link>
               </div>
               <ul className="flex flex-wrap gap-x-gutter-lg gap-y-gutter-xs font-label text-label-md text-light-on-surface-variant">
-                {['One accountable partner', 'Official papers for every deal', 'Engineer-checked quality'].map((t) => (
+                {['One accountable provider', 'Own engineers and verified partners', 'Engineer-checked delivery'].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1"><Icon name="check_circle" className="text-[18px] text-success" />{t}</li>
                 ))}
               </ul>
@@ -336,36 +254,33 @@ function LandingPage() {
 
         <LiveNumbers />
 
-        <Section id="how" eyebrow={<E k="how.eyebrow" label="How it works: small heading" d="HOW IT WORKS" />} title={<E k="how.title" label="How it works: heading" d="Everything goes through one partner you can hold to account" />}
-          text={<E k="how.text" label="How it works: text" d="You never chase ten suppliers or wonder who is responsible. Jaipur Technology takes your requirement, gets the group to compete for it, and stands behind the result." />}>
-          {(inView) => (
-            <>
-              <FlowSteps run={inView} />
-              <div className="grid lg:grid-cols-2 gap-gutter-xl items-center">
-                <QuotesChart />
-                <div className="jt-reveal flex flex-col gap-gutter-md">
-                  <h3 className="font-headline text-headline-md"><E k="price.title" label="Price: heading" d="Why the price comes out lower" /></h3>
-                  <p className="font-body text-body-lg text-light-on-surface-variant">
-                    <E k="price.text1" label="Price: first paragraph" d="The group holds many vendors, system houses and freelancers. When your requirement reaches all of them through one partner, they compete for it, and the price comes down." />
-                  </p>
-                  <p className="font-body text-body-lg text-light-on-surface-variant">
-                    <E k="price.text2" label="Price: second paragraph" d="Hardware or software, operational or not, a part, a system or a person with the right skill: whatever your business is stuck on, bring it to us." />
-                  </p>
-                </div>
-              </div>
-            </>
-          )}
+        <Section id="infra" eyebrow={<E k="infra.eyebrow" label="What we provide: small heading" d="WHAT WE PROVIDE" />} title={<E k="infra.title" label="What we provide: heading" d="Technology infrastructure, provided and supported by one partner" />}
+          text={<E k="infra.text" label="What we provide: text" d="We are not a marketplace. Jaipur Technology is the provider: we plan, deliver and stand behind the technology, whether our own team builds it or a verified partner does." />}>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {INFRA.map(([k, icon, title, text], i) => (
+              <article key={k} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm" style={{ transitionDelay: `${i * 60}ms` }}>
+                <span className="w-11 h-11 rounded-lg bg-light-surface-container-low flex items-center justify-center"><Icon name={icon} className="text-[24px] text-light-primary" /></span>
+                <h3 className="font-title text-title-lg"><E k={`infra.${k}.title`} label={`${title}: heading`} d={title} /></h3>
+                <p className="font-body text-body-md text-light-on-surface-variant"><E k={`infra.${k}.text`} label={`${title}: text`} d={text} /></p>
+              </article>
+            ))}
+          </div>
         </Section>
 
-        <Section id="quality" eyebrow={<E k="quality.eyebrow" label="Quality: small heading" d="QUALITY" />} className="bg-light-surface-container-lowest" title={<E k="quality.title" label="Quality: heading" d="Nothing reaches you without a check" />}
-          text={<E k="quality.text" label="Quality: text" d="Jaipur Technology has its own qualified engineers and technical experts. They check the work before hand-over, and if your business needs an engineer on site, we send one." />}>
+        <Section id="how" className="bg-light-surface-container-lowest" eyebrow={<E k="how.eyebrow" label="How we deliver: small heading" d="HOW WE DELIVER" />} title={<E k="how.title" label="How we deliver: heading" d="From your requirement to a system that runs" />}
+          text={<E k="how.text" label="How we deliver: text" d="You deal with one provider from the first conversation to support years later. We design it, build it with the right people, check it and keep it running." />}>
+          {(inView) => <FlowSteps run={inView} />}
+        </Section>
+
+        <Section id="quality" eyebrow={<E k="quality.eyebrow" label="Quality: small heading" d="QUALITY" />} title={<E k="quality.title" label="Quality: heading" d="Nothing reaches you without a check" />}
+          text={<E k="quality.text" label="Quality: text" d="Jaipur Technology has its own qualified engineers and technical experts. They check the work before hand-over, and if your plant needs an engineer on site, we send one." />}>
           <div className="grid lg:grid-cols-2 gap-gutter-xl items-center">
             <QualityGraphic />
             <div className="jt-reveal grid sm:grid-cols-2 gap-gutter-md">
               {[['engineering', 'Engineers on call', 'Ask for a qualified engineer to inspect, install, test or advise, and keep the visit report.'],
-                ['description', 'Papers for every deal', 'Every deal is written down and signed, so both sides know exactly what was agreed.'],
-                ['shield', 'One partner answers', 'If something is wrong, you talk to Jaipur Technology, and we put it right.'],
-                ['history', 'Everything on record', 'Offers, papers, checks and hand-over stay in your account.']].map(([icon, t, d]) => (
+                ['description', 'Papers for every project', 'Every project is written down and signed, so both sides know exactly what was agreed.'],
+                ['shield', 'One provider answers', 'If something is wrong, you talk to Jaipur Technology, and we put it right.'],
+                ['history', 'Everything on record', 'Designs, papers, checks and hand-over stay in your account.']].map(([icon, t, d]) => (
                 <div key={t} className="flex flex-col gap-gutter-xs">
                   <Icon name={icon} className="text-[28px] text-light-primary" />
                   <h3 className="font-title text-title-md">{t}</h3>
@@ -376,58 +291,40 @@ function LandingPage() {
           </div>
         </Section>
 
-        <Section id="growth" eyebrow={<E k="growth.eyebrow" label="Growth: small heading" d="GROWTH" />} title={<E k="growth.title" label="Growth: heading" d="A group where every member makes the others stronger" />}
-          text={<E k="growth.text" label="Growth: text" d="Jaipur Technology helps startups and companies grow by giving them the support they need. In return we ask for three things: trust, loyalty and a long-term partnership." />}>
-          <div className="grid lg:grid-cols-[minmax(0,360px)_1fr] gap-gutter-xl items-center">
-            <div className="jt-reveal"><GrowthLoop /></div>
-            <div className="flex flex-col gap-gutter-lg">
-              <ol className="jt-reveal grid sm:grid-cols-2 gap-gutter-md">
-                {LOOP.map((l, i) => (
-                  <li key={l} className="flex items-start gap-gutter-sm">
-                    <span className="w-7 h-7 shrink-0 rounded-full bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center">{i + 1}</span>
-                    <span className="font-body text-body-md text-light-on-surface pt-0.5">{l}</span>
-                  </li>
-                ))}
-              </ol>
-              <GrowthCurve />
-            </div>
-          </div>
-        </Section>
-
-        <Section eyebrow={<E k="who.eyebrow" label="Who it is for: small heading" d="WHO IT IS FOR" />} className="bg-light-surface-container-lowest" title={<E k="who.title" label="Who it is for: heading" d="Two kinds of member, one group" />}>
-          <div className="grid md:grid-cols-2 gap-gutter-lg">
-            {[['shopping_bag', 'If your business needs something', ['Bring any requirement or problem to one partner', 'Reasonable quotes, because many providers compete', 'Signed papers and an engineer check on every deal', 'Chat or meet the people doing the work']],
-              ['storefront', 'If your business provides something', ['Everyday business tools, free or at a minimal fee', 'Clients that come through the group', 'The best quotes when you need to buy too', 'A profile that shows how you grew with us']]].map(([icon, title, points]) => (
-              <div key={title} className="jt-reveal jt-card p-gutter-xl flex flex-col gap-gutter-md">
-                <span className="w-12 h-12 rounded-full bg-light-surface-container-low flex items-center justify-center"><Icon name={icon} className="text-[26px] text-light-primary" /></span>
-                <h3 className="font-headline text-headline-md">{title}</h3>
-                <ul className="flex flex-col gap-gutter-sm">
-                  {points.map((p) => <li key={p} className="flex items-start gap-gutter-sm font-body text-body-md"><Icon name="check" className="text-[20px] text-success mt-0.5" />{p}</li>)}
+        <Section id="members" className="bg-light-surface-container-lowest" eyebrow={<E k="members.eyebrow" label="Who we work with: small heading" d="WHO WE WORK WITH" />} title={<E k="members.title" label="Who we work with: heading" d="Everyone who builds, runs or funds industrial technology" />}
+          text={<E k="members.text" label="Who we work with: text" d="Every member makes a profile of what they serve, their projects and their experience. Engineers register directly; partners are checked by our team before they start." />}>
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+            {MEMBER_GROUPS.map((g, i) => (
+              <article key={g.id} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm" style={{ transitionDelay: `${i * 60}ms` }}>
+                <span className="flex items-center gap-gutter-sm"><Icon name={g.icon} className="text-[26px] text-light-primary" /><h3 className="font-title text-title-lg"><E k={`members.${g.id}.title`} label={`${g.title}: heading`} d={g.title} /></h3></span>
+                <ul className="flex flex-col gap-1">
+                  {OFFERED_TYPES.filter((t) => t.group === g.id).map((t) => (
+                    <li key={t.code}><Link to={`/signup?type=${t.code}`} className="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface hover:text-light-primary"><Icon name={t.icon} className="text-[18px] text-light-on-surface-variant" />{t.label}</Link></li>
+                  ))}
                 </ul>
-              </div>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-auto"><E k={`members.${g.id}.text`} label={`${g.title}: how they join`} d={g.text} /></p>
+              </article>
             ))}
+            <article className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm bg-light-surface-container-low">
+              <span className="flex items-center gap-gutter-sm"><Icon name="school" className="text-[26px] text-light-secondary" /><h3 className="font-title text-title-lg">Learners and startups</h3></span>
+              <p className="font-body text-body-md text-light-on-surface-variant">Students, young engineers and industrial startups get their own programmes.</p>
+              <span className="flex flex-wrap gap-gutter-sm mt-auto">
+                <Link to="/learners" className="jt-btn-secondary">Learner</Link>
+                <Link to="/startups" className="jt-btn-secondary">Industrial Startups</Link>
+              </span>
+            </article>
           </div>
         </Section>
 
-        <section className="relative overflow-hidden bg-light-inverse-surface text-light-inverse-on-surface">
-          <div aria-hidden="true" className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/5 to-transparent jt-sweep" />
-          <div className="relative max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section md:py-24 flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
-            <div className="flex flex-col gap-gutter-sm max-w-2xl">
-              <h2 className="font-headline text-headline-md md:text-headline-lg"><E k="join.title" label="Join: heading" d="Grow your business with the Jaipur Technology group" /></h2>
-              <p className="font-body text-body-lg opacity-80"><E k="join.text" label="Join: text" d="Create your business account. Once you sign in, Grow, Run, Visibility and Finance open up, along with everything the group offers." /></p>
-            </div>
-            <div className="flex flex-wrap gap-gutter-sm shrink-0">
-              <Link to={join.to} className="jt-btn-primary text-label-lg px-gutter-xl min-h-[48px]">{join.label}</Link>
-              {!user && <Link to="/login" className="jt-btn-secondary min-h-[48px]">Sign In</Link>}
-            </div>
-          </div>
-        </section>
+        <JoinStrip title={<E k="join.title" label="Join: heading" d="Build on Jaipur Technology" />}
+          text={<E k="join.text" label="Join: text" d="Register as an engineer, partner, integrator or company, or send us an enquiry. Our team gets back to you." />}
+          to={join.to} label={join.label} />
       </main>
-
-      <footer className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface-variant">
-        <span>© {new Date().getFullYear()} Jaipur Technology, Jaipur, Rajasthan</span>
-        <span className="flex gap-gutter-md"><Link to="/partner/login" className="hover:text-light-primary">Bank partner sign-in</Link><Link to="/login" className="hover:text-light-primary">Sign in</Link></span>
-      </footer>
+      <PublicFooter />
     </div>
   );
+}
+
+export default function Landing() {
+  return <PageContentProvider pageKey="landing"><LandingPage /><EditPen /></PageContentProvider>;
 }

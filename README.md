@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.10: member profile pages and registration type)
+# Jaipur Technology Portal (v0.11: tech infrastructure provider, twelve kinds of member)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -18,6 +18,14 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 | **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team (staff). | `/admin` Operations Center: Requests, Tracking (every provider, bank and customer and where their work stands), Orders, Projects, Deliveries, Services, Support, Email, Settings, and Users (Superadmin only). |
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
+
+## What's new in v0.11: tech infrastructure provider
+
+- New main page: Jaipur Technology as the technology infrastructure provider for all, with tabs What we provide, Who we work with, Learner, Industrial Startups and Contact Us / Enquiry.
+- Register page with twelve kinds of member in five groups. Each kind registers directly, registers and waits for the team's approval, or sends a request; the Superadmin sets which.
+- Operations Center → Members & Joining: approve members, answer joining requests, enquiries, learners and startups, and set how each kind joins.
+- Profiles add what a member serves and their years of experience. Marketplace is now Partner Solutions.
+- Database: run `supabase/migrations/20261226100000_member_types.sql` once on a v0.10 database (or the whole schema file). The site works before it runs; joining rules, approvals and the contact forms start after it.
 
 ## What's new in v0.10: member profiles and registration type
 

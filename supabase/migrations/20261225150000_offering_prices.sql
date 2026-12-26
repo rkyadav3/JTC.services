@@ -12,7 +12,7 @@
 -- ───────────────────────────── Dealers: a sixth kind of business ─────────────────────────────
 alter table public.business_profiles drop constraint if exists business_profiles_business_type_check;
 alter table public.business_profiles add constraint business_profiles_business_type_check check (business_type in
-  ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other'));
+  ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other')) not valid; -- checked in full by the latest part (later kinds of member)
 
 create or replace function public.audience_of_type(p_type text) returns text
 language sql immutable as $$

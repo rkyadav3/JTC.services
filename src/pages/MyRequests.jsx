@@ -91,14 +91,14 @@ export default function MyRequests() {
         <span className="font-mono text-label-sm text-light-primary">USER REQUEST TRACKER</span>
         <h1 className="font-headline text-headline-lg text-light-on-surface">My Requests &amp; Enquiries</h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl text-pretty">
-          Track every Grow, Run, Visibility, and Finance form you submitted, plus your marketplace orders and enquiries. Projects, deliveries and services are on <Link to="/dashboard" className="text-light-primary hover:underline">My Dashboard</Link>.
+          Track every Grow, Run, Visibility, and Finance form you submitted, plus your Partner Solutions orders and enquiries. Projects, deliveries and services are on <Link to="/dashboard" className="text-light-primary hover:underline">My Dashboard</Link>.
         </p>
       </section>
 
       <section className="jt-section-card">
         <div className="flex flex-wrap items-center justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-md">
           <h2 className="font-title text-title-lg text-light-on-surface">Active Submissions</h2>
-          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['run', 'Run Products'], ['finance', 'Finance'], ['services', 'Grow & Visibility'], ['market', 'Marketplace']]} />
+          <Segmented value={filter} onChange={setFilter} options={[['all', 'All'], ['run', 'Run Products'], ['finance', 'Finance'], ['services', 'Grow & Visibility'], ['market', 'Partner Solutions']]} />
         </div>
         {error && <p className="text-light-error font-body text-body-md">{error}</p>}
         {items === null && !error && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}

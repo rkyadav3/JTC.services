@@ -7,6 +7,9 @@ import Signup from './pages/Signup.jsx';
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'));
 const PartnerLogin = lazy(() => import('./pages/PartnerLogin.jsx'));
+const Contact = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ default: m.Contact })));
+const Learners = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ default: m.Learners })));
+const Startups = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ default: m.Startups })));
 const DivisionPage = lazy(() => import('./pages/DivisionPage.jsx'));
 const Finance = lazy(() => import('./pages/Finance.jsx'));
 const Offerings = lazy(() => import('./pages/Offerings.jsx'));
@@ -74,6 +77,10 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/register" element={<Signup />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/learners" element={<Learners />} />
+        <Route path="/startups" element={<Startups />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/partner/login" element={<PartnerLogin />} />

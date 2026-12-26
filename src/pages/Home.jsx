@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
-import { UserMenu } from '../components/PortalHeader.jsx';
+import { ApprovalBanner, UserMenu } from '../components/PortalHeader.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { adminResetContent, adminSaveContent, getContent } from '../lib/db.js';
@@ -203,7 +203,7 @@ function HomePage() {
           </div>
         ) : !pillar ? (
           <section className={`w-full min-h-screen grid grid-cols-1 ${OPEN.length > 1 ? 'md:grid-cols-2' : ''} ${OPEN.length > 2 ? 'md:grid-rows-2' : ''}`}>
-            {OPEN.length === 0 && <div className="p-section flex flex-col gap-gutter-sm max-w-xl"><h2 className="font-headline text-headline-md">No sections are open to your account yet</h2><p className="font-body text-body-md text-light-on-surface-variant">Message Jaipur Technology and we will set up what your business needs.</p></div>}
+            {OPEN.length === 0 && <div className="p-section flex flex-col gap-gutter-sm max-w-xl"><ApprovalBanner /><h2 className="font-headline text-headline-md">No sections are open to your account yet</h2><p className="font-body text-body-md text-light-on-surface-variant">Message Jaipur Technology and we will set up what your business needs.</p></div>}
             {OPEN.map((id, i) => {
               const p = pillars[id];
               const q = QUADRANT[id];

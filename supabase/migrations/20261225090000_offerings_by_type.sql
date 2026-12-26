@@ -57,7 +57,7 @@ alter table public.loan_offers add constraint loan_offers_audiences_check
 -- Engineer and company profiles (the table comes from Part 7, which runs before this part)
 alter table public.business_profiles drop constraint if exists business_profiles_business_type_check;
 alter table public.business_profiles add constraint business_profiles_business_type_check check (business_type in
-  ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other'));
+  ('manufacturer', 'vendor', 'dealer', 'system_house', 'company', 'engineer', 'freelancer', 'service_company', 'trader', 'startup', 'other')) not valid; -- checked in full by the latest part (later kinds of member)
 
 -- Personal to-do list and sticky notes: private to each login
 create table if not exists public.todo_notes (

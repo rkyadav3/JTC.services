@@ -66,7 +66,7 @@ export function useMarketActions({ buyerRole = 'manufacturer' } = {}) {
   const [chat, setChat] = useState(null); // { threadId } | { inbox: true }
 
   // Rules R1.1: businesses buy. Type 2 customers and Type 1 providers both buy; banks and the team do not.
-  const NOT_CUSTOMER = { partner: 'Bank and NBFC logins cannot buy in the marketplace. Use a business login.' };
+  const NOT_CUSTOMER = { partner: 'Bank and NBFC logins cannot order from Partner Solutions. Use a business login.' };
   const gate = (why) => {
     if (!user) { setSignIn(why); return false; }
     if (!['customer', 'provider'].includes(user.role)) { toast(NOT_CUSTOMER[user.role] || 'Jaipur Technology team logins cannot place orders. Use a business login.', 'error'); return false; }
@@ -220,10 +220,10 @@ export function PillarMarketplace({ pillar, title, tone = 'text-light-primary' }
     <section aria-labelledby={`${pillar}-marketplace-heading`} className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg animate-fade-up">
       <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
-          <span className={`font-mono text-label-sm ${tone}`}>APPROVED PROVIDERS · MARKETPLACE</span>
+          <span className={`font-mono text-label-sm ${tone}`}>VERIFIED PARTNERS · DELIVERED BY JAIPUR TECHNOLOGY</span>
           <h2 id={`${pillar}-marketplace-heading`} className="font-title text-title-lg text-light-on-surface">{title}</h2>
         </div>
-        <Link to="/marketplace" className={`font-label text-label-md ${tone} hover:underline`}>Open Full Marketplace →</Link>
+        <Link to="/marketplace" className={`font-label text-label-md ${tone} hover:underline`}>Open Partner Solutions →</Link>
       </div>
       {error && <FormError error={error} />}
       {!listings && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading offerings…</p>}

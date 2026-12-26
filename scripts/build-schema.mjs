@@ -17,11 +17,12 @@ const parts = [
   ['20261225120000_listing_audiences.sql', 'Part 10: five kinds of business (clients, engineers, SIs, companies, vendors) and who sees each listed service, software and hardware'],
   ['20261225150000_offering_prices.sql', 'Part 11: price list (MRP) for offerings per kind of business: plans, subscriptions and GST; dealers'],
   ['20261225190000_member_profiles.sql', 'Part 12: member profile pages (what they offer, work done), registration type, description and address'],
+  ['20261226100000_member_types.sql', 'Part 13: twelve kinds of member, how each joins, team approval, contact, learner and startup requests'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.10: member profile pages and registration type)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.11: tech infrastructure provider, twelve kinds of member)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
--- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.9 database (whether or not v0.6 to v0.9 was run).
+-- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.10 database (whether or not v0.6 to v0.10 was run).
 -- The rules it enforces are written out in Rules.md.
 ${parts.map(([, t]) => `-- ${t}.`).join('\n')}
 `;

@@ -111,11 +111,34 @@ export default function PortalHeader({ section, action }) {
   return <PortalHeaderBase section={section} action={action} />;
 }
 
+// A member the team has not approved yet (or turned down) sees why on every page (Rules R23.3)
+export function ApprovalBanner() {
+  const { user } = useAuth();
+  const st = user?.access?.memberStatus;
+  if (!st || st === 'approved' || !['customer', 'provider'].includes(user.role)) return null;
+  return (
+    <div role="status" className="rounded-lg border border-light-tertiary/40 bg-light-tertiary-container/30 p-gutter-md flex flex-wrap items-start justify-between gap-gutter-sm">
+      <span className="flex items-start gap-gutter-sm">
+        <Icon name={st === 'pending' ? 'hourglass_top' : 'block'} className="text-[22px] text-light-tertiary mt-0.5" />
+        <span className="flex flex-col">
+          <span className="font-title text-title-md text-light-on-surface">{st === 'pending' ? 'Waiting for approval by the Jaipur Technology team' : 'Not approved by the Jaipur Technology team'}</span>
+          <span className="font-body text-body-sm text-light-on-surface-variant">
+            {st === 'pending' ? 'Our team checks your work before you are shown to members and see offerings. Meanwhile, complete your profile and add your projects.'
+              : (user.access.statusNote || 'Contact us if you think this is a mistake.')}
+          </span>
+        </span>
+      </span>
+      <Link to={st === 'pending' ? '/business' : '/contact'} className="jt-btn-secondary">{st === 'pending' ? 'Complete My Profile' : 'Contact Us'}</Link>
+    </div>
+  );
+}
+
 export function PageShell({ section, action, children }) {
   return (
     <div className="min-h-screen flex flex-col">
       <PortalHeader section={section} action={action} />
       <main className="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl md:py-section flex flex-col gap-gutter-xl">
+        <ApprovalBanner />
         {children}
       </main>
     </div>
