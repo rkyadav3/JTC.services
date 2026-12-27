@@ -42,9 +42,9 @@ export const groupOf = (code) => memberType(code)?.group || 'clients';
 // How each kind joins, as set by the Superadmin. Used until the database says otherwise.
 export const DEFAULT_ONBOARDING = {
   engineer: 'direct', freelancer: 'direct', company: 'direct',
+  manufacturer: 'direct', trader: 'direct', service_company: 'direct', startup: 'direct', other: 'direct',
   repair: 'approval', insurance_agent: 'approval', finance_agent: 'approval', vendor: 'approval', dealer: 'approval',
-  system_house: 'request', manufacturer: 'request', trader: 'request', service_company: 'request', startup: 'request', other: 'request',
-  org_finance: 'approval', org_insurance: 'approval', org_solution: 'approval', oem: 'approval',
+  system_house: 'request', org_finance: 'request', org_insurance: 'request', org_solution: 'request', oem: 'request',
 };
 export const ONBOARDING = [
   ['direct', 'Register directly', 'The account opens at once.'],

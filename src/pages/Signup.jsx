@@ -15,7 +15,7 @@ import RoleSearch from '../components/RoleSearch.jsx';
 import { supabase } from '../lib/supabase.js';
 import { friendly, rpc } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
-import { knownCompany, memberLabel, onboardingRules, ROLE_CATS, ROLES, submitContactRequest } from '../lib/members.js';
+import { knownCompany, onboardingRules, ROLE_CATS, ROLES, submitContactRequest } from '../lib/members.js';
 
 // Before the v0.11 database update the newer kinds do not exist yet; register them as the nearest older kind
 const OLD_KIND = { repair: 'vendor', insurance_agent: 'vendor', finance_agent: 'vendor', org_finance: 'company', org_insurance: 'company', org_solution: 'company', oem: 'company' };
@@ -153,7 +153,7 @@ export default function Signup() {
         {role && mode === 'request' && !approved && (
           <p className="rounded-lg bg-light-surface-container-low p-gutter-md font-body text-body-sm text-light-on-surface flex gap-gutter-xs">
             <Icon name="handshake" className="text-[20px] text-light-secondary shrink-0" />
-            {cat === 'onboarded' ? `Jaipur Technology's team sets up ${memberLabel(role.type).toLowerCase()} accounts personally.` : 'Our team checks every member of this kind before onboarding.'} Leave your details and we will get in touch.
+            {cat === 'onboarded' ? 'Our team onboards organizations like yours personally.' : 'Our team checks every member of this kind before onboarding.'} Leave your details and we will get in touch.
           </p>
         )}
         {role && mode === 'approval' && <p className="font-body text-body-sm text-light-on-surface-variant flex gap-gutter-xs"><Icon name="info" className="text-[18px] text-light-tertiary shrink-0" />Your account opens straight away so you can complete your profile. Our team checks your work before you are shown to members and see offerings.</p>}
