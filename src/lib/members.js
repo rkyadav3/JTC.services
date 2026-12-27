@@ -64,3 +64,113 @@ export const adminMemberQueue = () => rpc('admin_member_queue');
 export const adminSetMemberStatus = (userId, status, note = '') => rpc('admin_set_member_status', { p_user: userId, p_status: status, p_note: note });
 export const adminSetContactRequest = (id, status, note = null) => rpc('admin_set_contact_request', { p_id: id, p_status: status, p_note: note });
 export const adminSetMemberOnboarding = (type, mode) => rpc('admin_set_member_onboarding', { p_type: type, p_onboarding: mode });
+
+// ───────────── Roles (v0.12, Rules R24): people type their role; search finds it and the kind of member behind it ─────────────
+// cat decides the questions: engineer, agency, repair and vendor are asked their past work (job, company, machines);
+// agents are not; clients are asked what they do unless their email shows a known company; onboarded kinds are
+// approached by the Jaipur Technology team, so they leave their details instead of registering.
+export const ROLE_CATS = {
+  engineer: { label: 'Engineer', type: 'engineer', work: 'required' },
+  agency: { label: 'Engineering services agency', type: 'company', work: 'required' },
+  repair: { label: 'Repair or service partner', type: 'repair', work: 'required' },
+  vendor: { label: 'Hardware or solution provider', type: 'vendor', work: 'required' },
+  agent: { label: 'Insurance or finance agent', type: 'insurance_agent', work: 'none' },
+  client: { label: 'Company or client', type: 'manufacturer', work: 'optional' },
+  onboarded: { label: 'Onboarded by our team', type: null, work: 'none' },
+};
+// Categories a person may pick for a role of their own words
+export const SELF_CATS = ['engineer', 'agency', 'repair', 'vendor', 'agent', 'client'];
+
+const R = (cat, type, labels, kw = '') => labels.map((label) => ({ label, cat, type: type || ROLE_CATS[cat].type, kw }));
+export const ROLES = [
+  ...R('engineer', 'engineer', ['Automation Engineer', 'PLC Programmer', 'SCADA Engineer', 'HMI Developer', 'Instrumentation Engineer', 'Electrical Engineer',
+    'Mechanical Engineer', 'Maintenance Engineer', 'Commissioning Engineer', 'Field Service Engineer', 'Robotics Engineer', 'Control Systems Engineer',
+    'Process Engineer', 'Design Engineer (CAD)', 'Embedded Systems Engineer', 'Industrial IoT Engineer', 'Industrial Software Engineer', 'Data and AI Engineer',
+    'Industrial Network Engineer', 'Safety Engineer', 'Quality Engineer', 'Project Engineer', 'Panel Design Engineer', 'Drives and Motion Engineer',
+    'Energy Auditor', 'Civil or Structural Engineer', 'Electronics Engineer', 'Hydraulics and Pneumatics Engineer', 'Freelance Engineer', 'Consulting Engineer',
+    'Technician', 'Electrician', 'Fitter', 'Welder'], 'engineering engg technical freelancer solo'),
+  ...R('agency', 'company', ['Engineering Services Agency', 'Automation Services Company', 'Software Development Agency', 'Design and Drafting Agency',
+    'Installation and Commissioning Agency', 'Technician Manpower Agency', 'IT Services Company', 'Testing and Calibration Lab', 'Turnkey Project Contractor',
+    'Electrical Contractor'], 'agency company firm services team contractor'),
+  ...R('repair', 'repair', ['Repair Service Partner', 'VFD and Drive Repair', 'PLC and Card Repair', 'Electronics Repair', 'Motor Rewinding', 'Hydraulic Repair',
+    'CNC and Machine Tool Repair', 'HVAC Repair', 'Instrument Calibration and Repair', 'Pump and Compressor Repair', 'Panel Maintenance (AMC)', 'Breakdown Service'],
+  'repair service maintenance fix amc servicing'),
+  ...R('vendor', 'vendor', ['Industrial Hardware Supplier', 'Automation Products Supplier', 'Sensor and Instrumentation Supplier', 'Electrical Panel Manufacturer',
+    'Machine Builder', 'Hardware and Software Solution Provider', 'Spare Parts Supplier', 'Cable and Wiring Supplier', 'Industrial Computer Supplier',
+    'Robotics Supplier', 'Metal and Raw Material Supplier', 'Industrial Software Product Company'], 'vendor supplier manufacturer provider solution hardware product'),
+  ...R('vendor', 'dealer', ['Authorised Dealer or Distributor', 'Channel Partner', 'Reseller'], 'dealer distributor reseller trading'),
+  ...R('agent', 'insurance_agent', ['Insurance Agent', 'Insurance Broker', 'Insurance Advisor'], 'insurance policy cover agent'),
+  ...R('agent', 'finance_agent', ['Loan Agent (DSA)', 'Finance Consultant', 'Leasing Agent', 'Chartered Accountant'], 'loan finance credit dsa agent ca'),
+  ...R('client', 'manufacturer', ['Manufacturing Company', 'Plant Owner', 'Factory Manager', 'Production Head', 'Purchase Manager', 'Maintenance Head', 'Plant Head',
+    'Operations Manager', 'Company Director'], 'company client factory plant buyer owner industry'),
+  ...R('client', 'startup', ['Startup Founder'], 'startup founder'),
+  ...R('client', 'trader', ['Trader'], 'trading'),
+  ...R('client', 'service_company', ['Service Business'], 'services'),
+  ...R('client', 'other', ['Business Owner'], 'business'),
+  ...R('onboarded', 'system_house', ['System Integrator', 'System House'], 'si integration integrator'),
+  ...R('onboarded', 'org_finance', ['Bank', 'NBFC', 'Financial Institution'], 'bank nbfc lender finance'),
+  ...R('onboarded', 'org_insurance', ['Insurance Company'], 'insurer insurance'),
+  ...R('onboarded', 'org_solution', ['Big Industrial Solution Provider'], 'large enterprise solution'),
+  ...R('onboarded', 'oem', ['OEM (Original Equipment Manufacturer)'], 'oem equipment original'),
+];
+
+// Search like a search engine: every word typed must match the start of a word, a part of the name, or a related word
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+// Short or common spellings people type for a role
+const ALIAS = { ing: 'eng', engg: 'eng', enginer: 'engineer', enginear: 'engineer', mech: 'mechanical', elec: 'electrical', insta: 'instrument', automtion: 'automation' };
+// One letter wrong, missing or extra (for words of five letters or more)
+const near = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; let j = 0; let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+};
+export function searchRoles(q, { includeOnboarded = true, limit = 10 } = {}) {
+  const words = norm(q).split(' ').filter(Boolean).map((w) => ALIAS[w] || w);
+  if (!words.length) return [];
+  const out = [];
+  for (const r of ROLES) {
+    if (!includeOnboarded && r.cat === 'onboarded') continue;
+    const label = norm(r.label); const lw = label.split(' '); const kw = norm(`${r.kw} ${ROLE_CATS[r.cat].label}`);
+    let score = 0; let all = true;
+    for (const w of words) {
+      const kws = kw.split(' ');
+      if (lw.some((x) => x.startsWith(w))) score += 4;
+      else if (kws.includes(w)) score += 3;
+      else if (label.includes(w)) score += 2;
+      else if (kws.some((x) => x.startsWith(w))) score += 1;
+      else if (w.length >= 5 && lw.some((x) => near(w, x.slice(0, w.length)) || near(w, x.slice(0, w.length + 1)) || near(w, x))) score += 1;
+      else { all = false; break; }
+    }
+    if (all) out.push({ ...r, score: score + (label === norm(q) ? 5 : 0) });
+  }
+  return out.sort((a, b) => b.score - a.score || a.label.length - b.label.length).slice(0, limit);
+}
+export const roleCategory = (type) => ROLES.find((r) => r.type === type)?.cat || 'client';
+
+// Which company an email belongs to, when it is on the known-company list (before the v0.12 update: never)
+export async function knownCompany(email) {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim())) return null;
+  try { return (await rpc('known_company', { p_email: String(email).trim() })) || null; } catch { return null; }
+}
+export const adminSearchExperience = (q) => rpc('admin_search_experience', { p_q: q });
+export const adminSaveKnownDomain = (domain, brand) => rpc('admin_save_known_domain', { p_domain: domain, p_brand: brand });
+export const adminDeleteKnownDomain = (domain) => rpc('admin_delete_known_domain', { p_domain: domain });
+
+// The team onboards a member themselves (server function; needs the service role key on the server)
+export async function onboardMember(body) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch('/api/admin/onboard-member', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` },
+    body: JSON.stringify(body),
+  });
+  let json = null;
+  try { json = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new Error(json?.error || `Onboarding failed (${res.status}).`);
+  return json;
+}

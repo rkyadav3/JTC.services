@@ -34,7 +34,7 @@ export default function Welcome() {
     Promise.all([myBusiness(), supabase.auth.getUser().then((r) => r.data?.user?.user_metadata || {}).catch(() => ({}))])
       .then(([b, meta]) => setF({ name: b.name || user?.company || '',
         businessType: (!b.profileComplete && MEMBER_TYPES.some((t) => t.code === meta.business_type) ? meta.business_type : b.businessType) || 'manufacturer',
-        serves: b.serves ?? meta.serves ?? '', experienceYears: b.experienceYears ?? meta.experience_years ?? '', memberStatus: b.memberStatus || 'approved', originalType: b.businessType,
+        serves: b.serves ?? meta.serves ?? '', roleTitle: b.roleTitle || meta.role_title || '', experienceYears: b.experienceYears ?? meta.experience_years ?? '', memberStatus: b.memberStatus || 'approved', originalType: b.businessType,
         city: b.city || meta.city || '', industry: b.industry || '', teamSize: b.teamSize ?? '', about: b.about || meta.about || '',
         address: b.address || meta.address || '', foundedYear: b.foundedYear ?? '' }))
       .catch((e) => setError(e.message.includes('my_business') ? 'The company profile needs the latest Supabase schema. Ask the Superadmin to run it.' : e.message));
@@ -90,6 +90,7 @@ export default function Welcome() {
                   {KINDS.find((k) => k.id === kind).types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
               </Field>
+              <Field label="Your role" htmlFor="wc-role"><input id="wc-role" maxLength={120} value={f.roleTitle} onChange={set('roleTitle')} className="jt-input" placeholder="PLC Programmer" /></Field>
               <Field label="Business name" htmlFor="wc-name"><input id="wc-name" required minLength={2} maxLength={160} value={f.name} onChange={set('name')} className="jt-input" /></Field>
               <Field label="City" htmlFor="wc-city"><input id="wc-city" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" placeholder="Jaipur" /></Field>
               <Field label="Industry" htmlFor="wc-ind"><input id="wc-ind" maxLength={80} value={f.industry} onChange={set('industry')} className="jt-input" placeholder="Automotive parts" /></Field>

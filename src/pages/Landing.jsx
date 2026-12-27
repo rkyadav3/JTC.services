@@ -1,12 +1,11 @@
-// / : the public main page (v0.11, Rules R23.5). Jaipur Technology is a technology infrastructure provider for all,
-// not a marketplace: it builds, delivers and supports, with its own engineers and verified partners.
-// Tabs: What we provide, Who we work with, Learner, Industrial Startups, Contact Us / Enquiry. Every piece of text
-// can be changed by the Superadmin with the pen.
+// / : the public main page (v0.12, Rules R24.6). It does not call Jaipur Technology a "technology infrastructure provider";
+// visitors should feel it from what members get and how they grow. Tabs: What members get, How members grow,
+// Who we work with, Contact Us / Enquiry (Learner and Industrial Startups are hidden, their pages still exist).
+// Every piece of text can be changed by the Superadmin with the pen. Numbers come from the live database only.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { JoinStrip, PublicFooter, PublicHeader } from '../components/PublicShell.jsx';
-import { MEMBER_GROUPS, OFFERED_TYPES } from '../lib/members.js';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 import { ecosystemStats } from '../lib/b2b.js';
 import { E, PageContentProvider } from '../lib/pageContent.jsx';
@@ -70,7 +69,7 @@ function EcosystemGraphic() {
   const pts = NODES.map((_, i) => { const a = (-90 + i * 60) * (Math.PI / 180); return [C + R * Math.cos(a), C + R * Math.sin(a)]; });
   return (
     <svg viewBox="0 0 520 520" role="img" aria-labelledby="eco-t" className="w-full max-w-[520px] mx-auto">
-      <title id="eco-t">Jaipur Technology at the centre, providing technology infrastructure with engineers, integrators, hardware makers, service partners, finance and insurance</title>
+      <title id="eco-t">Jaipur Technology at the centre, connected to engineers, integrators, hardware makers, service partners, finance and industry</title>
       <defs>
         <radialGradient id="eco-hub" cx="50%" cy="40%" r="60%"><stop offset="0%" stopColor="#B91C1C" /><stop offset="100%" stopColor="#93000B" /></radialGradient>
         <radialGradient id="eco-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#93000B" stopOpacity="0.12" /><stop offset="100%" stopColor="#93000B" stopOpacity="0" /></radialGradient>
@@ -115,6 +114,7 @@ function LiveNumbers() {
   useEffect(() => { ecosystemStats().then(setS).catch(() => setS(null)); }, []);
   const items = s ? [
     [s.businesses, '', 'members'], [s.partners, '', 'partners and banks'], [s.dealsDone, '', 'projects delivered'],
+    [s.medianGrowthPct, '%', 'median growth of members who share their numbers'], [s.growingMembers, '', 'members growing since they joined'],
     [s.qualityChecks, '', 'quality checks passed'], [s.engineerVisits, '', 'engineer visits'],
     [s.problemsSolved, '', 'problems solved'],
   ].filter(([v]) => Number(v) > 0) : [];
@@ -136,12 +136,12 @@ function LiveNumbers() {
 // ───────── How we deliver ─────────
 
 const STEPS = [
-  ['edit_note', 'You tell us', 'What your plant or business needs, or the problem it faces.'],
-  ['architecture', 'We design it', 'Our engineers work out the right technology for it.'],
-  ['construction', 'We build and integrate', 'With our own team and verified partners.'],
-  ['verified', 'Engineer checks it', 'A qualified engineer checks before hand-over.'],
-  ['rocket_launch', 'It goes live', 'Papers signed, records kept in your account.'],
-  ['support_agent', 'We support it', 'One provider answers for it, for as long as it runs.'],
+  ['person_add', 'Join and make your profile', 'Your role, what you serve and the work you have done.'],
+  ['construction', 'Get your business tools', 'ERP, CRM, inventory and more, free or at a minimal cost.'],
+  ['work', 'Work comes to you', 'Projects matched to the machines and companies you know.'],
+  ['verified', 'Delivered with a check', 'Papers signed and an engineer check on every job.'],
+  ['payments', 'Paid on time', 'Through Jaipur Technology, with every record kept.'],
+  ['trending_up', 'Grow with the group', 'Your growth shows on your profile.'],
 ];
 
 function FlowSteps({ run }) {
@@ -206,15 +206,15 @@ function QualityGraphic() {
   );
 }
 
-// ───────── What we provide: the infrastructure ─────────
+// ───────── What members get ─────────
 
-const INFRA = [
-  ['grow', 'trending_up', 'Grow', 'Engineering intelligence, websites, sales tools and AI that bring in work.'],
-  ['run', 'precision_manufacturing', 'Run', 'Automation, PLC and SCADA, ERP, inventory, maintenance and the systems a plant runs on.'],
-  ['visibility', 'visibility', 'Visibility', 'Data, dashboards, market discovery and tracking, so you see the whole operation.'],
-  ['finance', 'account_balance', 'Finance', 'Loans, leasing and insurance for technology, through partner banks and insurers.'],
-  ['engineering', 'engineering', 'Engineers on call', 'Qualified engineers to inspect, install, repair, commission and train.'],
-  ['hub', 'hub', 'Integration', 'Hardware, software and people brought together into one working system.'],
+const BENEFITS = [
+  ['tools', 'construction', 'Business software, free or at a minimal cost', 'ERP, CRM, inventory, HR, email automation and more: the everyday systems a business runs on, set up for you.'],
+  ['work', 'work', 'Work that fits what you know', 'Projects and quote requests come to the members who have already worked on that machine or for that kind of company.'],
+  ['engineers', 'engineering', 'Engineers when you need them', 'Qualified engineers to inspect, install, repair, commission and train.'],
+  ['quality', 'fact_check', 'Papers and a check on every job', 'Every job is written down, signed and checked by an engineer before hand-over.'],
+  ['finance', 'account_balance', 'Finance and insurance', 'Loans, leasing and insurance through partner banks, NBFCs and insurers.'],
+  ['profile', 'badge', 'A profile that shows your work', 'Your role, your projects and your growth, seen by the members who matter to you.'],
 ];
 
 function LandingPage() {
@@ -230,20 +230,20 @@ function LandingPage() {
           <div className="relative max-w-7xl mx-auto px-gutter-md md:px-page-margin py-section md:py-24 grid lg:grid-cols-2 gap-gutter-xl items-center">
             <div className="jt-reveal flex flex-col gap-gutter-lg">
               <span className="self-start inline-flex items-center gap-gutter-xs rounded-full bg-light-surface-container-low px-gutter-md py-1 font-label text-label-sm text-light-primary">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" /><E k="hero.badge" label="Top badge" d="Technology infrastructure provider, Jaipur" />
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" /><E k="hero.badge" label="Top badge" d="The Jaipur Technology group" />
               </span>
               <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">
-                <E k="hero.title" label="Main heading" d="The technology infrastructure" /> <span className="text-light-primary"><E k="hero.title2" label="Main heading, coloured part" d="industry runs on." /></span>
+                <E k="hero.title" label="Main heading" d="Grow your business" /> <span className="text-light-primary"><E k="hero.title2" label="Main heading, coloured part" d="with partners who grow with you." /></span>
               </h1>
               <p className="font-body text-body-lg text-light-on-surface-variant max-w-xl">
-                <E k="hero.text" label="Text under the heading" d="Jaipur Technology builds, delivers and supports the technology behind plants and businesses: automation, software, hardware, engineering and finance. One provider for all, working with its own engineers and a network of verified partners." />
+                <E k="hero.text" label="Text under the heading" d="Engineers, service partners, suppliers and companies get their business tools, their projects and their support through Jaipur Technology, and grow together." />
               </p>
               <div className="flex flex-wrap gap-gutter-sm">
                 <Link to={join.to} className="jt-btn-primary text-label-lg px-gutter-xl min-h-[48px]">{join.label}<Icon name="arrow_forward" /></Link>
                 <Link to="/contact" className="jt-btn-secondary min-h-[48px]">Send an Enquiry</Link>
               </div>
               <ul className="flex flex-wrap gap-x-gutter-lg gap-y-gutter-xs font-label text-label-md text-light-on-surface-variant">
-                {['One accountable provider', 'Own engineers and verified partners', 'Engineer-checked delivery'].map((t) => (
+                {['Business tools at little or no cost', 'Work matched to your experience', 'Engineer-checked delivery'].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1"><Icon name="check_circle" className="text-[18px] text-success" />{t}</li>
                 ))}
               </ul>
@@ -254,21 +254,21 @@ function LandingPage() {
 
         <LiveNumbers />
 
-        <Section id="infra" eyebrow={<E k="infra.eyebrow" label="What we provide: small heading" d="WHAT WE PROVIDE" />} title={<E k="infra.title" label="What we provide: heading" d="Technology infrastructure, provided and supported by one partner" />}
-          text={<E k="infra.text" label="What we provide: text" d="We are not a marketplace. Jaipur Technology is the provider: we plan, deliver and stand behind the technology, whether our own team builds it or a verified partner does." />}>
+        <Section id="benefits" eyebrow={<E k="benefits.eyebrow" label="What members get: small heading" d="WHAT MEMBERS GET" />} title={<E k="benefits.title" label="What members get: heading" d="Everything a growing business needs, in one place" />}
+          text={<E k="benefits.text" label="What members get: text" d="When you join, you get the systems to run your business and a steady way to win work, from the first day." />}>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-            {INFRA.map(([k, icon, title, text], i) => (
+            {BENEFITS.map(([k, icon, title, text], i) => (
               <article key={k} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm" style={{ transitionDelay: `${i * 60}ms` }}>
                 <span className="w-11 h-11 rounded-lg bg-light-surface-container-low flex items-center justify-center"><Icon name={icon} className="text-[24px] text-light-primary" /></span>
-                <h3 className="font-title text-title-lg"><E k={`infra.${k}.title`} label={`${title}: heading`} d={title} /></h3>
-                <p className="font-body text-body-md text-light-on-surface-variant"><E k={`infra.${k}.text`} label={`${title}: text`} d={text} /></p>
+                <h3 className="font-title text-title-lg"><E k={`benefits.${k}.title`} label={`${title}: heading`} d={title} /></h3>
+                <p className="font-body text-body-md text-light-on-surface-variant"><E k={`benefits.${k}.text`} label={`${title}: text`} d={text} /></p>
               </article>
             ))}
           </div>
         </Section>
 
-        <Section id="how" className="bg-light-surface-container-lowest" eyebrow={<E k="how.eyebrow" label="How we deliver: small heading" d="HOW WE DELIVER" />} title={<E k="how.title" label="How we deliver: heading" d="From your requirement to a system that runs" />}
-          text={<E k="how.text" label="How we deliver: text" d="You deal with one provider from the first conversation to support years later. We design it, build it with the right people, check it and keep it running." />}>
+        <Section id="growth" className="bg-light-surface-container-lowest" eyebrow={<E k="growth.eyebrow" label="How members grow: small heading" d="HOW MEMBERS GROW" />} title={<E k="growth.title" label="How members grow: heading" d="Each member makes the others stronger" />}
+          text={<E k="growth.text" label="How members grow: text" d="Members use the tools, take on the work that fits them and support each other at fair prices. Their growth is recorded month by month on their profile." />}>
           {(inView) => <FlowSteps run={inView} />}
         </Section>
 
@@ -278,9 +278,9 @@ function LandingPage() {
             <QualityGraphic />
             <div className="jt-reveal grid sm:grid-cols-2 gap-gutter-md">
               {[['engineering', 'Engineers on call', 'Ask for a qualified engineer to inspect, install, test or advise, and keep the visit report.'],
-                ['description', 'Papers for every project', 'Every project is written down and signed, so both sides know exactly what was agreed.'],
-                ['shield', 'One provider answers', 'If something is wrong, you talk to Jaipur Technology, and we put it right.'],
-                ['history', 'Everything on record', 'Designs, papers, checks and hand-over stay in your account.']].map(([icon, t, d]) => (
+                ['description', 'Papers for every job', 'Every job is written down and signed, so both sides know exactly what was agreed.'],
+                ['shield', 'One partner answers', 'If something is wrong, you talk to Jaipur Technology, and we put it right.'],
+                ['history', 'Everything on record', 'Papers, checks and hand-over stay in your account.']].map(([icon, t, d]) => (
                 <div key={t} className="flex flex-col gap-gutter-xs">
                   <Icon name={icon} className="text-[28px] text-light-primary" />
                   <h3 className="font-title text-title-md">{t}</h3>
@@ -291,33 +291,25 @@ function LandingPage() {
           </div>
         </Section>
 
-        <Section id="members" className="bg-light-surface-container-lowest" eyebrow={<E k="members.eyebrow" label="Who we work with: small heading" d="WHO WE WORK WITH" />} title={<E k="members.title" label="Who we work with: heading" d="Everyone who builds, runs or funds industrial technology" />}
-          text={<E k="members.text" label="Who we work with: text" d="Every member makes a profile of what they serve, their projects and their experience. Engineers register directly; partners are checked by our team before they start." />}>
-          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
-            {MEMBER_GROUPS.map((g, i) => (
-              <article key={g.id} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm" style={{ transitionDelay: `${i * 60}ms` }}>
-                <span className="flex items-center gap-gutter-sm"><Icon name={g.icon} className="text-[26px] text-light-primary" /><h3 className="font-title text-title-lg"><E k={`members.${g.id}.title`} label={`${g.title}: heading`} d={g.title} /></h3></span>
-                <ul className="flex flex-col gap-1">
-                  {OFFERED_TYPES.filter((t) => t.group === g.id).map((t) => (
-                    <li key={t.code}><Link to={`/signup?type=${t.code}`} className="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface hover:text-light-primary"><Icon name={t.icon} className="text-[18px] text-light-on-surface-variant" />{t.label}</Link></li>
-                  ))}
-                </ul>
-                <p className="font-body text-body-sm text-light-on-surface-variant mt-auto"><E k={`members.${g.id}.text`} label={`${g.title}: how they join`} d={g.text} /></p>
-              </article>
+        <Section id="members" className="bg-light-surface-container-lowest" eyebrow={<E k="members.eyebrow" label="Who we work with: small heading" d="WHO WE WORK WITH" />} title={<E k="members.title" label="Who we work with: heading" d="Find your place in the group" />}
+          text={<E k="members.text" label="Who we work with: text" d="Register with your role and the work you have done. Our team brings you the work that fits it." />}>
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+            {[['engineers', 'engineering', 'Engineers and agencies', 'Solo engineers, technicians and engineering service teams.', '/signup?type=engineer'],
+              ['partners', 'build', 'Service and supply partners', 'Repair partners, hardware and solution providers, dealers, and insurance or finance agents.', '/signup?type=repair'],
+              ['clients', 'factory', 'Companies and clients', 'Plants and businesses that need technology, equipment or engineers.', '/signup?type=manufacturer'],
+              ['orgs', 'handshake', 'Organizations', 'System integrators, banks, NBFCs, insurers, OEMs and large companies: our team works with you directly.', '/contact']].map(([k, icon, t, d, to], i) => (
+              <Link key={k} to={to} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm hover:-translate-y-0.5 transition-transform duration-state-change" style={{ transitionDelay: `${i * 60}ms` }}>
+                <Icon name={icon} className="text-[28px] text-light-primary" />
+                <h3 className="font-title text-title-lg"><E k={`members.${k}.title`} label={`${t}: heading`} d={t} /></h3>
+                <p className="font-body text-body-md text-light-on-surface-variant"><E k={`members.${k}.text`} label={`${t}: text`} d={d} /></p>
+                <span className="mt-auto inline-flex items-center gap-1 font-label text-label-md text-light-primary">{to === '/contact' ? 'Contact Us' : 'Register'}<Icon name="arrow_forward" className="text-[18px]" /></span>
+              </Link>
             ))}
-            <article className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm bg-light-surface-container-low">
-              <span className="flex items-center gap-gutter-sm"><Icon name="school" className="text-[26px] text-light-secondary" /><h3 className="font-title text-title-lg">Learners and startups</h3></span>
-              <p className="font-body text-body-md text-light-on-surface-variant">Students, young engineers and industrial startups get their own programmes.</p>
-              <span className="flex flex-wrap gap-gutter-sm mt-auto">
-                <Link to="/learners" className="jt-btn-secondary">Learner</Link>
-                <Link to="/startups" className="jt-btn-secondary">Industrial Startups</Link>
-              </span>
-            </article>
           </div>
         </Section>
 
-        <JoinStrip title={<E k="join.title" label="Join: heading" d="Build on Jaipur Technology" />}
-          text={<E k="join.text" label="Join: text" d="Register as an engineer, partner, integrator or company, or send us an enquiry. Our team gets back to you." />}
+        <JoinStrip title={<E k="join.title" label="Join: heading" d="Grow with the Jaipur Technology group" />}
+          text={<E k="join.text" label="Join: text" d="Register with your role and your work, or send us an enquiry. Our team gets back to you." />}
           to={join.to} label={join.label} />
       </main>
       <PublicFooter />

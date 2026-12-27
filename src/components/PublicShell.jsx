@@ -1,15 +1,15 @@
-// Header and footer of the public pages: the main page, Contact Us, Learners and Industrial Startups (v0.11, Rules R23.5).
+// Header and footer of the public pages: the main page and Contact Us (v0.12, Rules R24.6).
 // The tabs are the same on every public page and scroll sideways on a phone.
 import { Link, NavLink } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { UserMenu } from './PortalHeader.jsx';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 
+// Learner and Industrial Startups are hidden for now (v0.12); their pages still open at /learners and /startups.
 export const PUBLIC_TABS = [
-  ['/#infra', 'What we provide'],
+  ['/#benefits', 'What members get'],
+  ['/#growth', 'How members grow'],
   ['/#members', 'Who we work with'],
-  ['/learners', 'Learner'],
-  ['/startups', 'Industrial Startups'],
   ['/contact', 'Contact Us / Enquiry'],
 ];
 
@@ -49,7 +49,7 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-light-outline-variant">
       <div className="max-w-7xl mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm text-light-on-surface-variant">
-        <span>© {new Date().getFullYear()} Jaipur Technology, Jaipur, Rajasthan · Technology infrastructure for industry</span>
+        <span>© {new Date().getFullYear()} Jaipur Technology, Jaipur, Rajasthan</span>
         <span className="flex flex-wrap gap-gutter-md">
           <Link to="/contact" className="hover:text-light-primary">Contact Us</Link>
           <Link to="/signup" className="hover:text-light-primary">Register</Link>

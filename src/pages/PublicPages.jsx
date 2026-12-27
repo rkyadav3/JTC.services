@@ -54,7 +54,7 @@ function RequestForm({ kind, title, topics, messageLabel, placeholder, showCompa
       await submitContactRequest({ kind, name: f.name, email: f.email, phone: f.phone, company: f.company, city: f.city, message: f.message.trim().length >= 5 ? message : f.message });
       setSent(true);
     } catch (err) {
-      setError(/submit_contact_request|PGRST202|schema cache/i.test(err.message) ? 'This form opens after Jaipur Technology’s next update. Please write to us by email for now.' : friendly(err));
+      setError(err.code === 'PGRST202' || /submit_contact_request|PGRST202|schema cache|could not find/i.test(err.message) ? 'This form opens after Jaipur Technology’s next update. Please write to us by email for now.' : friendly(err));
     } finally { setBusy(false); }
   }
   if (sent) {

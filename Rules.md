@@ -330,3 +330,17 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R23.4 The team decides.** Staff and the Superadmin approve or decline members and requests in Operations Center → Members & Joining; only the Superadmin changes how a kind joins. *Enforced:* `admin_member_queue()`, `admin_set_member_status()`, `admin_set_contact_request()`, `admin_set_member_onboarding()`.
 
 **R23.5 Public tabs.** The main page has tabs What we provide, Who we work with, Learner, Industrial Startups and Contact Us / Enquiry. Contact, learner and startup forms reach only the team; at most five a day from one email. The Superadmin edits the wording of all three pages with the pen. *Enforced:* `submit_contact_request()`, `contact_requests` read rule "team only".
+
+## 24. Roles, past work and short menus (v0.12)
+
+**R24.1 Register asks for a role, not a list of kinds.** People type their role; the search shows matching roles as they type ("eng" or "ing" shows every kind of engineer; small typos are forgiven), or they keep their own words and pick the closest kind. The role decides the kind of member and the questions. *Enforced:* `business_profiles.role_title`, `handle_new_user()`.
+
+**R24.2 Past work is asked where it matters.** Engineers, agencies, repair partners and hardware or solution providers list their past work: the job, the company and the machines (at least one). Insurance and finance agents are not asked. Companies and clients say what they do; a company whose email domain is on the known-company list is not asked to prove anything. The team searches past work by machine, company or job to find the member who has done it before. *Enforced:* `business_work.machines`, `admin_search_experience()`, `known_company_domains`, `known_company()`.
+
+**R24.3 Who registers by themselves.** Engineers, agencies, companies and clients register directly; repair, supply and agent partners register and wait for approval; system integrators, banks, NBFCs, insurers, big solution providers and OEMs are approached and onboarded by the Jaipur Technology team (they can leave their details). These remain Superadmin settings (R23.3).
+
+**R24.4 The team onboards.** Staff and the Superadmin create an account for a member from Members & Joining; it opens approved, marked as onboarded by that team member, and the team hands over the email and temporary password. *Enforced:* `api/admin/onboard-member` (server only, service role key).
+
+**R24.5 Short menus.** Only the Superadmin keeps the full menu. Clients and partners see Dashboard, Requests, My Profile Page, Messages, Support and Settings (sellers add Quote Requests); the team sees Operations Center, Members & Joining, Messages, Meetings and Settings; bank partners see Partner Portal, Messages, Support and Settings. The dashboard carries "Explore" (Grow, Run, Visibility, Finance, Price List) and the other shortcuts. All Offerings is no longer linked for members.
+
+**R24.6 The main page shows, it does not tell.** It does not call Jaipur Technology a technology infrastructure provider. It shows what members get, how members grow (live numbers, including growth only from members who share it and only when at least three do) and who it works with. Learner and Industrial Startups are hidden from the tabs; their pages still exist.

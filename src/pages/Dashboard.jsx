@@ -18,6 +18,7 @@ import { DeliveryCard, Empty, NewTicketForm, ProjectCard, ServiceCard, StatTile,
 import { useTabParam } from '../components/Ops.jsx';
 import { PaymentDetailsCard } from '../components/ProfileMarket.jsx';
 import { useAuth } from '../lib/auth.jsx';
+import { canOpen } from '../lib/offerings.js';
 import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
 import { SELLER, sellerUpdateRequest } from '../lib/market.js';
 import {
@@ -27,15 +28,25 @@ import {
 import { ShowMore } from '../components/ShowMore.jsx';
 
 // Shortcuts into the Jaipur Technology group (v0.6): every business is a buyer, and Type 1 is also a seller and reseller
+// The side menu is short (Rules R24.5), so the dashboard carries the rest: the sections the business can open and the
+// price list as "Explore categories", then everyday shortcuts.
+const SECTIONS = [['grow', 'trending_up', 'Grow'], ['run', 'precision_manufacturing', 'Run'], ['visibility', 'visibility', 'Visibility'], ['finance', 'account_balance', 'Finance']];
 function GroupShortcuts({ provider }) {
   const { user } = useAuth();
+  const waiting = user?.access?.memberStatus && user.access.memberStatus !== 'approved';
+  const open = SECTIONS.filter(([k]) => canOpen(user, k) && (user?.access ? (user.access.pillars || []).includes(k) : true));
   const links = provider
-    ? [['/tools', 'construction', 'Free business tools', 'Inventory, CRM, team and notes'], ['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'],
-      ['/deals', 'handshake', 'Deals', 'Supplying and buying'], ['/resell', 'sell', 'Resell JTC products', 'At partner prices'],
-      ['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/my-requests', 'shopping_bag', 'Buying', 'Your purchases, enquiries and loans']]
-    : [['/problems', 'report', 'A problem you face', 'We arrange the fix at the best quote'], ['/deals', 'handshake', 'Deals', 'Offers, papers and quality checks'],
-      ['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits'], ['/tools', 'construction', 'Free business tools', 'Inventory, team and notes'],
-      ['/business', 'business', 'Business profile', 'Your growth with the group']];
+    ? [['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'], ['/deals', 'handshake', 'Deals', 'Supplying and buying'],
+      ['/tools', 'construction', 'Free business tools', 'Inventory, CRM, team and notes'], ['/vendor', 'inventory_2', 'Vendor Console', 'Your products'],
+      ['/pines', 'engineering', 'Pines Console', 'Your services'], ['/resell', 'sell', 'Resell JTC products', 'At partner prices'],
+      ['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/engineers', 'engineering', 'Request an engineer', 'A JTC engineer visits'],
+      ['/marketplace', 'storefront', 'Partner Solutions', 'From JTC and its partners'], ['/meetings', 'videocam', 'Meetings', 'Calls with the team'],
+      ['/businesses', 'hub', 'The JTC Group', 'Other members']]
+    : [['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/deals', 'handshake', 'Deals', 'Offers, papers and quality checks'],
+      ...(user?.access?.audience === 'freelancer' ? [] : [['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits']]),
+      ['/tools', 'construction', 'Free business tools', 'Inventory, team and notes'], ['/marketplace', 'storefront', 'Partner Solutions', 'From JTC and its partners'],
+      ['/meetings', 'videocam', 'Meetings', 'Calls with the team'], ['/businesses', 'hub', 'The JTC Group', 'Other members'],
+      ['/vendor', 'how_to_reg', 'Become a partner', 'Offer your products or services']];
   return (
     <>
     {user?.access?.profileComplete === false && (
@@ -45,15 +56,30 @@ function GroupShortcuts({ provider }) {
         <Icon name="arrow_forward" className="text-[20px] text-light-primary" />
       </Link>
     )}
-    <nav aria-label="Jaipur Technology group" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-sm">
-      {links.map(([to, icon, label, note]) => (
-        <Link key={to} to={to} className="jt-card p-gutter-md flex flex-col gap-1 hover:shadow-md transition-shadow duration-state-change">
-          <Icon name={icon} className="text-[22px] text-light-primary" />
-          <span className="font-label text-label-md text-light-on-surface">{label}</span>
-          <span className="font-body text-body-sm text-light-on-surface-variant">{note}</span>
+    {!waiting && open.length > 0 && (
+      <nav aria-label="Explore categories" className="flex flex-wrap items-center gap-gutter-xs">
+        <span className="font-mono text-label-sm text-light-on-surface-variant mr-gutter-xs">EXPLORE</span>
+        {open.map(([k, icon, label]) => (
+          <Link key={k} to={`/${k}`} className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-1.5 font-label text-label-md text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
+            <Icon name={icon} className="text-[18px]" />{label}
+          </Link>
+        ))}
+        <Link to="/pricing" className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-1.5 font-label text-label-md text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
+          <Icon name="sell" className="text-[18px]" />Price List
         </Link>
-      ))}
-    </nav>
+      </nav>
+    )}
+    {!waiting && (
+      <nav aria-label="Jaipur Technology group" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-sm">
+        {links.map(([to, icon, label, note]) => (
+          <Link key={to} to={to} className="jt-card p-gutter-md flex flex-col gap-1 hover:shadow-md transition-shadow duration-state-change">
+            <Icon name={icon} className="text-[22px] text-light-primary" />
+            <span className="font-label text-label-md text-light-on-surface">{label}</span>
+            <span className="font-body text-body-sm text-light-on-surface-variant">{note}</span>
+          </Link>
+        ))}
+      </nav>
+    )}
     </>
   );
 }

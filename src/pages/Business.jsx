@@ -28,7 +28,7 @@ function ProfileCard({ b }) {
           <span className="w-14 h-14 rounded-lg bg-light-primary text-light-on-primary font-headline text-headline-md flex items-center justify-center">{b.name.slice(0, 1).toUpperCase()}</span>
           <div className="flex flex-col">
             <h1 className="font-headline text-headline-md text-light-on-surface flex items-center gap-gutter-xs">{b.name}{b.verified && <Icon name="verified" className="text-light-primary" title="Quality-verified by Jaipur Technology" />}</h1>
-            <span className="font-body text-body-sm text-light-on-surface-variant">{[TYPE[b.businessType], b.industry, b.city, b.foundedYear && `since ${b.foundedYear}`].filter(Boolean).join(' · ')}</span>
+            <span className="font-body text-body-sm text-light-on-surface-variant">{[b.roleTitle, TYPE[b.businessType], b.industry, b.city, b.foundedYear && `since ${b.foundedYear}`].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-gutter-xs">
@@ -81,7 +81,7 @@ function ProfileCard({ b }) {
               {b.work.map((w) => (
                 <li key={w.id} className="py-gutter-sm flex flex-col gap-0.5">
                   <span className="font-title text-title-md text-light-on-surface">{w.title}</span>
-                  {(w.clientName || w.year) && <span className="font-label text-label-sm text-light-on-surface-variant">{[w.clientName && `For ${w.clientName}`, w.year].filter(Boolean).join(' · ')}</span>}
+                  {(w.clientName || w.year || w.machines) && <span className="font-label text-label-sm text-light-on-surface-variant">{[w.clientName && `For ${w.clientName}`, w.machines && `Machines: ${w.machines}`, w.year].filter(Boolean).join(' · ')}</span>}
                   {w.description && <span className="font-body text-body-sm text-light-on-surface-variant text-pretty">{w.description}</span>}
                 </li>
               ))}
@@ -163,7 +163,7 @@ export function MyBusiness() {
   const [f, setF] = useState(null);
   const [g, setG] = useState({ month: new Date().toISOString().slice(0, 7), revenueText: '', teamSize: '', clients: '', note: '' });
   const [error, setError] = useState('');
-  const load = useCallback(() => myBusiness().then((x) => { setB(x); setF({ name: x.name, businessType: x.businessType, industry: x.industry, city: x.city, about: x.about, address: x.address || '', serves: x.serves ?? '', experienceYears: x.experienceYears ?? '', foundedYear: x.foundedYear || '', teamSize: x.teamSize ?? '', listed: x.listed, showGrowth: x.showGrowth }); }).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => myBusiness().then((x) => { setB(x); setF({ name: x.name, businessType: x.businessType, industry: x.industry, city: x.city, about: x.about, address: x.address || '', serves: x.serves ?? '', roleTitle: x.roleTitle || '', experienceYears: x.experienceYears ?? '', foundedYear: x.foundedYear || '', teamSize: x.teamSize ?? '', listed: x.listed, showGrowth: x.showGrowth }); }).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   async function save(e) { e.preventDefault(); try { await saveMyBusiness(f); await refresh(); toast('Profile saved. Your offerings follow your business type.'); load(); } catch (err) { toast(err.message, 'error'); } }
@@ -182,6 +182,7 @@ export function MyBusiness() {
           <form onSubmit={save} className="jt-section-card grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
             <h2 className="md:col-span-2 font-title text-title-lg">About your business</h2>
             <Field label="Business name" htmlFor="bz-n"><input id="bz-n" required minLength={2} maxLength={160} value={f.name} onChange={set('name')} className="jt-input" /></Field>
+            <Field label="Your role" htmlFor="bz-r"><input id="bz-r" maxLength={120} value={f.roleTitle} onChange={set('roleTitle')} className="jt-input" /></Field>
             <Field label="Kind of member" htmlFor="bz-t"><select id="bz-t" value={f.businessType} onChange={set('businessType')} className="jt-input">{BUSINESS_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
             <Field label="Industry" htmlFor="bz-i"><input id="bz-i" maxLength={80} value={f.industry} onChange={set('industry')} className="jt-input" /></Field>
             <Field label="City" htmlFor="bz-c"><input id="bz-c" maxLength={80} value={f.city} onChange={set('city')} className="jt-input" /></Field>
@@ -236,7 +237,7 @@ export function MyBusiness() {
 // Work done: projects the member has delivered, shown on their profile page to every member who can see it
 function WorkEditor({ work, onChange }) {
   const toast = useToast();
-  const blank = { id: '', title: '', clientName: '', year: '', description: '' };
+  const blank = { id: '', title: '', clientName: '', machines: '', year: '', description: '' };
   const [w, setW] = useState(blank);
   if (!work) return <section className="jt-section-card"><h2 className="font-title text-title-lg">Work done</h2><p className="font-body text-body-sm text-light-on-surface-variant mt-gutter-xs">Adding your projects opens after Jaipur Technology’s next database update.</p></section>;
   const setF = (k) => (e) => setW({ ...w, [k]: e.target.value });
@@ -255,6 +256,7 @@ function WorkEditor({ work, onChange }) {
       <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-4 gap-gutter-sm items-end">
         <div className="md:col-span-2"><Field label="Project" htmlFor="wk-t"><input id="wk-t" required minLength={3} maxLength={120} value={w.title} onChange={setF('title')} className="jt-input" placeholder="SCADA retrofit for a steel plant" /></Field></div>
         <Field label="For (client, optional)" htmlFor="wk-c"><input id="wk-c" maxLength={120} value={w.clientName} onChange={setF('clientName')} className="jt-input" /></Field>
+        <div className="md:col-span-2"><Field label="Machines or systems" htmlFor="wk-m"><input id="wk-m" maxLength={300} value={w.machines} onChange={setF('machines')} className="jt-input" placeholder="Siemens S7-1500, ABB ACS880" /></Field></div>
         <Field label="Year" htmlFor="wk-y"><input id="wk-y" type="number" min="1950" max="2100" value={w.year} onChange={setF('year')} className="jt-input" /></Field>
         <div className="md:col-span-4"><Field label="What you did" htmlFor="wk-d"><textarea id="wk-d" rows={2} maxLength={600} value={w.description} onChange={setF('description')} className="jt-input" /></Field></div>
         <div className="md:col-span-4 flex gap-gutter-sm">
@@ -266,9 +268,9 @@ function WorkEditor({ work, onChange }) {
         <ul className="flex flex-col divide-y divide-light-outline-variant">
           {work.map((x) => (
             <li key={x.id} className="py-1.5 flex items-center justify-between gap-gutter-sm font-body text-body-sm">
-              <span><b>{x.title}</b>{x.year ? ` · ${x.year}` : ''}{x.clientName ? ` · for ${x.clientName}` : ''}</span>
+              <span><b>{x.title}</b>{x.year ? ` · ${x.year}` : ''}{x.clientName ? ` · for ${x.clientName}` : ''}{x.machines ? ` · ${x.machines}` : ''}</span>
               <span className="flex gap-gutter-sm">
-                <button type="button" onClick={() => setW({ id: x.id, title: x.title, clientName: x.clientName || '', year: x.year ?? '', description: x.description || '' })} className="font-label text-label-sm text-light-primary hover:underline">Edit</button>
+                <button type="button" onClick={() => setW({ id: x.id, title: x.title, clientName: x.clientName || '', machines: x.machines || '', year: x.year ?? '', description: x.description || '' })} className="font-label text-label-sm text-light-primary hover:underline">Edit</button>
                 <button type="button" onClick={() => remove(x)} className="font-label text-label-sm text-light-error hover:underline">Remove</button>
               </span>
             </li>

@@ -1,4 +1,4 @@
-# Jaipur Technology Portal (v0.11: tech infrastructure provider, twelve kinds of member)
+# Jaipur Technology Portal (v0.12: typed roles, past work, short menus)
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 
@@ -18,6 +18,14 @@ The Jaipur Technology business portal, built from the Stitch designs, on Supabas
 | **Type 3: Jaipur Technology** | The Superadmin and the Jaipur Technology team (staff). | `/admin` Operations Center: Requests, Tracking (every provider, bank and customer and where their work stands), Orders, Projects, Deliveries, Services, Support, Email, Settings, and Users (Superadmin only). |
 
 **Everything goes through Jaipur Technology.** A customer's order goes to Jaipur Technology first; the team checks it and forwards it to a provider. Customers pay Jaipur Technology, and Jaipur Technology pays providers. Questions about a listing go to Jaipur Technology. Email addresses and phone numbers are hidden in chats between outside parties. Support always goes to Jaipur Technology, which can hand a ticket to a provider with the right support duty. The Superadmin manages it all as Jaipur Technology, not as a provider.
+
+## What's new in v0.12: typed roles, past work, short menus
+
+- Register: type your role and pick from the search; questions follow the role (past work with company and machines for engineers, agencies, repair partners and providers; none for agents; known companies skip it). Integrators, banks, insurers, big providers and OEMs leave their details for the team.
+- Operations Center → Members & Joining: onboard a member yourself, search past work by machine or company, and keep the known-company list.
+- Short side menu for everyone but the Superadmin; the dashboard has Explore (sections and price list) and shortcuts.
+- Main page shows what members get and how they grow; Learner and Industrial Startups are hidden.
+- Database: run the v0.12 update file (Part 13 and Part 14 together) once on a v0.10 database, or the whole schema file. The site works before it runs.
 
 ## What's new in v0.11: tech infrastructure provider
 
