@@ -4,14 +4,14 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { ROLE_CATS, SELF_CATS, searchRoles } from '../lib/members.js';
 
-const CAT_ICON = { engineer: 'engineering', agency: 'groups', repair: 'build', vendor: 'precision_manufacturing', agent: 'shield', client: 'factory', onboarded: 'handshake' };
+const CAT_ICON = Object.fromEntries(Object.entries(ROLE_CATS).map(([k, c]) => [k, c.icon]));
 
-export default function RoleSearch({ value, onChange, includeOnboarded = true, id = 'role', autoFocus = false, label = 'Your role' }) {
+export default function RoleSearch({ value, onChange, id = 'role', autoFocus = false, label = 'Your role', placeholder = 'Type your role, for example PLC engineer, VFD repair, plant owner' }) {
   const [q, setQ] = useState(value?.label || '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [own, setOwn] = useState(false); // typing a role of their own: pick the closest kind
-  const list = useMemo(() => searchRoles(q, { includeOnboarded }), [q, includeOnboarded]);
+  const list = useMemo(() => searchRoles(q), [q]);
   const lid = useId();
   const box = useRef(null);
   useEffect(() => { setQ(value?.label || ''); }, [value?.label]);
@@ -37,7 +37,7 @@ export default function RoleSearch({ value, onChange, includeOnboarded = true, i
       <div className="relative">
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-light-on-surface-variant pointer-events-none" />
         <input id={id} role="combobox" aria-expanded={open && rows.length > 0} aria-controls={lid} aria-autocomplete="list" autoComplete="off" autoFocus={autoFocus}
-          value={q} placeholder="Type your role, for example PLC engineer, VFD repair, plant owner"
+          value={q} placeholder={placeholder}
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); setOwn(false); if (value) onChange(null); }}
           onFocus={() => setOpen(true)} onKeyDown={key} className="jt-input pl-10" />
       </div>

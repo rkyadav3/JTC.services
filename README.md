@@ -1,4 +1,10 @@
-# Jaipur Technology Portal (v0.12: typed roles, past work, short menus)
+# Jaipur Technology Portal (v0.13: everyone registers, in pages)
+
+## What's new in v0.13
+
+- Register is a form of three or four pages: role, basic details, questions for that role, then past work where it fits.
+- Every kind of member registers themselves, banks, insurers, integrators and OEMs included. No database update is needed.
+
 
 The Jaipur Technology business portal, built from the Stitch designs, on Supabase and Vercel.
 

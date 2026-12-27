@@ -49,7 +49,7 @@ export const DEFAULT_ONBOARDING = {
 export const ONBOARDING = [
   ['direct', 'Register directly', 'The account opens at once.'],
   ['approval', 'Register, team approves', 'They can sign in and fill in the profile; they are shown to others and see offerings once the team approves.'],
-  ['request', 'Request only', 'They send a request; the sales team checks their work and onboards them, then they create the account.'],
+  ['request', 'Register, sales team verifies', 'They register themselves; the sales team checks their work and organization, then approves them.'],
 ];
 export const ONBOARDING_LABEL = Object.fromEntries(ONBOARDING.map(([v, l]) => [v, l]));
 
@@ -65,21 +65,22 @@ export const adminSetMemberStatus = (userId, status, note = '') => rpc('admin_se
 export const adminSetContactRequest = (id, status, note = null) => rpc('admin_set_contact_request', { p_id: id, p_status: status, p_note: note });
 export const adminSetMemberOnboarding = (type, mode) => rpc('admin_set_member_onboarding', { p_type: type, p_onboarding: mode });
 
-// ───────────── Roles (v0.12, Rules R24): people type their role; search finds it and the kind of member behind it ─────────────
-// cat decides the questions: engineer, agency, repair and vendor are asked their past work (job, company, machines);
-// agents are not; clients are asked what they do unless their email shows a known company; onboarded kinds are
-// approached by the Jaipur Technology team, so they leave their details instead of registering.
+// ───────────── Roles (v0.12, Rules R24): people type or pick their role; it maps to the kind of member behind it ─────────────
+// cat decides the pages of the Register form and their questions. Everyone registers themselves (v0.13); how each
+// kind joins (direct or checked by the team) is still the Superadmin's setting. Finance bodies are never asked for past work.
 export const ROLE_CATS = {
-  engineer: { label: 'Engineer', type: 'engineer', work: 'required' },
-  agency: { label: 'Engineering services agency', type: 'company', work: 'required' },
-  repair: { label: 'Repair or service partner', type: 'repair', work: 'required' },
-  vendor: { label: 'Hardware or solution provider', type: 'vendor', work: 'required' },
-  agent: { label: 'Insurance or finance agent', type: 'insurance_agent', work: 'none' },
-  client: { label: 'Company or client', type: 'manufacturer', work: 'optional' },
-  onboarded: { label: 'Onboarded by our team', type: null, work: 'none' },
+  engineer: { label: 'Engineer', type: 'engineer', work: 'required', icon: 'engineering', hint: 'Solo engineers and technicians' },
+  agency: { label: 'Engineering services agency', type: 'company', work: 'required', icon: 'groups', hint: 'Teams that deliver engineering work' },
+  repair: { label: 'Repair or service partner', type: 'repair', work: 'required', icon: 'build', hint: 'Repair, AMC and breakdown service' },
+  vendor: { label: 'Hardware or solution provider', type: 'vendor', work: 'required', icon: 'precision_manufacturing', hint: 'Suppliers, dealers and machine builders' },
+  agent: { label: 'Insurance or finance agent', type: 'insurance_agent', work: 'none', icon: 'shield', hint: 'Agents, brokers, DSAs and advisors' },
+  client: { label: 'Company or client', type: 'manufacturer', work: 'optional', icon: 'factory', hint: 'Plants and businesses that need technology' },
+  integrator: { label: 'System integrator', type: 'system_house', work: 'required', icon: 'hub', hint: 'SIs and system houses' },
+  finorg: { label: 'Bank, NBFC or insurance company', type: 'org_finance', work: 'none', icon: 'account_balance', hint: 'Lenders and insurers' },
+  oem: { label: 'OEM or large solution provider', type: 'oem', work: 'optional', icon: 'settings_suggest', hint: 'Equipment makers and big solution companies' },
 };
-// Categories a person may pick for a role of their own words
-export const SELF_CATS = ['engineer', 'agency', 'repair', 'vendor', 'agent', 'client'];
+// Categories shown as options on Register, and offered for a role in a person's own words
+export const SELF_CATS = ['engineer', 'agency', 'repair', 'vendor', 'agent', 'client', 'integrator', 'finorg', 'oem'];
 
 const R = (cat, type, labels, kw = '') => labels.map((label) => ({ label, cat, type: type || ROLE_CATS[cat].type, kw }));
 export const ROLES = [
@@ -107,11 +108,11 @@ export const ROLES = [
   ...R('client', 'trader', ['Trader'], 'trading'),
   ...R('client', 'service_company', ['Service Business'], 'services'),
   ...R('client', 'other', ['Business Owner'], 'business'),
-  ...R('onboarded', 'system_house', ['System Integrator', 'System House'], 'si integration integrator'),
-  ...R('onboarded', 'org_finance', ['Bank', 'NBFC', 'Financial Institution'], 'bank nbfc lender finance'),
-  ...R('onboarded', 'org_insurance', ['Insurance Company'], 'insurer insurance'),
-  ...R('onboarded', 'org_solution', ['Big Industrial Solution Provider'], 'large enterprise solution'),
-  ...R('onboarded', 'oem', ['OEM (Original Equipment Manufacturer)'], 'oem equipment original'),
+  ...R('integrator', 'system_house', ['System Integrator', 'System House'], 'si integration integrator'),
+  ...R('finorg', 'org_finance', ['Bank', 'NBFC', 'Financial Institution'], 'bank nbfc lender finance'),
+  ...R('finorg', 'org_insurance', ['Insurance Company'], 'insurer insurance'),
+  ...R('oem', 'org_solution', ['Big Industrial Solution Provider'], 'large enterprise solution'),
+  ...R('oem', 'oem', ['OEM (Original Equipment Manufacturer)'], 'oem equipment original'),
 ];
 
 // Search like a search engine: every word typed must match the start of a word, a part of the name, or a related word
@@ -129,12 +130,11 @@ const near = (a, b) => {
   }
   return edits + (a.length - i) + (b.length - j) <= 1;
 };
-export function searchRoles(q, { includeOnboarded = true, limit = 10 } = {}) {
+export function searchRoles(q, { limit = 10 } = {}) {
   const words = norm(q).split(' ').filter(Boolean).map((w) => ALIAS[w] || w);
   if (!words.length) return [];
   const out = [];
   for (const r of ROLES) {
-    if (!includeOnboarded && r.cat === 'onboarded') continue;
     const label = norm(r.label); const lw = label.split(' '); const kw = norm(`${r.kw} ${ROLE_CATS[r.cat].label}`);
     let score = 0; let all = true;
     for (const w of words) {

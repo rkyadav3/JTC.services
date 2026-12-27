@@ -297,7 +297,7 @@ function LandingPage() {
             {[['engineers', 'engineering', 'Engineers and agencies', 'Solo engineers, technicians and engineering service teams.', '/signup?type=engineer'],
               ['partners', 'build', 'Service and supply partners', 'Repair partners, hardware and solution providers, dealers, and insurance or finance agents.', '/signup?type=repair'],
               ['clients', 'factory', 'Companies and clients', 'Plants and businesses that need technology, equipment or engineers.', '/signup?type=manufacturer'],
-              ['orgs', 'handshake', 'Organizations', 'System integrators, banks, NBFCs, insurers, OEMs and large companies: our team works with you directly.', '/contact']].map(([k, icon, t, d, to], i) => (
+              ['orgs', 'handshake', 'Organizations', 'System integrators, banks, NBFCs, insurers, OEMs and large solution providers.', '/signup']].map(([k, icon, t, d, to], i) => (
               <Link key={k} to={to} className="jt-reveal jt-card p-gutter-lg flex flex-col gap-gutter-sm hover:-translate-y-0.5 transition-transform duration-state-change" style={{ transitionDelay: `${i * 60}ms` }}>
                 <Icon name={icon} className="text-[28px] text-light-primary" />
                 <h3 className="font-title text-title-lg"><E k={`members.${k}.title`} label={`${t}: heading`} d={t} /></h3>
