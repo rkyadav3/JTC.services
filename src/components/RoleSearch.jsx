@@ -2,11 +2,12 @@
 // shows; pick one, or keep your own words and pick the closest kind. Used on Register and by the team when onboarding.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
-import { ROLE_CATS, SELF_CATS, searchRoles } from '../lib/members.js';
+import { ROLE_CATS, SELF_CATS, inferRole, searchRoles } from '../lib/members.js';
 
 const CAT_ICON = Object.fromEntries(Object.entries(ROLE_CATS).map(([k, c]) => [k, c.icon]));
 
-export default function RoleSearch({ value, onChange, id = 'role', autoFocus = false, label = 'Your role', placeholder = 'Type your role, for example PLC engineer, VFD repair, plant owner' }) {
+// free: what they type is their role as it stands (the kind behind it is worked out from the words); suggestions only help
+export default function RoleSearch({ value, onChange, id = 'role', autoFocus = false, label = 'Your role', placeholder = 'Type your role, for example PLC engineer, VFD repair, plant owner', free = false, showKind = true }) {
   const [q, setQ] = useState(value?.label || '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -14,14 +15,17 @@ export default function RoleSearch({ value, onChange, id = 'role', autoFocus = f
   const list = useMemo(() => searchRoles(q), [q]);
   const lid = useId();
   const box = useRef(null);
-  useEffect(() => { setQ(value?.label || ''); }, [value?.label]);
+  useEffect(() => {
+    if (free) { if (value && value.label !== q.trim()) setQ(value.label); return; }
+    setQ(value?.label || '');
+  }, [value?.label]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', out); return () => document.removeEventListener('mousedown', out);
   }, []);
   const pick = (r) => { onChange({ label: r.label, cat: r.cat, type: r.type }); setQ(r.label); setOpen(false); setOwn(false); };
   const typed = q.trim();
-  const rows = [...list, ...(typed.length >= 3 && !list.some((r) => r.label.toLowerCase() === typed.toLowerCase()) ? [{ own: true }] : [])];
+  const rows = [...list, ...(!free && typed.length >= 3 && !list.some((r) => r.label.toLowerCase() === typed.toLowerCase()) ? [{ own: true }] : [])];
 
   function key(e) {
     if (!open && ['ArrowDown', 'ArrowUp'].includes(e.key)) { setOpen(true); return; }
@@ -38,8 +42,8 @@ export default function RoleSearch({ value, onChange, id = 'role', autoFocus = f
         <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-light-on-surface-variant pointer-events-none" />
         <input id={id} role="combobox" aria-expanded={open && rows.length > 0} aria-controls={lid} aria-autocomplete="list" autoComplete="off" autoFocus={autoFocus}
           value={q} placeholder={placeholder}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); setOwn(false); if (value) onChange(null); }}
-          onFocus={() => setOpen(true)} onKeyDown={key} className="jt-input pl-10" />
+          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); setOwn(false); if (free) onChange(inferRole(e.target.value)); else if (value) onChange(null); }}
+          onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={key} className="jt-input pl-10" />
       </div>
       {open && rows.length > 0 && (
         <ul id={lid} role="listbox" aria-label="Matching roles" className="absolute z-20 top-full mt-1 w-full max-h-80 overflow-y-auto rounded-md bg-light-surface-container-lowest border border-light-outline-variant soft-card-shadow py-1">
@@ -70,7 +74,7 @@ export default function RoleSearch({ value, onChange, id = 'role', autoFocus = f
           </div>
         </fieldset>
       )}
-      {value && <p className="font-body text-body-sm text-light-on-surface-variant flex items-center gap-gutter-xs"><Icon name={CAT_ICON[value.cat]} className="text-[16px] text-light-primary" />You join as: <b className="text-light-on-surface">{ROLE_CATS[value.cat].label}</b></p>}
+      {value && showKind && <p className="font-body text-body-sm text-light-on-surface-variant flex items-center gap-gutter-xs"><Icon name={CAT_ICON[value.cat]} className="text-[16px] text-light-primary" />You join as: <b className="text-light-on-surface">{ROLE_CATS[value.cat].label}</b></p>}
     </div>
   );
 }

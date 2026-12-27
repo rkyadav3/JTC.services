@@ -1,9 +1,11 @@
 // /signup — Register (v0.13, Rules R25). Everyone registers themselves, in a form of three or four pages:
-//   1 Role: type it (search) or pick one of the options; the role decides the kind of member and the pages after it
-//   2 Basic details: name, business, email, phone, city, password
+//   1 About you: name, email, phone
+//   2 Your work: occupation or role and company, typed in their own words (suggestions appear as they type, no tiles);
+//     the words decide the kind of member and the pages after it
 //   3 About the business: questions that fit the role (skills, services, products, what they arrange, what they do)
 //   4 Past work: job, company, machines (engineers, agencies, repair partners, providers, integrators; optional for
 //     companies, OEMs and large providers; none for agents and finance bodies, or a company whose email shows a known brand)
+// The password is asked on the last page.
 // Each page is checked before the next one opens. How each kind joins (direct or checked by the team) is still the
 // Superadmin's setting (R23.3); the account always opens.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +18,7 @@ import RoleSearch from '../components/RoleSearch.jsx';
 import { supabase } from '../lib/supabase.js';
 import { friendly, rpc } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
-import { knownCompany, onboardingRules, ROLE_CATS, ROLES, SELF_CATS } from '../lib/members.js';
+import { knownCompany, onboardingRules, ROLE_CATS, ROLES } from '../lib/members.js';
 
 // Before the v0.11 database update the newer kinds do not exist yet; register them as the nearest older kind
 const OLD_KIND = { repair: 'vendor', insurance_agent: 'vendor', finance_agent: 'vendor', org_finance: 'company', org_insurance: 'company', org_solution: 'company', oem: 'company' };
@@ -79,20 +81,21 @@ export default function Signup() {
   const cat = role?.cat;
   const about = ABOUT[cat] || ABOUT.client;
   const workRule = !role ? 'none' : cat === 'client' && brand ? 'none' : ROLE_CATS[cat].work;
-  const pages = useMemo(() => ['role', 'basic', 'about', ...(!role || workRule !== 'none' ? ['work'] : [])], [role, workRule]);
+  const pages = useMemo(() => ['you', 'occupation', 'about', ...(!role || workRule !== 'none' ? ['past'] : [])], [role, workRule]);
   const step = pages[Math.min(page, pages.length - 1)];
   const last = page >= pages.length - 1;
   const filledWork = work.filter((w) => w.title.trim().length >= 3);
-  const TITLES = { role: 'Your role', basic: 'Basic details', about: role ? about.title : 'About your work', work: WORK_TEXT[cat]?.[0] || 'Past work' };
+  const TITLES = { you: 'About you', occupation: 'Your work', about: role ? about.title : 'More about your work', past: WORK_TEXT[cat]?.[0] || 'Past work' };
 
   function check(p) {
-    if (p === 'role' && !role) throw new Error('Type your role and pick it from the list, or choose one of the options.');
-    if (p === 'basic') {
+    if (p === 'you') {
       if (form.name.trim().length < 2) throw new Error('Enter your full name.');
-      if (form.company.trim().length < 2) throw new Error(cat === 'engineer' || cat === 'agent' ? 'Enter your business name, or your own name.' : `Enter your ${cat === 'finorg' ? 'organization' : 'company'} name.`);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.trim())) throw new Error('Enter a valid email address.');
       if (form.phone.trim() && !/^[0-9+\s()-]{7,30}$/.test(form.phone.trim())) throw new Error('Enter a valid phone number.');
-      if (form.password.length < 8) throw new Error('Password must be at least 8 characters.');
+    }
+    if (p === 'occupation') {
+      if (!role) throw new Error('Type your occupation or role.');
+      if (form.company.trim().length < 2) throw new Error(cat === 'engineer' || cat === 'agent' ? 'Enter your business name, or your own name.' : `Enter your ${cat === 'finorg' ? 'organization' : 'company'} name.`);
     }
     if (p === 'about') {
       if (!(cat === 'client' && brand) && form.serves.trim().length < 5) throw new Error(`Fill in "${about.serves[0]}".`);
@@ -100,7 +103,8 @@ export default function Signup() {
       if (form.teamSize !== '' && !(Number(form.teamSize) >= 1 && Number(form.teamSize) <= 100000)) throw new Error('Enter the team size as a number.');
       if (form.address.trim().length < 5) throw new Error('Enter your address.');
     }
-    if (p === 'work' && workRule === 'required' && !filledWork.length) throw new Error('Add at least one piece of past work: the job, the company and the machines.');
+    if (p === 'past' && workRule === 'required' && !filledWork.length) throw new Error('Add at least one piece of past work: the job, the company and the machines.');
+    if (p === pages[pages.length - 1] && form.password.length < 8) throw new Error('Password must be at least 8 characters.');
   }
 
   function next(e) {
@@ -159,8 +163,6 @@ export default function Signup() {
     );
   }
 
-  const pickCat = (c) => { setRole({ label: ROLE_CATS[c].label, cat: c, type: ROLE_CATS[c].type }); setError(''); };
-
   return (
     <AuthShell wide topLink={top}>
       <AuthHeading title="Register">
@@ -182,40 +184,24 @@ export default function Signup() {
       <form onSubmit={next} className="flex flex-col gap-gutter-md" noValidate>
         <h2 ref={head} tabIndex={-1} className="font-title text-title-lg text-light-on-surface outline-none">{TITLES[step]}</h2>
 
-        {step === 'role' && (
-          <>
-            <RoleSearch value={role} onChange={(r) => { setRole(r); setError(''); }} autoFocus={!role} />
-            <fieldset className="flex flex-col gap-gutter-xs">
-              <legend className="font-label text-label-md text-light-on-surface-variant mb-gutter-xs">Or choose what fits you best</legend>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-xs">
-                {SELF_CATS.map((c) => {
-                  const on = cat === c;
-                  return (
-                    <button key={c} type="button" aria-pressed={on} onClick={() => pickCat(c)}
-                      className={`text-left rounded-lg border px-gutter-sm py-gutter-xs flex gap-gutter-xs items-start transition-colors ${on ? 'border-light-primary bg-light-surface-container-low' : 'border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary'}`}>
-                      <Icon name={ROLE_CATS[c].icon} className="text-[20px] text-light-primary shrink-0 mt-0.5" />
-                      <span className="flex flex-col">
-                        <span className="font-label text-label-md text-light-on-surface">{ROLE_CATS[c].label}</span>
-                        <span className="font-body text-body-sm text-light-on-surface-variant">{ROLE_CATS[c].hint}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          </>
+        {step === 'you' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div className="sm:col-span-2"><Field label="Your full name" htmlFor="signup-name"><input id="signup-name" required autoFocus autoComplete="name" placeholder="Vikram Rathore" value={form.name} onChange={set('name')} className="jt-input" /></Field></div>
+            <Field label="Email" htmlFor="signup-email"><input id="signup-email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} className="jt-input" /></Field>
+            <Field label="Phone" htmlFor="signup-phone"><input id="signup-phone" type="tel" autoComplete="tel" maxLength={30} value={form.phone} onChange={set('phone')} className="jt-input" placeholder="98290 00000" /></Field>
+          </div>
         )}
 
-        {step === 'basic' && (
+        {step === 'occupation' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <Field label="Full Name" htmlFor="signup-name"><input id="signup-name" required autoComplete="name" placeholder="Vikram Rathore" value={form.name} onChange={set('name')} className="jt-input" /></Field>
-            <Field label={about.name} htmlFor="signup-company"><input id="signup-company" required autoComplete="organization" value={form.company} onChange={set('company')} className="jt-input" /></Field>
-            <Field label="Work Email" htmlFor="signup-email" hint={brand ? `Recognised: ${brand}. You don't need to list past work.` : undefined}>
-              <input id="signup-email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} className="jt-input" />
+            <div className="sm:col-span-2">
+              <RoleSearch free showKind={false} value={role} onChange={(r) => { setRole(r); setError(''); }} autoFocus label="Your occupation or role"
+                placeholder="For example PLC engineer, VFD repair, plant owner, bank, system integrator" />
+            </div>
+            <Field label={role ? about.name : 'Company or business name'} htmlFor="signup-company" hint={brand ? `Recognised from your email: ${brand}.` : undefined}>
+              <input id="signup-company" required autoComplete="organization" value={form.company} onChange={set('company')} className="jt-input" />
             </Field>
-            <Field label="Phone" htmlFor="signup-phone"><input id="signup-phone" type="tel" autoComplete="tel" maxLength={30} value={form.phone} onChange={set('phone')} className="jt-input" placeholder="98290 00000" /></Field>
             <Field label="City" htmlFor="signup-city"><input id="signup-city" maxLength={80} autoComplete="address-level2" placeholder="Jaipur" value={form.city} onChange={set('city')} className="jt-input" /></Field>
-            <Field label="Password" htmlFor="signup-password"><PasswordInput id="signup-password" value={form.password} onChange={(v) => setForm((f) => ({ ...f, password: typeof v === 'string' ? v : v.target.value }))} placeholder="Minimum 8 characters" autoComplete="new-password" minLength={8} /></Field>
           </div>
         )}
 
@@ -233,7 +219,7 @@ export default function Signup() {
           </div>
         )}
 
-        {step === 'work' && (
+        {step === 'past' && (
           <fieldset className="flex flex-col gap-gutter-sm">
             <legend className="sr-only">{WORK_TEXT[cat][0]}</legend>
             <p className="font-body text-body-sm text-light-on-surface-variant">{WORK_TEXT[cat][1]}{workRule === 'optional' ? ' This page is optional.' : ''}</p>
@@ -250,6 +236,9 @@ export default function Signup() {
           </fieldset>
         )}
 
+        {last && (
+          <Field label="Choose a password" htmlFor="signup-password"><PasswordInput id="signup-password" value={form.password} onChange={(v) => { setError(''); setForm((f) => ({ ...f, password: typeof v === 'string' ? v : v.target.value })); }} placeholder="Minimum 8 characters" autoComplete="new-password" minLength={8} /></Field>
+        )}
         <FormError error={error} />
         <div className="flex gap-gutter-sm">
           {page > 0 && <button type="button" onClick={back} disabled={busy} className="jt-btn-secondary"><Icon name="arrow_back" />Back</button>}

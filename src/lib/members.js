@@ -151,6 +151,18 @@ export function searchRoles(q, { limit = 10 } = {}) {
   return out.sort((a, b) => b.score - a.score || a.label.length - b.label.length).slice(0, limit);
 }
 export const roleCategory = (type) => ROLES.find((r) => r.type === type)?.cat || 'client';
+// The kind of member behind an occupation typed in a person's own words: the best match for all the words, else the best
+// match for any one word, else a company or client (v0.13, R25.3)
+export function inferRole(text) {
+  const label = String(text || '').trim().slice(0, 120);
+  if (label.length < 2) return null;
+  const exact = ROLES.find((r) => r.label.toLowerCase() === label.toLowerCase());
+  if (exact) return { label: exact.label, cat: exact.cat, type: exact.type };
+  let best = searchRoles(label, { limit: 1 })[0];
+  if (!best) for (const w of label.split(/\s+/).filter((x) => x.length >= 3)) { const r = searchRoles(w, { limit: 1 })[0]; if (r) { best = r; break; } }
+  const cat = best?.cat || 'client';
+  return { label, cat, type: best?.type || ROLE_CATS[cat].type, own: true };
+}
 
 // Which company an email belongs to, when it is on the known-company list (before the v0.12 update: never)
 export async function knownCompany(email) {
