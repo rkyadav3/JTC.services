@@ -386,3 +386,9 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R27.3 One order per item.** A member can hold one active copy of an offering. A second tap, or ordering an item already on the account, makes no second order; the window says it is already on the account. *Enforced:* unique index `member_offerings_one_active`, check in `submit_offering_order()`.
 
 **R27.4 Order summary.** Every confirmed order keeps a summary: order number, date, buyer, item, plan, quantity, rental period, what's included and the breakdown. The member opens it from the item, the success window or My Requests, and can print it or save it as PDF. The team sees the same summary on the request. It is an order summary, not a tax invoice, and it names no supplier. *Enforced:* `member_offerings.order_summary`, `/my/:id/order`.
+
+## 28. One way in, one Services menu (v0.14.3)
+
+**R28.1 Members always open My Dashboard.** Open the Portal on the public pages, and signing in, take a business member to My Dashboard. A member whose company profile is not filled in sees the card that asks for it there. The "Default Landing Pillar" choice in Profile & Settings is hidden, since it no longer changes anything. The Superadmin and the team open the Operations Center, and bank officers their Partner Portal. *Enforced:* `homeFor()` in `src/lib/auth.jsx`.
+
+**R28.2 Services in the menu.** The member menu has one Services entry holding Grow Service, Run Service, Visibility Service and Finance Service (only the ones the member can open). It opens and closes with a tap, starts open on a section page, and marks the page you are on. The Superadmin's and the team's menus never had these entries and are unchanged. *Enforced:* `menuFor()` in `src/lib/menu.js`, `MenuGroup` in `PortalHeader.jsx`.

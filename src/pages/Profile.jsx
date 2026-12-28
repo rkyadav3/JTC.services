@@ -16,6 +16,9 @@ import { ROLE_LABEL } from '../lib/platform.js';
 import { EmailPreferencesCard } from '../components/EmailPreferences.jsx';
 import { Link } from 'react-router-dom';
 import { typeLabel } from './Welcome.jsx';
+
+// Hidden for now (R28.1): members always land on My Dashboard, so the landing choice does nothing
+const SHOW_LANDING_CHOICE = false;
 import { AUDIENCES } from '../lib/offerings.js';
 const PREFS = [
   ['plcAlerts', 'PLC Alerts Automation Escalation', 'Send immediate SMS and email alerts for critical PLC-402 faults in the Run division.'],
@@ -150,7 +153,7 @@ export default function Profile() {
           <Field label="Work Email" htmlFor="input-email" error={fields.email}><input id="input-email" type="email" required value={form.email} onChange={set('email')} className="jt-input" /></Field>
           <Field label="Direct Phone (PLC Escalation)" htmlFor="input-phone" error={fields.phone}><input id="input-phone" type="tel" value={form.phone} onChange={set('phone')} placeholder="+91 98290 44120" className="jt-input" /></Field>
           {user.role !== 'partner' && <Field label="Company / Plant" htmlFor="input-company" error={fields.company}><input id="input-company" value={form.company} onChange={set('company')} className="jt-input" /></Field>}
-          {user.role === 'customer' && (
+          {SHOW_LANDING_CHOICE && user.role === 'customer' && (
             <Field label="Default Landing Pillar" htmlFor="select-division" hint="Where you land after logging in.">
               <select id="select-division" value={form.defaultLanding} onChange={set('defaultLanding')} className="jt-input">
                 <option value="overview">Four-Quadrant Overview (Grow, Run, Visibility, Finance)</option>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 import { chatUnreadTotal } from '../lib/platform.js';
@@ -24,6 +24,7 @@ export function UserMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const unread = useUnread(user);
   useEffect(() => {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -41,6 +42,7 @@ export function UserMenu() {
   const initials = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
   const label = user.role === 'partner' ? `${user.bank?.shortName || 'Bank'} Desk` : user.role === 'superadmin' ? 'Admin Console' : user.role === 'staff' ? 'JT Team' : user.name;
   const links = menuFor(user, unread);
+  const here = (to) => to.split('?')[0] === location.pathname;
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
@@ -60,11 +62,10 @@ export function UserMenu() {
           </div>
           {links.map((l, i) => l.head ? (
             <p key={`h-${l.head}`} className={`px-gutter-md pt-gutter-sm pb-0.5 font-mono text-[11px] uppercase tracking-wide text-light-outline ${i ? 'border-t border-light-outline-variant mt-gutter-xs' : ''}`}>{l.head}</p>
+          ) : l.group ? (
+            <MenuGroup key={`g-${l.group}`} group={l} here={here} onPick={() => setOpen(false)} />
           ) : (
-            <Link key={l.to} to={l.to} role="menuitem" onClick={() => setOpen(false)}
-              className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">
-              <Icon name={l.icon} className="text-[18px] text-light-on-surface-variant" />{l.label}
-            </Link>
+            <MenuLink key={l.to} l={l} current={here(l.to)} onPick={() => setOpen(false)} />
           ))}
           <button type="button" role="menuitem" onClick={async () => { setOpen(false); navigate('/'); await logout(); }}
             className="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-label text-label-md text-light-primary hover:bg-light-surface-container-low">
@@ -72,6 +73,34 @@ export function UserMenu() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+// One menu entry; the page you are on is marked
+function MenuLink({ l, current, onPick, inGroup = false }) {
+  return (
+    <Link to={l.to} role="menuitem" onClick={onPick} aria-current={current ? 'page' : undefined}
+      className={`flex items-center gap-gutter-sm ${inGroup ? 'pl-gutter-xl' : 'px-gutter-md'} pr-gutter-md py-gutter-sm min-h-[44px] font-label text-label-md hover:bg-light-surface-container-low ${current ? 'bg-light-primary-container/15 text-light-primary' : 'text-light-on-surface'}`}>
+      <Icon name={l.icon} className={`text-[18px] ${current ? 'text-light-primary' : 'text-light-on-surface-variant'}`} />{l.label}
+      {current && <span className="sr-only"> (you are here)</span>}
+    </Link>
+  );
+}
+
+// A group of entries, such as Services (R28.2). It opens with a tap and starts open when you are on one of its pages.
+function MenuGroup({ group, here, onPick }) {
+  const inside = group.items.some((x) => here(x.to));
+  const [open, setOpen] = useState(inside);
+  return (
+    <div role="group" aria-label={group.group}>
+      <button type="button" role="menuitem" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={`w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm min-h-[44px] font-label text-label-md hover:bg-light-surface-container-low ${inside ? 'text-light-primary' : 'text-light-on-surface'}`}>
+        <Icon name={group.icon} className={`text-[18px] ${inside ? 'text-light-primary' : 'text-light-on-surface-variant'}`} />
+        <span className="flex-1 text-left">{group.group}</span>
+        <Icon name={open ? 'expand_less' : 'expand_more'} className="text-[18px] text-light-on-surface-variant" />
+      </button>
+      {open && group.items.map((x) => <MenuLink key={x.to} l={x} current={here(x.to)} onPick={onPick} inGroup />)}
     </div>
   );
 }

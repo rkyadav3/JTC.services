@@ -3,7 +3,7 @@
 import { isTeam } from './platform.js';
 import { canOpen } from './offerings.js';
 
-const SECTIONS = [['grow', 'trending_up', 'Grow'], ['run', 'precision_manufacturing', 'Run'], ['visibility', 'visibility', 'Visibility'], ['finance', 'account_balance', 'Finance']];
+const SECTIONS = [['grow', 'trending_up', 'Grow Service'], ['run', 'precision_manufacturing', 'Run Service'], ['visibility', 'visibility', 'Visibility Service'], ['finance', 'account_balance', 'Finance Service']];
 
 const SHOW_MORE_MENU = false;
 
@@ -43,8 +43,11 @@ export function menuFor(user, unread = 0) {
   return [
     ...(user.access?.advanced ? [{ to: '/advanced', icon: 'workspace_premium', label: 'Advanced (for you)' }] : []),
     { to: '/dashboard', icon: 'space_dashboard', label: seller ? 'Provider Dashboard' : 'My Dashboard' },
-    // The sections the business can open (v0.14.1, R26.7): the dashboard shows only what the member has once they have something
-    ...SECTIONS.filter(([k]) => canOpen(user, k) && (user.access ? (user.access.pillars || []).includes(k) : true)).map(([k, icon, label]) => ({ to: `/${k}`, icon, label })),
+    // One Services group holding the sections the business can open (v0.14.3, R28.2); it opens with a tap
+    ...(() => {
+      const items = SECTIONS.filter(([k]) => canOpen(user, k) && (user.access ? (user.access.pillars || []).includes(k) : true)).map(([k, icon, label]) => ({ to: `/${k}`, icon, label }));
+      return items.length ? [{ group: 'Services', icon: 'widgets', items }] : [];
+    })(),
     { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
     // Hidden for now (R26.7): Quote Requests and My Profile Page. Their pages still work; set SHOW_MORE_MENU to show them.
     ...(SHOW_MORE_MENU && seller ? [{ to: '/quotes', icon: 'request_quote', label: 'Quote Requests' }] : []),

@@ -1,4 +1,9 @@
-# Jaipur Technology Portal (v0.14.2: confirm before buying, with an order summary)
+# Jaipur Technology Portal (v0.14.3: My Dashboard first, one Services menu)
+
+## What's new in v0.14.3
+
+- Open the Portal and signing in always take members to My Dashboard.
+- The member menu has one Services entry with Grow Service, Run Service, Visibility Service and Finance Service.
 
 ## What's new in v0.14.2
 

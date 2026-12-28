@@ -87,11 +87,9 @@ export const useAuth = () => useContext(AuthContext);
 
 export function homeFor(user) {
   if (!user) return '/';
-  // A business that has not filled in its company profile yet starts there (Rules R17.6)
-  if (['customer', 'provider'].includes(user.role) && user.access && user.access.profileComplete === false) return '/welcome';
+  // Members always open My Dashboard (v0.14.3, R28.1): after signing in and from Open the Portal. A member whose company
+  // profile is not filled in sees the card that asks for it there. The team opens the Operations Center, banks their portal.
   if (user.role === 'superadmin' || user.role === 'staff') return '/admin';
   if (user.role === 'partner') return '/partner';
-  if (user.role === 'provider') return '/dashboard';
-  const landing = { grow: '/grow', run: '/run', visibility: '/visibility', finance: '/finance' };
-  return landing[user.defaultLanding] || '/home'; // 'overview' = the four-section portal home
+  return '/dashboard';
 }

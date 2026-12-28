@@ -41,7 +41,7 @@ export default function Advanced() {
       <PageShell section="Page not found">
         <section className="jt-section-card items-start">
           <h1 className="font-headline text-headline-md">Page not found</h1>
-          <Link to="/home" className="jt-btn-secondary">Go to your sections</Link>
+          <Link to="/dashboard" className="jt-btn-secondary">Go to My Dashboard</Link>
         </section>
       </PageShell>
     );

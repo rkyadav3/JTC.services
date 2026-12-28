@@ -18,7 +18,7 @@ export default function SectionGate({ pillar, children }) {
         <h1 className="font-headline text-headline-md text-light-on-surface">{NAME[pillar]} is not part of your account</h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">Jaipur Technology opens each section to the businesses it suits. If you need something from {NAME[pillar]}, message us and we will help.</p>
         <div className="flex flex-wrap gap-gutter-sm">
-          <Link to="/home" className="jt-btn-primary">See your sections</Link>
+          <Link to="/dashboard" className="jt-btn-primary">Go to My Dashboard</Link>
           <Link to="/support" className="jt-btn-secondary">Message Jaipur Technology</Link>
         </div>
       </section>

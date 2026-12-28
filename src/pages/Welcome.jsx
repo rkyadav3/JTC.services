@@ -44,7 +44,7 @@ export default function Welcome() {
   const kind = f ? kindOfType(f.businessType) : 'clients';
   const needsApproval = !!f && f.businessType !== f.originalType && user?.role === 'customer' && f.memberStatus !== 'declined'
     && ((rules || DEFAULT_ONBOARDING)[f.businessType] || 'approval') !== 'direct' && !!rules;
-  const done = () => navigate(editing ? '/profile' : '/home', { replace: true });
+  const done = () => navigate(editing ? '/profile' : '/dashboard', { replace: true });
 
   async function save(e) {
     e.preventDefault(); setError(''); setBusy(true);
