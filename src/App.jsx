@@ -13,6 +13,7 @@ const Startups = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ def
 const DivisionPage = lazy(() => import('./pages/DivisionPage.jsx'));
 const Finance = lazy(() => import('./pages/Finance.jsx'));
 const MyOffering = lazy(() => import('./pages/MyOffering.jsx'));
+const MyOrder = lazy(() => import('./pages/MyOffering.jsx').then((m) => ({ default: m.MyOrder })));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const PriceList = lazy(() => import('./pages/PriceList.jsx'));
 const OfferingsList = lazy(() => import('./pages/OfferingsList.jsx'));
@@ -104,6 +105,7 @@ export default function App() {
         <Route path="/visibility/offerings/:key" element={<OfferingRedirect pillar="visibility" />} />
         <Route path="/finance/offerings/:key" element={<OfferingRedirect pillar="finance" />} />
         <Route path="/my/:id" element={need(BUSINESS, <MyOffering />)} />
+        <Route path="/my/:id/order" element={need(BUSINESS, <MyOrder />)} />
         <Route path="/welcome" element={need(BUSINESS, <Welcome />)} />
         <Route path="/marketplace" element={need(EVERYONE, <Marketplace />)} />
         <Route path="/problems" element={need(BUSINESS, <Problems />)} />

@@ -8,6 +8,8 @@ import { PortalHeaderBase } from '../components/PortalHeader.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { myOffering } from '../lib/db.js';
+import { useAuth } from '../lib/auth.jsx';
+import { OrderSummary } from '../components/OrderSummary.jsx';
 import { openSupportChat } from '../lib/platform.js';
 import { DIVISIONS } from '../data/divisions.js';
 
@@ -68,7 +70,10 @@ export default function MyOffering() {
                   <p className="font-body text-body-sm text-light-on-surface-variant">{m.planName ? `${m.planName} · ` : ''}{m.quantity > 1 ? `Quantity ${m.quantity} · ` : ''}Free for now{m.requestRef ? ` · #${m.requestRef}` : ''}</p>
                 </div>
               </div>
-              <span className={`self-start sm:self-auto px-gutter-md py-1 rounded-full font-label text-label-md ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
+              <div className="flex items-center gap-gutter-sm self-start sm:self-auto">
+                <span className={`px-gutter-md py-1 rounded-full font-label text-label-md ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
+                <Link to={`/my/${m.id}/order`} className="jt-btn-secondary"><Icon name="receipt_long" />Order Summary</Link>
+              </div>
             </section>
 
             {monitoring ? (
@@ -144,6 +149,31 @@ export default function MyOffering() {
         )}
       </main>
       <ChatDrawer state={chat} onClose={() => setChat(null)} onOpenThread={(tid) => setChat(tid ? { threadId: tid } : { inbox: true })} />
+    </div>
+  );
+}
+
+// /my/:id/order — the order summary of something the member has, to read again, print or save as PDF (R27.4).
+// Orders made before v0.14.2 kept no breakdown; theirs is rebuilt from the order itself, with no price.
+export function MyOrder() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [m, setM] = useState(undefined);
+  const [error, setError] = useState('');
+  useEffect(() => { myOffering(id).then(setM).catch((e) => { setError(e.message); setM(null); }); }, [id]);
+  const order = m && (m.order || {
+    orderNo: m.requestRef, date: m.since, kind: m.kind, item: m.title, planName: m.planName, quantity: m.quantity, months: m.months,
+    includes: m.details?.benefits || [], priceSet: false, chargedToday: 0,
+    buyer: { name: user?.name, company: user?.company, email: user?.email },
+  });
+  return (
+    <div className="min-h-screen flex flex-col">
+      <div className="print:hidden"><PortalHeaderBase back={{ to: `/my/${id}`, label: 'Back' }} section="Order summary" /></div>
+      <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg print:p-0 print:max-w-none">
+        {m === undefined && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
+        {m === null && <p className="font-body text-body-md text-light-on-surface-variant">{/not in your account/i.test(error) ? 'This order is not in your account.' : error}</p>}
+        {order && <OrderSummary order={order} printable />}
+      </main>
     </div>
   );
 }

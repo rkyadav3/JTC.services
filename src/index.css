@@ -99,3 +99,9 @@
   background: #FFFFFF; border-top: 1px solid #E4BEB9;
 }
 .jt-modal-body > form.grid > :last-child:has(button[type='submit']) { grid-column: 1 / -1; }
+
+/* Order summary printing (R27.4): only the summary, on white */
+@media print {
+  body { background: #fff !important; }
+  .jt-print-area { border: 0 !important; padding: 0 !important; }
+}

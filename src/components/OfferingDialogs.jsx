@@ -1,14 +1,15 @@
-// Offering popups (v0.14.1, Rules R26). A card has View details and one main button: Buy (or Rent) when the Superadmin
-// lets members buy it, otherwise Send an Enquiry. Buy adds the offering to the member's account straight away, free
-// for now, with Undo. View details shows what it is, how it works, an optional demo video, and both buttons.
-import { useCallback, useRef, useState } from 'react';
+// Offering popups (v0.14.2, Rules R26, R27). A card has View details and one main button: Buy (or Rent) when the
+// Superadmin lets members buy it, otherwise Send an Enquiry. Buy opens a confirm window with the plan, quantity, rental
+// period and price breakdown; only Confirm makes the order, and it keeps an order summary. Free for now: ₹0 today.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import { Modal } from './Drawer.jsx';
 import { Field, FormError } from './Field.jsx';
 import { useToast } from './Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
-import { endMyOffering, submitEnquiry, submitLoan, submitOfferingOrder } from '../lib/db.js';
+import { offeringQuote, submitEnquiry, submitLoan, submitOfferingOrder } from '../lib/db.js';
+import { PriceBreakdown } from './OrderSummary.jsx';
 import { SECTION_GROUPS } from '../lib/offerings.js';
 import { DIVISIONS } from '../data/divisions.js';
 
@@ -142,31 +143,42 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
   const open = useCallback((item) => { setError(''); setView({ item, step: 'details' }); }, []);
   const startEnquiry = useCallback((item) => { setError(''); setF({ company: user?.company || '', email: user?.email || '', notes: '', amount: '' }); setView({ item, step: 'enquiry' }); }, [user]);
 
-  const buy = useCallback(async (item, kind) => {
-    setError(''); setBusy(true);
+  // Buy or Rent first opens the confirm window; nothing is ordered until Confirm
+  const startBuy = useCallback((item, kind) => {
+    setError(''); setView({ item, step: 'confirm', kind: kind || (item.buyMode === 'rent' ? 'rent' : 'buy'), planId: '', quantity: 1, months: 1, q: null });
+  }, []);
+  const quoteKey = view?.step === 'confirm' ? `${view.item.title}|${view.kind}|${view.planId}|${view.quantity}|${view.months}` : '';
+  useEffect(() => {
+    if (!quoteKey) return undefined;
+    let alive = true;
+    const v = viewRef.current;
+    offeringQuote({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.months })
+      .then((q) => { if (!alive) return; setView((cur) => {
+        if (cur?.step !== 'confirm') return cur;
+        // A rental shorter than the plan allows moves up to the plan's minimum
+        const min = q.breakdown?.minMonths; if (cur.kind === 'rent' && min && cur.months < min) return { ...cur, months: min, q };
+        return { ...cur, q, planId: cur.planId || q.breakdown?.planId || '' };
+      }); })
+      .catch((err) => { if (alive) setError(/offering_quote|schema cache|could not find/i.test(err.message) ? 'Buying opens after Jaipur Technology’s next update. You can send an enquiry now.' : err.message); });
+    return () => { alive = false; };
+  }, [quoteKey, pillar]);
+
+  async function confirm() {
+    if (busy) return; // a second tap makes no second order
+    const v = view; setError(''); setBusy(true);
     try {
-      const r = await submitOfferingOrder({ pillar, item: item.title, kind: kind || (item.buyMode === 'rent' ? 'rent' : 'buy') });
-      setView({ item, step: 'bought', result: r }); toast(`${item.title} is added to your account.`);
-    } catch (err) {
-      const notReady = err.code === 'PGRST202' || /submit_offering_order|schema cache|could not find/i.test(err.message);
-      setView({ item, step: 'details' }); setError(notReady ? 'Buying opens after Jaipur Technology’s next update. You can send an enquiry now.' : err.message);
-    } finally { setBusy(false); }
-  }, [pillar, toast, onDone]);
+      const r = await submitOfferingOrder({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.kind === 'rent' ? v.months : undefined });
+      setView({ item: v.item, step: 'bought', kind: v.kind, result: r }); toast(`Order #${r.ref} confirmed.`);
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
 
   // The card's main button
   const act = useCallback((item) => {
     if (!canAct(user) || waiting(user)) { open(item); return; }
     const [k] = mainAction(item);
-    if (k === 'enquiry') startEnquiry(item); else buy(item, k);
-  }, [user, open, startEnquiry, buy]);
+    if (k === 'enquiry') startEnquiry(item); else startBuy(item, k);
+  }, [user, open, startEnquiry, startBuy]);
 
-  async function undo() {
-    const r = view?.result;
-    if (!r?.memberOfferingId) return;
-    setBusy(true);
-    try { await endMyOffering(r.memberOfferingId); toast(`${view.item.title} is taken off your account.`); setView(null); onDone?.(r, 'undo'); }
-    catch (err) { setError(err.message); } finally { setBusy(false); }
-  }
   async function sendEnquiry() {
     setError(''); setBusy(true);
     try { const r = await submitEnquiry({ pillar, item: view.item.title, company: f.company, contactEmail: f.email, notes: f.notes, amountText: f.amount }); setView({ ...view, step: 'sent', result: r }); toast(`Enquiry #${r.ref} sent.`); onDone?.(r, 'enquiry'); }
@@ -184,8 +196,8 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
           : (
             <>
               <button type="button" onClick={() => startEnquiry(it)} className={canBuy(it) ? 'jt-btn-secondary' : 'jt-btn-primary'}><Icon name="send" />Send an Enquiry</button>
-              {it.buyMode === 'buy_rent' && <button type="button" disabled={busy} onClick={() => buy(it, 'rent')} className="jt-btn-secondary"><Icon name="event_repeat" />Rent</button>}
-              {canBuy(it) && <button type="button" disabled={busy} onClick={() => buy(it, it.buyMode === 'rent' ? 'rent' : 'buy')} className="jt-btn-primary"><Icon name={it.buyMode === 'rent' ? 'event_repeat' : 'shopping_cart'} />{busy ? 'Please wait…' : it.buyMode === 'rent' ? 'Rent' : 'Buy'}</button>}
+              {it.buyMode === 'buy_rent' && <button type="button" onClick={() => startBuy(it, 'rent')} className="jt-btn-secondary"><Icon name="event_repeat" />Rent</button>}
+              {canBuy(it) && <button type="button" onClick={() => startBuy(it, it.buyMode === 'rent' ? 'rent' : 'buy')} className="jt-btn-primary"><Icon name={it.buyMode === 'rent' ? 'event_repeat' : 'shopping_cart'} />{it.buyMode === 'rent' ? 'Rent' : 'Buy'}</button>}
             </>
           );
     } else if (view.step === 'enquiry') {
@@ -197,12 +209,59 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
           <button type="button" disabled={busy} onClick={sendEnquiry} className="jt-btn-primary"><span>{busy ? 'Sending…' : 'Send Enquiry'}</span><Icon name="send" /></button>
         </>
       );
-    } else if (view.step === 'bought') {
-      title = it.title;
-      body = <Done icon="task_alt" title="Added to your account" text={`${it.title} is on your dashboard. It is free for now, so nothing was charged.`}><FormError error={error} /></Done>;
+    } else if (view.step === 'confirm') {
+      const q = view.q; const rent = view.kind === 'rent'; const set = (k) => (e) => setView({ ...view, [k]: e.target.value });
+      const min = q?.breakdown?.minMonths || 1;
+      title = rent ? `Rent: ${it.title}` : `Buy: ${it.title}`;
+      body = !q ? <><p className="font-body text-body-md text-light-on-surface-variant">Loading the price…</p><FormError error={error} /></> : (
+        <>
+          <div className="flex items-start gap-gutter-md">
+            <span className="w-12 h-12 rounded-full bg-light-surface-container-low flex items-center justify-center shrink-0"><Icon name={it.icon} className="text-[26px] text-light-primary" /></span>
+            <div className="flex flex-col gap-1 min-w-0"><p className="font-title text-title-md text-light-on-surface">{it.title}</p>{it.body && <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>}</div>
+          </div>
+          {q.ownedId ? (
+            <div role="status" className="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+              <p className="font-title text-title-md text-light-on-surface flex items-center gap-gutter-xs"><Icon name="task_alt" className="text-[22px] text-success" />This is already on your account</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">You don’t need to order it again. Open it from your dashboard.</p>
+            </div>
+          ) : (
+            <>
+              {q.includes?.length > 0 && (
+                <div className="flex flex-col gap-gutter-xs">
+                  <p className="font-label text-label-md text-light-on-surface">What’s included</p>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-md gap-y-1">{q.includes.map((x) => <li key={x} className="flex items-start gap-gutter-xs font-body text-body-sm"><Icon name="check" className="text-[18px] text-success shrink-0" />{x}</li>)}</ul>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                {q.plans.length > 1 && (
+                  <Field label="Plan" htmlFor="ord-plan"><select id="ord-plan" value={view.planId} onChange={set('planId')} className="jt-input">{q.plans.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}</select></Field>
+                )}
+                <Field label="Quantity" htmlFor="ord-qty"><input id="ord-qty" type="number" inputMode="numeric" min={1} max={100000} value={view.quantity} onChange={(e) => setView({ ...view, quantity: Math.max(1, Math.min(100000, parseInt(e.target.value, 10) || 1)) })} className="jt-input" /></Field>
+                {rent && (
+                  <Field label="Rental period" htmlFor="ord-months"><select id="ord-months" value={view.months} onChange={(e) => setView({ ...view, months: Number(e.target.value) })} className="jt-input">
+                    {[...new Set([min, 1, 3, 6, 12, 24])].filter((m) => m >= min).sort((a, b2) => a - b2).map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
+                  </select></Field>
+                )}
+              </div>
+              <div className="rounded-lg bg-light-surface-container-low p-gutter-md"><PriceBreakdown b={q.breakdown} kind={view.kind} quantity={view.quantity} months={rent ? view.months : null} /></div>
+            </>
+          )}
+          <FormError error={error} />
+        </>
+      );
       footer = (
         <>
-          <button type="button" disabled={busy} onClick={undo} className="jt-btn-secondary mr-auto"><Icon name="undo" />Undo</button>
+          <button type="button" onClick={close} className="jt-btn-secondary mr-auto">Cancel</button>
+          {q?.ownedId ? <Link to={`/my/${q.ownedId}`} className="jt-btn-primary">Open It</Link>
+            : <button type="button" disabled={busy || !q} onClick={confirm} className="jt-btn-primary"><Icon name="check" />{busy ? 'Confirming…' : rent ? 'Confirm Rent' : 'Confirm Purchase'}</button>}
+        </>
+      );
+    } else if (view.step === 'bought') {
+      title = it.title;
+      body = <Done icon="task_alt" title={`Order #${view.result.ref} confirmed`} text={`${it.title} is on your account now. It is free for now, so nothing was charged. You can open the order summary any time from the item.`}><FormError error={error} /></Done>;
+      footer = (
+        <>
+          <Link to={`/my/${view.result.memberOfferingId}/order`} className="jt-btn-secondary mr-auto"><Icon name="receipt_long" />Order Summary</Link>
           <Link to={`/my/${view.result.memberOfferingId}`} className="jt-btn-primary">Open It</Link>
         </>
       );

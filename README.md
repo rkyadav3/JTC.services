@@ -1,4 +1,11 @@
-# Jaipur Technology Portal (v0.14.1: Buy on every card; suppliers kept from members)
+# Jaipur Technology Portal (v0.14.2: confirm before buying, with an order summary)
+
+## What's new in v0.14.2
+
+- Buy and Rent open a confirm window first: what's included, plan, quantity, rental period, price, GST, total and ₹0 charged today. Only Confirm makes the order.
+- One active copy per item; a double tap makes one order.
+- Each order has an order summary to open again, print or save as PDF. The team sees the same one.
+- Database: run the v0.14.2 update (Part 17) once, or the whole schema file.
 
 ## What's new in v0.14.1
 

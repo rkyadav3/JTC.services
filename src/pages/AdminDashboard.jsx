@@ -22,6 +22,7 @@ import {
 } from '../components/Ops.jsx';
 import { ShowMore } from '../components/ShowMore.jsx';
 import { OfferingsPanel } from '../components/OpsOfferings.jsx';
+import { OrderSummary } from '../components/OrderSummary.jsx';
 import { AUDIENCES, AUDIENCE_SHORT, CATEGORY_LABEL, INSTITUTION_LABEL, OFFER_CATEGORIES } from '../lib/offerings.js';
 import { BusinessesPanel, CatalogPanel, DealsPanel, EngineersPanel, ProblemsPanel, SourcingPanel } from '../components/OpsB2B.jsx';
 
@@ -305,6 +306,7 @@ function InspectDrawer({ item, onClose, onUpdate, onRoute, onStartProject }) {
       <p className="font-label text-label-md text-light-primary">{item.company || item.user?.company}</p>
       <p className="font-mono text-label-sm text-light-on-surface-variant">{(formName(item) || '').toUpperCase()} · #{item.ref}</p>
       <div className="flex flex-wrap items-center gap-gutter-sm"><PillarChip pillar={item.pillar} /><StatusBadge status={item.status} /></div>
+      {item.order && <OrderSummary order={item.order} title="Order the member confirmed" />}
       <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm">
         <dt className="text-light-on-surface-variant">Contact</dt><dd className="break-all">{item.contactEmail || item.user?.email}</dd>
         <dt className="text-light-on-surface-variant">Interest</dt><dd>{requestTitle(item)}</dd>

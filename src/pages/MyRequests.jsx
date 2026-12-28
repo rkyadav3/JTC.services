@@ -27,7 +27,7 @@ const ICON = { run: 'precision_manufacturing', finance: 'account_balance', grow:
 
 function subline(item) {
   if (item.type === 'market') {
-    const who = `${item.kind === 'order' ? 'Purchase order' : 'Enquiry'} through Jaipur Technology · ${item.provider}`;
+    const who = item.kind === 'order' ? 'Purchase order' : 'Enquiry';
     return [who, item.price, item.sellerNote].filter(Boolean).join(' · ');
   }
   if (item.type === 'loan') {
@@ -153,10 +153,11 @@ export default function MyRequests() {
               <StatusBadge status={open.status} />
             </div>
             <p className="font-title text-title-lg text-light-on-surface">{requestTitle(open)}</p>
+            {open.memberOfferingId && <Link to={`/my/${open.memberOfferingId}/order`} className="jt-btn-secondary self-start"><Icon name="receipt_long" />Order Summary</Link>}
             <dl className="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm">
               <dt className="text-light-on-surface-variant">Company</dt><dd className="text-light-on-surface">{open.company || user.company}</dd>
               {open.type === 'loan' && <><dt className="text-light-on-surface-variant">Bank</dt><dd>{open.bank?.name}</dd></>}
-              {open.type === 'market' && <><dt className="text-light-on-surface-variant">Provider</dt><dd>{open.provider}</dd><dt className="text-light-on-surface-variant">Price</dt><dd className="font-mono tabular-nums">{open.price}</dd></>}
+              {open.type === 'market' && <><dt className="text-light-on-surface-variant">Price</dt><dd className="font-mono tabular-nums">{open.price}</dd></>}
               {open.amountText && <><dt className="text-light-on-surface-variant">Amount</dt><dd className="font-mono tabular-nums">{open.amountText}</dd></>}
               <dt className="text-light-on-surface-variant">Submitted</dt><dd>{formatDateTime(open.createdAt)}</dd>
             </dl>
@@ -169,7 +170,7 @@ export default function MyRequests() {
             )}
             {open.sellerNote && (
               <div className="rounded bg-light-secondary-container/50 p-gutter-md">
-                <p className="font-label text-label-md text-light-on-secondary-container">Message from {open.provider}</p>
+                <p className="font-label text-label-md text-light-on-secondary-container">Message about your order</p>
                 <p className="font-body text-body-sm text-light-on-surface whitespace-pre-line">{open.sellerNote}</p>
               </div>
             )}
@@ -186,7 +187,7 @@ export default function MyRequests() {
                   </dl>
                 ) : <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology will share payment details in the chat for this order.</p>}
                 {pay.note && <p className="font-body text-body-sm text-light-on-surface">{pay.note}</p>}
-                <p className="font-body text-body-sm text-light-on-surface-variant">You pay Jaipur Technology, never the provider directly. Quote {pay.reference || `#${open.ref}`} as the payment reference. If anyone asks you to pay somewhere else, tell us in chat first.</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">You pay Jaipur Technology, never anyone else directly. Quote {pay.reference || `#${open.ref}`} as the payment reference. If anyone asks you to pay somewhere else, tell us in chat first.</p>
               </div>
             )}
             {open.type === 'enquiry' && open.flow && (
