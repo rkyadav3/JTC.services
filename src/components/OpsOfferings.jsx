@@ -27,8 +27,8 @@ function Switch({ on, onClick, label, disabled }) {
   );
 }
 
-const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '', buyMode: 'enquiry' };
-const toForm = (it, pillar) => ({ ...it, pillar, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
+const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '', buyMode: 'enquiry', video: '' };
+const toForm = (it, pillar) => ({ ...it, pillar, video: it.details?.video || '', intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
 const TABS = [...PILLARS, ['advanced', 'Advanced']];
@@ -81,8 +81,8 @@ function PillarOfferings({ pillar, setPillar }) {
   async function save(e) {
     e.preventDefault();
     try {
-      const { intro, steps, benefits, providerName, buyMode, ...rest } = form;
-      const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
+      const { intro, steps, benefits, providerName, buyMode, video, ...rest } = form;
+      const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits), ...(video?.trim() ? { video: video.trim() } : {}) } });
       const before = items?.find((x) => x.id === form.id)?.providerName || '';
       if ((providerName || '').trim() !== before) {
         // Needs the v0.9 database update; before it runs, the offering saves and stays "by Jaipur Technology"
@@ -180,7 +180,7 @@ function PillarOfferings({ pillar, setPillar }) {
               <Field label="Group" htmlFor="of-group"><select id="of-group" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} className="jt-input">{SECTION_GROUPS[form.pillar].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
               <Field label="Label (optional)" htmlFor="of-tag"><input id="of-tag" maxLength={24} value={form.tag} onChange={(e) => setForm({ ...form, tag: e.target.value })} className="jt-input" placeholder="WEBSITE" /></Field>
             </div>
-            <Field label="Offered by" htmlFor="of-provider" hint="Leave empty if Jaipur Technology provides it. Otherwise the vendor's name, shown to businesses as by that vendor.">
+            <Field label="Offered by" htmlFor="of-provider" hint="Leave empty if Jaipur Technology provides it. Otherwise the vendor's name. Only the Jaipur Technology team sees it; members are not shown who supplies an offering.">
               <input id="of-provider" maxLength={120} value={form.providerName || ''} onChange={(e) => setForm({ ...form, providerName: e.target.value })} className="jt-input" placeholder="Jaipur Technology" />
             </Field>
             <Field label="What members can do" htmlFor="of-mode" hint={BUY_MODES.find(([v]) => v === (form.buyMode || 'enquiry'))?.[2]}>
@@ -196,9 +196,12 @@ function PillarOfferings({ pillar, setPillar }) {
             </Field>
             <AudiencePicker id="of-aud" value={form.audiences} onChange={(a) => setForm({ ...form, audiences: a })} />
             <div className="flex flex-col gap-gutter-md rounded-lg bg-light-surface-container-low p-gutter-md">
-              <p className="font-title text-title-md text-light-on-surface">Its full page</p>
+              <p className="font-title text-title-md text-light-on-surface">What View details shows</p>
               <Field label="How it helps the business" htmlFor="of-intro"><textarea id="of-intro" rows={4} maxLength={2000} value={form.intro} onChange={(e) => setForm({ ...form, intro: e.target.value })} className="jt-input" /></Field>
               <Field label="How it runs (one step a line, up to 8)" htmlFor="of-steps"><textarea id="of-steps" rows={4} value={form.steps} onChange={(e) => setForm({ ...form, steps: e.target.value })} className="jt-input" placeholder={'Tell us what you need\nWe build it\nYou go live'} /></Field>
+              <Field label="Demo video link (optional)" htmlFor="of-video" hint="A YouTube or Vimeo link, or a link to an MP4 file. It plays inside View details. Leave empty to show no video.">
+                <input id="of-video" type="url" maxLength={400} value={form.video || ''} onChange={(e) => setForm({ ...form, video: e.target.value })} className="jt-input" placeholder="https://www.youtube.com/watch?v=…" />
+              </Field>
               <Field label="What they get (one a line, up to 8)" htmlFor="of-benefits"><textarea id="of-benefits" rows={3} value={form.benefits} onChange={(e) => setForm({ ...form, benefits: e.target.value })} className="jt-input" /></Field>
             </div>
             <label className="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" className="rounded" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />Switched on</label>

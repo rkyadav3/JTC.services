@@ -71,10 +71,10 @@ function SectionsBoard({ onDone, titled = false }) {
 }
 function SectionCards({ pillar, onDone }) {
   const { items } = useCatalog(pillar);
-  const { open, dialogs } = useOfferingDialogs(pillar, { onDone });
+  const { open, act, dialogs } = useOfferingDialogs(pillar, { onDone });
   return (
     <div role="tabpanel" className="flex flex-col gap-gutter-sm">
-      <SectionOfferings pillar={pillar} items={items} onOpen={open} heading={false} />
+      <SectionOfferings pillar={pillar} items={items} onOpen={open} onAct={act} heading={false} />
       <Link to={`/${pillar}`} className="font-label text-label-md text-light-primary hover:underline self-start">Open the {SECTIONS.find(([k]) => k === pillar)[2]} page →</Link>
       {dialogs}
     </div>
@@ -101,9 +101,10 @@ function SimpleDashboard() {
   return (
     <PageShell section="My Dashboard">
       <Header eyebrow="MY DASHBOARD" title={`Welcome, ${user.name.split(' ')[0]}`}
-        text={have?.length ? 'What you have from Jaipur Technology, and everything else you can get.' : 'Pick a section to see what Jaipur Technology can do for your business.'} />
-      {have?.length > 0 && <WhatYouHave items={have} />}
-      <SectionsBoard onDone={load} titled={have?.length > 0} />
+        text={have?.length ? 'What you have from Jaipur Technology. Grow, Run, Visibility and Finance are in the menu.' : 'Pick a section to see what Jaipur Technology can do for your business.'} />
+      {/* Only what they have, once they have something (R26.1); the sections are in the side menu */}
+      {have === null ? <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>
+        : have.length > 0 ? <WhatYouHave items={have} /> : <SectionsBoard onDone={load} />}
     </PageShell>
   );
 }

@@ -9,6 +9,7 @@ import { DIVISIONS } from '../data/divisions.js';
 import { ShowMore } from './ShowMore.jsx';
 import Segmented from './Segmented.jsx';
 import { E } from '../lib/pageContent.jsx';
+import { mainAction } from './OfferingDialogs.jsx';
 import { canOpen, CATEGORY_LABEL, INSTITUTION_GROUPS, INSTITUTION_LABEL, institutionGroup } from '../lib/offerings.js';
 
 export const TONE = {
@@ -140,7 +141,7 @@ export function StageDemo({ pillar }) {
 }
 
 // The offerings this business can open in a section; each opens in a popup (Rules R17.3, R26.3)
-export function SectionOfferings({ pillar, items, onOpen, heading = true }) {
+export function SectionOfferings({ pillar, items, onOpen, onAct, heading = true }) {
   const { user } = useAuth();
   const t = TONE[pillar];
   if (!items) return <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>;
@@ -154,16 +155,41 @@ export function SectionOfferings({ pillar, items, onOpen, heading = true }) {
       )}
       {user?.access?.profileComplete === false && <Link to="/welcome" className="font-label text-label-md text-light-primary underline self-start">Fill in your company profile to see the offerings meant for you</Link>}
       {items.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">Nothing is listed for your kind of business here yet. Message Jaipur Technology and tell us what you need.</p>
-        : <OfferingCards pillar={pillar} items={items} onOpen={onOpen} />}
+        : <OfferingCards pillar={pillar} items={items} onOpen={onOpen} onAct={onAct} />}
     </section>
   );
 }
 
 
+// Offerings are kept for the visit, per account, and all four sections load together (v0.14.1, R26.10), so moving
+// between Grow, Run, Visibility and Finance shows them at once instead of waiting for each page to ask again.
+const catalogCache = new Map(); // `${userId}:${pillar}` -> { items, promise while loading }
+const ALL_PILLARS = ['grow', 'run', 'visibility', 'finance'];
+function fetchCatalog(uid, pillar) {
+  const k = `${uid}:${pillar}`; const c = catalogCache.get(k);
+  if (c?.promise) return c.promise;
+  const promise = getCatalog(pillar).then((items) => { catalogCache.set(k, { items }); return items; })
+    .catch((e) => { catalogCache.delete(k); throw e; });
+  catalogCache.set(k, { ...c, promise });
+  return promise;
+}
+export function prefetchCatalogs(uid) { ALL_PILLARS.forEach((p) => { if (!catalogCache.get(`${uid}:${p}`)) fetchCatalog(uid, p).catch(() => {}); }); }
 export function useCatalog(pillar) {
-  const [items, setItems] = useState(null);
+  const { user } = useAuth();
+  const uid = user?.id || 'guest';
+  const [items, setItems] = useState(() => catalogCache.get(`${uid}:${pillar}`)?.items || null);
   const [error, setError] = useState('');
-  useEffect(() => { getCatalog(pillar).then(setItems).catch((e) => { setError(e.message); setItems([]); }); }, [pillar]);
+  useEffect(() => {
+    let alive = true;
+    const c = catalogCache.get(`${uid}:${pillar}`);
+    setItems(c?.items || null); setError('');
+    // Show what is kept at once, then refresh it (a load already under way is shared)
+    fetchCatalog(uid, pillar)
+      .then((rows) => { if (alive) setItems(rows); })
+      .catch((e) => { if (alive) { setError(e.message); setItems((cur) => cur || []); } });
+    prefetchCatalogs(uid);
+    return () => { alive = false; };
+  }, [uid, pillar]);
   return { items, error };
 }
 
@@ -401,30 +427,29 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
   );
 }
 
-const MODE_CHIP = { buy: 'Buy', rent: 'Rent', buy_rent: 'Buy or Rent' };
-// Cards for the offerings; "View details" opens the offering in a popup on the same page
-export function OfferingCards({ pillar, items, onOpen }) {
+// Cards for the offerings (v0.14.1, R26.3): no labels; View details on the left and one full button on the right:
+// Buy (or Rent) when members can buy it, otherwise Send an Enquiry
+export function OfferingCards({ pillar, items, onOpen, onAct }) {
   const t = TONE[pillar];
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
-      {items.map((it, i) => (
-        <button key={it.key} type="button" onClick={() => onOpen?.(it)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} aria-label={`${it.title}: view details`}
-          className={`text-left jt-card rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
-          <div className="flex flex-col gap-gutter-xs">
+      {items.map((it, i) => {
+        const [, label, icon] = mainAction(it);
+        return (
+          <article key={it.key} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+            className={`jt-card rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
+            <button type="button" onClick={() => onOpen?.(it)} className="text-left flex flex-col gap-gutter-xs" aria-label={`${it.title}: view details`}>
+              <Icon name={it.icon} className={`text-[26px] ${t.text}`} />
+              <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
+              <p className="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-3">{it.body}</p>
+            </button>
             <div className="flex items-center justify-between gap-gutter-sm">
-              <Icon name={it.icon} className={`text-[24px] ${t.text}`} />
-              <span className="flex items-center gap-gutter-xs">
-                {MODE_CHIP[it.buyMode] && <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{MODE_CHIP[it.buyMode]}</span>}
-                {it.tag && <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>}
-              </span>
+              <button type="button" onClick={() => onOpen?.(it)} className={`inline-flex items-center gap-1 font-label text-label-md ${t.text} hover:underline`}>View details</button>
+              <button type="button" onClick={() => (onAct ? onAct(it) : onOpen?.(it))} className={`jt-btn-primary ${t.btn} !px-gutter-md`}><Icon name={icon} className="text-[18px]" />{label}</button>
             </div>
-            <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
-            <p className="font-label text-label-sm text-light-on-surface-variant">by {it.providerName ? it.providerName : 'Jaipur Technology'}</p>
-            <p className="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-3">{it.body}</p>
-          </div>
-          <span className={`inline-flex items-center gap-1 font-label text-label-md ${t.text}`}>View details<Icon name="open_in_new" className="text-[18px]" /></span>
-        </button>
-      ))}
+          </article>
+        );
+      })}
     </div>
   );
 }

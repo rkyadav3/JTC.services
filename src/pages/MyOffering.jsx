@@ -10,7 +10,6 @@ import { useToast } from '../components/Toast.jsx';
 import { myOffering } from '../lib/db.js';
 import { openSupportChat } from '../lib/platform.js';
 import { DIVISIONS } from '../data/divisions.js';
-import { providerLabel } from '../lib/offerings.js';
 
 const SAMPLE = {
   machines: [
@@ -66,7 +65,7 @@ export default function MyOffering() {
                 <div className="flex flex-col gap-0.5">
                   <span className="font-mono text-label-sm text-light-on-surface-variant">{DIVISIONS[m.pillar]?.section.toUpperCase()} · {m.kind === 'rent' ? 'RENTED' : 'BOUGHT'} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()}</span>
                   <h1 className="font-headline text-headline-md text-light-on-surface">{m.title}</h1>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">by {providerLabel(m.providerName)}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · Quantity ${m.quantity}` : ''} · Free for now{m.requestRef ? ` · #${m.requestRef}` : ''}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{m.planName ? `${m.planName} · ` : ''}{m.quantity > 1 ? `Quantity ${m.quantity} · ` : ''}Free for now{m.requestRef ? ` · #${m.requestRef}` : ''}</p>
                 </div>
               </div>
               <span className={`self-start sm:self-auto px-gutter-md py-1 rounded-full font-label text-label-md ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>

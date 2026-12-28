@@ -8,7 +8,7 @@ import { Field, FormError } from '../components/Field.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { SectionTabs } from '../components/Division.jsx';
 import { useAuth } from '../lib/auth.jsx';
-import { advancedInvites, advancedOfferings, advancedRequest, BILLING_PER, priceParts, providerLabel, rupees } from '../lib/offerings.js';
+import { advancedInvites, advancedOfferings, advancedRequest, BILLING_PER, priceParts, rupees } from '../lib/offerings.js';
 
 function Price({ price, billing, gstPct, includesGst }) {
   if (price === null || price === undefined) return <p className="font-body text-body-md text-light-on-surface-variant">Price on request</p>;
@@ -75,7 +75,6 @@ export default function Advanced() {
                   <Icon name={o.icon} className="text-[28px] text-light-primary" />
                   <div className="flex flex-col">
                     <h2 className="font-title text-title-lg">{o.title}</h2>
-                    <span className="font-label text-label-md text-light-primary">by {providerLabel(o.providerName)}</span>
                   </div>
                 </div>
                 {o.kind === 'bundle' && <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm">Bundle</span>}

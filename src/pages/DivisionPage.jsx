@@ -1,5 +1,5 @@
 // Grow, Run and Visibility pages (v0.14, Rules R26): a small heading, the offerings straight away, details in a popup,
-// then the verified partners' products and services. No playbook and no division enquiry form.
+// then more products and services. Members are not shown who supplies anything (R26.9).
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageShell } from '../components/PortalHeader.jsx';
@@ -35,12 +35,12 @@ export function useOpenFromLink(items, open) {
 
 function DivisionInner({ pillar }) {
   const { items } = useCatalog(pillar);
-  const { open, dialogs } = useOfferingDialogs(pillar);
+  const { open, act, dialogs } = useOfferingDialogs(pillar);
   useOpenFromLink(items, open);
   return (
     <PageShell section={DIVISIONS[pillar].section}>
       <PillarHero pillar={pillar} />
-      <SectionOfferings pillar={pillar} items={items} onOpen={open} />
+      <SectionOfferings pillar={pillar} items={items} onOpen={open} onAct={act} />
       <PillarMarketplace pillar={pillar} title={MARKET_TITLE[pillar]} tone={TONE[pillar].text} />
       {dialogs}
     </PageShell>

@@ -1,6 +1,11 @@
 // The account menu for each kind of user (v0.12, Rules R24.5). Short for everyone except the Superadmin: a busy owner or
 // manager sees only their dashboard, requests, profile and messages. Sections, price list and the rest are on the dashboard.
 import { isTeam } from './platform.js';
+import { canOpen } from './offerings.js';
+
+const SECTIONS = [['grow', 'trending_up', 'Grow'], ['run', 'precision_manufacturing', 'Run'], ['visibility', 'visibility', 'Visibility'], ['finance', 'account_balance', 'Finance']];
+
+const SHOW_MORE_MENU = false;
 
 
 export function menuFor(user, unread = 0) {
@@ -38,9 +43,12 @@ export function menuFor(user, unread = 0) {
   return [
     ...(user.access?.advanced ? [{ to: '/advanced', icon: 'workspace_premium', label: 'Advanced (for you)' }] : []),
     { to: '/dashboard', icon: 'space_dashboard', label: seller ? 'Provider Dashboard' : 'My Dashboard' },
-    ...(seller ? [{ to: '/quotes', icon: 'request_quote', label: 'Quote Requests' }] : []),
-    { to: '/my-requests', icon: seller ? 'shopping_bag' : 'assignment', label: seller ? 'My Purchases & Requests' : 'My Requests' },
-    { to: '/business', icon: 'badge', label: 'My Profile Page' },
+    // The sections the business can open (v0.14.1, R26.7): the dashboard shows only what the member has once they have something
+    ...SECTIONS.filter(([k]) => canOpen(user, k) && (user.access ? (user.access.pillars || []).includes(k) : true)).map(([k, icon, label]) => ({ to: `/${k}`, icon, label })),
+    { to: '/my-requests', icon: 'assignment', label: 'My Requests' },
+    // Hidden for now (R26.7): Quote Requests and My Profile Page. Their pages still work; set SHOW_MORE_MENU to show them.
+    ...(SHOW_MORE_MENU && seller ? [{ to: '/quotes', icon: 'request_quote', label: 'Quote Requests' }] : []),
+    ...(SHOW_MORE_MENU ? [{ to: '/business', icon: 'badge', label: 'My Profile Page' }] : []),
     msgs, support, settings,
   ];
 }

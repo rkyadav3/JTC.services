@@ -62,7 +62,8 @@ export default function Drawer({ open, title, onClose, children, footer, wide = 
   );
 }
 
-export function Modal({ open, title, onClose, children, wide = false }) {
+// footer: buttons kept below the scrolling body, never over it, so the last line of text is always readable (v0.14.1)
+export function Modal({ open, title, onClose, children, wide = false, footer = null }) {
   const panel = useRef(null);
   useOverlay(open, onClose, panel);
   if (!open) return null;
@@ -71,7 +72,8 @@ export function Modal({ open, title, onClose, children, wide = false }) {
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}
         className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] bg-light-surface-container-lowest rounded-t-lg sm:rounded-lg soft-card-shadow flex flex-col animate-fade-up outline-none`}>
         <Header title={title} onClose={onClose} />
-        <div className="jt-popup-body jt-modal-body flex-1 min-h-0 overflow-y-auto overscroll-contain px-gutter-lg sm:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-md">{children}</div>
+        <div className={`jt-popup-body jt-modal-body flex-1 min-h-0 overflow-y-auto overscroll-contain px-gutter-lg sm:px-gutter-xl pt-gutter-lg ${footer ? "pb-gutter-xl" : "pb-gutter-lg"} flex flex-col gap-gutter-md [&>*]:shrink-0`}>{children}</div>
+        {footer && <div className="shrink-0 border-t border-light-outline-variant px-gutter-lg sm:px-gutter-xl py-gutter-md pb-[max(16px,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-end gap-gutter-sm bg-light-surface-container-lowest rounded-b-lg">{footer}</div>}
       </div>
     </div>,
     document.body,

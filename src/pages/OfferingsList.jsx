@@ -13,7 +13,7 @@ import { TONE } from '../components/Division.jsx';
 import { getCatalog } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
 import { isTeam } from '../lib/platform.js';
-import { allPlans, AUDIENCES, AUDIENCE_SHORT, BILLING_PER, canOpen, PILLARS, providerLabel, rupees } from '../lib/offerings.js';
+import { allPlans, AUDIENCES, AUDIENCE_SHORT, BILLING_PER, canOpen, PILLARS, rupees } from '../lib/offerings.js';
 
 const SECTION = Object.fromEntries(PILLARS);
 const ALSO = [
@@ -35,7 +35,6 @@ export function OfferingCard({ it, plan, i = 0 }) {
           <span className={`font-mono text-label-sm uppercase ${t.text}`}>{SECTION[it.pillar]}</span>
         </div>
         <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
-        <p className="font-label text-label-sm text-light-on-surface-variant">by {providerLabel(it.providerName)}</p>
         {it.body && <p className="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-3">{it.body}</p>}
       </div>
       <div className="flex items-end justify-between gap-gutter-sm">
@@ -77,7 +76,7 @@ export default function OfferingsList() {
     const s = q.trim().toLowerCase();
     return (items || []).filter((it) => (!team || (it.audiences || []).includes(kind))
       && (section === 'all' || it.pillar === section)
-      && (!s || `${it.title} ${it.body} ${providerLabel(it.providerName)}`.toLowerCase().includes(s)));
+      && (!s || `${it.title} ${it.body}`.toLowerCase().includes(s)));
   }, [items, team, kind, section, q]);
   const sections = useMemo(() => PILLARS.filter(([v]) => (items || []).some((it) => it.pillar === v)), [items]);
 

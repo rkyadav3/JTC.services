@@ -91,7 +91,7 @@ export async function getContent() {
   return rows[0]?.pillars || null;
 }
 export async function getCatalog(pillar) {
-  const rows = check(await supabase.from('catalog_items').select('*').eq('pillar', pillar).eq('active', true).order('sort'));
+  const rows = check(await supabase.from('catalog_items').select('id, pillar, key, item_group, tag, icon, title, body, sort, active, audiences, details, buy_mode').eq('pillar', pillar).eq('active', true).order('sort'));
   return rows.map(toCatalog);
 }
 export async function getBanks() {
@@ -102,12 +102,14 @@ export async function getPublicOffers() {
   return rows.filter((o) => o.bank?.active !== false).map(toOffer);
 }
 
+// Members get offerings without who supplies them (R26.9); the team reads them with adminCatalog
 // ---- customer ----
 export const submitEnquiry = (b) => rpc('submit_enquiry', {
   p_pillar: b.pillar, p_item: b.item, p_company: b.company || '', p_contact_email: b.contactEmail || '', p_notes: b.notes || '', p_amount_text: b.amountText || '',
 });
 export const myOfferings = () => rpc('my_offerings');
 export const myOffering = (id) => rpc('my_offering', { p_id: id });
+export const endMyOffering = (id) => rpc('end_my_offering', { p_id: id });
 export const submitOfferingOrder = (p) => rpc('submit_offering_order', { p });
 export const adminSetOfferingMode = (id, mode) => rpc('admin_set_offering_mode', { p_id: id, p_mode: mode });
 export const submitLoan = (b) => rpc('submit_loan_request', { p_offer_id: b.offerId, p_amount_text: b.amountText, p_company: b.company, p_purpose: b.purpose || '' });

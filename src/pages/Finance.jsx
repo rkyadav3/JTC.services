@@ -14,13 +14,13 @@ export default function Finance() {
 
 function FinanceInner() {
   const { items } = useCatalog('finance');
-  const { open, dialogs } = useOfferingDialogs('finance');
+  const { open, act, dialogs } = useOfferingDialogs('finance');
   const loan = useLoanDialog();
   useOpenFromLink(items, open);
   return (
     <PageShell section="Finance">
       <PillarHero pillar="finance" />
-      <SectionOfferings pillar="finance" items={items} onOpen={open} />
+      <SectionOfferings pillar="finance" items={items} onOpen={open} onAct={act} />
       <BankOffers onEnquire={loan.open} />
       <PillarMarketplace pillar="finance" title="Finance Products & Services" />
       {dialogs}{loan.dialogs}

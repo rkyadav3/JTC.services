@@ -11,13 +11,17 @@ import { KIND_LABEL, TYPE_LABEL, getListings, openListingChat, placeMarketReques
 const BUY_LABEL = { software: 'Buy License', hardware: 'Buy Product', service: 'Buy Service', product: 'Buy Product' };
 const TYPE_TONE = { software: 'text-light-secondary', hardware: 'text-light-tertiary', service: 'text-light-primary', product: 'text-light-tertiary' };
 
+// Kept for the visit per account and section, so moving between sections shows them at once (R26.10)
+const listingCache = new Map();
 export function useListings(pillar) {
-  const [listings, setListings] = useState(null);
+  const { user } = useAuth();
+  const k = `${user?.id || 'guest'}:${pillar || ''}`;
+  const [listings, setListings] = useState(() => listingCache.get(k) || null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
-    try { setListings(await getListings({ pillar })); setError(''); } catch (e) { setError(e.message); setListings([]); }
-  }, [pillar]);
-  useEffect(() => { load(); }, [load]);
+    try { const l = await getListings({ pillar }); listingCache.set(k, l); setListings(l); setError(''); } catch (e) { setError(e.message); setListings((cur) => cur || []); }
+  }, [pillar, k]);
+  useEffect(() => { setListings(listingCache.get(k) || null); load(); }, [load, k]);
   return { listings, error, reload: load };
 }
 
@@ -25,15 +29,16 @@ export function ListingCard({ listing, onBuy, onEnquire, onChat, compact = false
   return (
     <article className={`rounded-lg border border-light-outline-variant ${compact ? 'p-gutter-md bg-light-surface-container-low/40' : 'p-gutter-lg bg-light-surface-container-lowest'} flex flex-col justify-between gap-gutter-md transition-transform duration-state-change ease-state-change hover:-translate-y-0.5 animate-fade-up`}>
       <div className="flex flex-col gap-gutter-xs">
-        <div className="flex items-center justify-between gap-gutter-sm">
-          <span className={`font-mono text-label-sm ${TYPE_TONE[listing.itemType] || 'text-light-on-surface-variant'}`}>
+        <div className={`flex items-center gap-gutter-sm ${compact ? 'justify-end' : 'justify-between'}`}>
+          {!compact && <span className={`font-mono text-label-sm ${TYPE_TONE[listing.itemType] || 'text-light-on-surface-variant'}`}>
             {(TYPE_LABEL[listing.itemType] || listing.itemType).toUpperCase()} · {(KIND_LABEL[listing.kind] || listing.kind).toUpperCase()}
-          </span>
+          </span>}
           <span className="font-mono text-label-sm text-light-on-surface tabular-nums text-right">{listing.price}</span>
         </div>
         <h3 className="font-title text-title-md text-light-on-surface">{listing.title}</h3>
         <p className="font-body text-body-sm text-light-on-surface-variant">
-          {listing.byPlatform ? 'By Jaipur Technology' : `By ${listing.provider} · via Jaipur Technology`}{listing.summary && !compact ? ` · ${listing.summary}` : ''}
+          {/* Who supplies it is shown to the team only (R26.9) */}
+          {adminAction ? (listing.byPlatform ? 'By Jaipur Technology' : `By ${listing.provider}`) : ''}{adminAction && listing.summary && !compact ? ' · ' : ''}{listing.summary && !compact ? listing.summary : ''}
         </p>
         {listing.category && !compact && <p className="font-label text-label-sm text-light-on-surface-variant">{listing.category}</p>}
       </div>
@@ -220,7 +225,6 @@ export function PillarMarketplace({ pillar, title, tone = 'text-light-primary' }
     <section aria-labelledby={`${pillar}-marketplace-heading`} className="jt-card p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg animate-fade-up">
       <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">
-          <span className={`font-mono text-label-sm ${tone}`}>VERIFIED PARTNERS · DELIVERED BY JAIPUR TECHNOLOGY</span>
           <h2 id={`${pillar}-marketplace-heading`} className="font-title text-title-lg text-light-on-surface">{title}</h2>
         </div>
       </div>

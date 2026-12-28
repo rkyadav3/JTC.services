@@ -1,4 +1,12 @@
-# Jaipur Technology Portal (v0.14: buy, rent or enquire; what you have)
+# Jaipur Technology Portal (v0.14.1: Buy on every card; suppliers kept from members)
+
+## What's new in v0.14.1
+
+- Cards have no tags: View details on the left, a full Buy (or Rent) button on the right, or Send an Enquiry when the Superadmin keeps it as an enquiry.
+- Buy adds the offering to the member's account at once, free for now, with Undo. The details popup shows both Buy and Send an Enquiry and no longer cuts off its last lines.
+- A demo video link per offering (Superadmin, Offerings, Edit). Members are not shown who supplies an offering.
+- Shorter member menu with the four sections and My Requests; the dashboard shows only what the member has once they have something.
+- Database: run the v0.14.1 update (Part 16) once, or the whole schema file.
 
 ## What's new in v0.14
 

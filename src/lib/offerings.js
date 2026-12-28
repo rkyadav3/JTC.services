@@ -48,7 +48,7 @@ export async function adminCatalog(pillar) {
     active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', buyMode: c.buy_mode || 'enquiry', edited: !!c.updated_at }));
 }
 // What members can do with an offering (v0.14, Rules R26), set by the Superadmin
-export const BUY_MODES = [['enquiry', 'Enquiry', 'Members send an enquiry'], ['buy', 'Buy', 'Members send a purchase request'], ['rent', 'Rent', 'Members send a rent request'], ['buy_rent', 'Buy or Rent', 'Members choose to buy or rent']];
+export const BUY_MODES = [['enquiry', 'Enquiry', 'The card shows Send an Enquiry'], ['buy', 'Buy', 'The card shows Buy; it is added to the member’s account at once, free for now'], ['rent', 'Rent', 'The card shows Rent; it is added to the member’s account at once, free for now'], ['buy_rent', 'Buy or Rent', 'The card shows Buy, and View details also offers Rent']];
 export const BUY_MODE_LABEL = Object.fromEntries(BUY_MODES.map(([v, l]) => [v, l]));
 export async function pillarAccess() {
   const { data, error } = await supabase.from('pillar_access').select('*').order('pillar');
@@ -89,7 +89,7 @@ export async function offeringPlans(itemId) {
   return data.map(toPlan);
 }
 export async function allPlans() {
-  const { data, error } = await supabase.from('offering_plans').select('*, item:catalog_items(id, pillar, key, title, icon, item_group, sort)').order('sort');
+  const { data, error } = await supabase.from('offering_plans').select('id, item_id, audience, plan_name, price_rupees, billing, gst_pct, price_includes_gst, setup_fee_rupees, min_months, features, note, sort, active, base_rupees, gst_rupees, total_rupees, updated_at, item:catalog_items(id, pillar, key, title, icon, item_group, sort)').order('sort');
   if (error) { if (notReady(error)) return null; throw new Error(error.message); }
   return data.map(toPlan);
 }

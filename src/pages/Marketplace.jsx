@@ -49,10 +49,9 @@ export default function Marketplace() {
       <button type="button" onClick={actions.openInbox} aria-label="Chat" className="jt-btn-secondary"><Icon name="chat" /><span className="hidden sm:inline">Chat</span></button>
     }>
       <section className="flex flex-col gap-gutter-sm animate-fade-up">
-        <span className="font-mono text-label-sm text-light-tertiary">DELIVERED BY JAIPUR TECHNOLOGY · WITH VERIFIED PARTNERS</span>
         <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Partner Solutions</h1>
         <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl text-pretty">
-          Software, hardware and services from Jaipur Technology and its verified partners. Jaipur Technology stays your provider: we deliver, check the work and support it, so there is one place to order, track and get help. Sign in is required to order.
+          Software, hardware and services you can order, track and get help with in one place. Sign in is required to order.
         </p>
       </section>
 

@@ -67,7 +67,7 @@ export function ProjectCard({ project: p, view, onChanged, onChat, onEdit }) {
   const canWork = view === 'member' || view === 'team';
   const live = !['completed', 'cancelled'].includes(p.status);
   const who = view === 'customer'
-    ? (p.members.length ? `Delivered by Jaipur Technology with ${p.members.map((m) => m.company || m.name).join(', ')}` : 'Delivered by Jaipur Technology')
+    ? '' // members are not shown who delivers the work (R26.9)
     : `For ${p.customer?.company || p.customer?.name}`;
   return (
     <article className="rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md bg-light-surface-container-lowest animate-fade-up">
@@ -79,7 +79,7 @@ export function ProjectCard({ project: p, view, onChanged, onChat, onEdit }) {
             <StatusBadge status={p.status} />
           </span>
           <h3 className="font-title text-title-md text-light-on-surface">{p.title}</h3>
-          <p className="font-body text-body-sm text-light-on-surface-variant">{who}{p.dueOn ? ` · Due ${formatDate(p.dueOn)}` : ''}{p.valueText ? ` · ${p.valueText}` : ''}</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant">{[who, p.dueOn && `Due ${formatDate(p.dueOn)}`, p.valueText].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="flex flex-wrap gap-gutter-xs">
           {onChat && <button type="button" onClick={() => onChat(p)} className="jt-btn-soft"><Icon name="chat" />Chat</button>}
