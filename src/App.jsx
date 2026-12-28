@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { lazy, Suspense, useEffect } from 'react';
 import Landing from './pages/Landing.jsx';
 const Home = lazy(() => import('./pages/Home.jsx'));
@@ -12,8 +12,7 @@ const Learners = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ def
 const Startups = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ default: m.Startups })));
 const DivisionPage = lazy(() => import('./pages/DivisionPage.jsx'));
 const Finance = lazy(() => import('./pages/Finance.jsx'));
-const Offerings = lazy(() => import('./pages/Offerings.jsx'));
-const OfferingPage = lazy(() => import('./pages/OfferingPage.jsx'));
+const MyOffering = lazy(() => import('./pages/MyOffering.jsx'));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const PriceList = lazy(() => import('./pages/PriceList.jsx'));
 const OfferingsList = lazy(() => import('./pages/OfferingsList.jsx'));
@@ -67,6 +66,12 @@ function ScrollToTop() {
   return null;
 }
 
+// An offering's old page now opens as a popup on its section page (v0.14, R26.3)
+function OfferingRedirect({ pillar }) {
+  const { key } = useParams();
+  return <Navigate to={`/${pillar}?offering=${encodeURIComponent(key)}`} replace />;
+}
+
 export default function App() {
   return (
     <>
@@ -90,14 +95,15 @@ export default function App() {
         <Route path="/run" element={need(EVERYONE, <SectionGate pillar="run"><DivisionPage key="run" pillar="run" /></SectionGate>)} />
         <Route path="/visibility" element={need(EVERYONE, <SectionGate pillar="visibility"><DivisionPage key="visibility" pillar="visibility" /></SectionGate>)} />
         <Route path="/finance" element={need(EVERYONE, <SectionGate pillar="finance"><Finance /></SectionGate>)} />
-        <Route path="/grow/offerings" element={need(EVERYONE, <SectionGate pillar="grow"><Offerings key="grow" pillar="grow" /></SectionGate>)} />
-        <Route path="/run/offerings" element={need(EVERYONE, <SectionGate pillar="run"><Offerings key="run" pillar="run" /></SectionGate>)} />
-        <Route path="/visibility/offerings" element={need(EVERYONE, <SectionGate pillar="visibility"><Offerings key="visibility" pillar="visibility" /></SectionGate>)} />
-        <Route path="/finance/offerings" element={need(EVERYONE, <SectionGate pillar="finance"><Offerings key="finance" pillar="finance" /></SectionGate>)} />
-        <Route path="/grow/offerings/:key" element={need(EVERYONE, <SectionGate pillar="grow"><OfferingPage key="grow" pillar="grow" /></SectionGate>)} />
-        <Route path="/run/offerings/:key" element={need(EVERYONE, <SectionGate pillar="run"><OfferingPage key="run" pillar="run" /></SectionGate>)} />
-        <Route path="/visibility/offerings/:key" element={need(EVERYONE, <SectionGate pillar="visibility"><OfferingPage key="visibility" pillar="visibility" /></SectionGate>)} />
-        <Route path="/finance/offerings/:key" element={need(EVERYONE, <SectionGate pillar="finance"><OfferingPage key="finance" pillar="finance" /></SectionGate>)} />
+        <Route path="/grow/offerings" element={<Navigate to="/grow" replace />} />
+        <Route path="/run/offerings" element={<Navigate to="/run" replace />} />
+        <Route path="/visibility/offerings" element={<Navigate to="/visibility" replace />} />
+        <Route path="/finance/offerings" element={<Navigate to="/finance" replace />} />
+        <Route path="/grow/offerings/:key" element={<OfferingRedirect pillar="grow" />} />
+        <Route path="/run/offerings/:key" element={<OfferingRedirect pillar="run" />} />
+        <Route path="/visibility/offerings/:key" element={<OfferingRedirect pillar="visibility" />} />
+        <Route path="/finance/offerings/:key" element={<OfferingRedirect pillar="finance" />} />
+        <Route path="/my/:id" element={need(BUSINESS, <MyOffering />)} />
         <Route path="/welcome" element={need(BUSINESS, <Welcome />)} />
         <Route path="/marketplace" element={need(EVERYONE, <Marketplace />)} />
         <Route path="/problems" element={need(BUSINESS, <Problems />)} />

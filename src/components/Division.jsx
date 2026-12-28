@@ -40,31 +40,20 @@ export function SectionTabs({ pillar }) {
   );
 }
 
-export function PillarHero({ pillar, count }) {
+// A small heading for the section (v0.14, R26.2): the offerings take the space under it
+export function PillarHero({ pillar }) {
   const d = DIVISIONS[pillar];
   const t = TONE[pillar];
   return (
     <>
     <SectionTabs pillar={pillar} />
-    <section className={`${t.hero} rounded-lg p-gutter-lg md:p-gutter-xl soft-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg animate-fade-up`}>
-      <div className="flex flex-col gap-gutter-xs max-w-2xl">
-        <div className="flex items-center gap-gutter-sm">
-          <Icon name={d.icon} className={`text-[24px] ${t.soft}`} />
-          <span className={`font-mono text-label-sm ${t.soft}`}><E k="hero.eyebrow" label="Top line" d={d.eyebrow} /></span>
-        </div>
-        <h1 className="font-headline text-headline-lg"><E k="hero.title" label="Page heading" d={d.title} /></h1>
-        <p className={`font-title text-title-md ${t.soft}`}><E k="hero.tagline" label="Tagline" d={d.tagline} /></p>
-        <p className="font-body text-body-md text-pretty opacity-95"><E k="hero.summary" label="Summary" d={d.summary} /></p>
+    <header className="flex items-center gap-gutter-sm animate-fade-up">
+      <span className={`w-10 h-10 rounded-full ${t.bg} text-white flex items-center justify-center shrink-0`}><Icon name={d.icon} className="text-[22px]" /></span>
+      <div className="flex flex-col min-w-0">
+        <h1 className="font-title text-title-lg text-light-on-surface"><E k="hero.title" label="Page heading" d={d.title} /></h1>
+        <p className="font-body text-body-sm text-light-on-surface-variant truncate"><E k="hero.tagline" label="Tagline" d={d.tagline} /></p>
       </div>
-      {count > 0 && (
-        <div className="flex items-center gap-gutter-sm shrink-0">
-          <span role="status" className="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
-            <span className="inline-block w-2 h-2 rounded-full bg-light-secondary" />
-            <span>{count} Core Offerings</span>
-          </span>
-        </div>
-      )}
-    </section>
+    </header>
     </>
   );
 }
@@ -150,26 +139,22 @@ export function StageDemo({ pillar }) {
   );
 }
 
-// The offerings this business can open in a section, each leading to its full page (Rules R17.3)
-export function SectionOfferings({ pillar, items }) {
+// The offerings this business can open in a section; each opens in a popup (Rules R17.3, R26.3)
+export function SectionOfferings({ pillar, items, onOpen, heading = true }) {
   const { user } = useAuth();
-  const [all, setAll] = useState(false);
   const t = TONE[pillar];
-  if (!items) return null;
-  const shown = all ? items : items.slice(0, 6);
+  if (!items) return <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>;
   return (
-    <section className="jt-section-card">
-      <div className="flex flex-wrap items-end justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-md">
+    <section aria-label={`${DIVISIONS[pillar].section} offerings`} className="flex flex-col gap-gutter-md">
+      {heading && (
         <div className="flex flex-col gap-gutter-xs">
           <span className={`font-mono text-label-sm ${t.text}`}><E k="offerings.eyebrow" label="Offerings: small heading" d="OFFERINGS FOR YOUR BUSINESS" /></span>
-          <h2 className="font-headline text-headline-md text-light-on-surface"><E k="offerings.title" label="Offerings: heading" d={`What ${DIVISIONS[pillar].section} can do for you`} /></h2>
-          <p className="font-body text-body-sm text-light-on-surface-variant"><E k="offerings.text" label="Offerings: text" d="Picked for your business from your company profile. Open any one to see how it works." /></p>
-          {user?.access?.profileComplete === false && <Link to="/welcome" className="font-label text-label-md text-light-primary underline self-start">Fill in your company profile to see the offerings meant for you</Link>}
+          <h2 className="font-title text-title-lg text-light-on-surface"><E k="offerings.title" label="Offerings: heading" d={`What ${DIVISIONS[pillar].section} can do for you`} /></h2>
         </div>
-        {items.length > 6 && <button type="button" onClick={() => setAll((a) => !a)} className="jt-btn-secondary">{all ? 'Show fewer' : `Show all ${items.length}`}</button>}
-      </div>
+      )}
+      {user?.access?.profileComplete === false && <Link to="/welcome" className="font-label text-label-md text-light-primary underline self-start">Fill in your company profile to see the offerings meant for you</Link>}
       {items.length === 0 ? <p className="font-body text-body-md text-light-on-surface-variant">Nothing is listed for your kind of business here yet. Message Jaipur Technology and tell us what you need.</p>
-        : <OfferingCards pillar={pillar} items={shown} />}
+        : <OfferingCards pillar={pillar} items={items} onOpen={onOpen} />}
     </section>
   );
 }
@@ -416,26 +401,59 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
   );
 }
 
-// Cards that open each offering's full page
-export function OfferingCards({ pillar, items }) {
+const MODE_CHIP = { buy: 'Buy', rent: 'Rent', buy_rent: 'Buy or Rent' };
+// Cards for the offerings; "View details" opens the offering in a popup on the same page
+export function OfferingCards({ pillar, items, onOpen }) {
   const t = TONE[pillar];
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
       {items.map((it, i) => (
-        <Link key={it.key} to={`/${pillar}/offerings/${it.key}`} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-          className={`jt-card rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
+        <button key={it.key} type="button" onClick={() => onOpen?.(it)} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} aria-label={`${it.title}: view details`}
+          className={`text-left jt-card rounded-lg border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md transition-[transform,border-color] duration-state-change hover:-translate-y-0.5 animate-fade-up ${t.hoverBorder}`}>
           <div className="flex flex-col gap-gutter-xs">
             <div className="flex items-center justify-between gap-gutter-sm">
               <Icon name={it.icon} className={`text-[24px] ${t.text}`} />
-              {it.tag && <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>}
+              <span className="flex items-center gap-gutter-xs">
+                {MODE_CHIP[it.buyMode] && <span className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{MODE_CHIP[it.buyMode]}</span>}
+                {it.tag && <span className={`font-mono text-label-sm ${t.text}`}>{it.tag}</span>}
+              </span>
             </div>
             <h3 className="font-title text-title-md text-light-on-surface">{it.title}</h3>
             <p className="font-label text-label-sm text-light-on-surface-variant">by {it.providerName ? it.providerName : 'Jaipur Technology'}</p>
-            <p className="font-body text-body-sm text-light-on-surface-variant text-pretty">{it.body}</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant text-pretty line-clamp-3">{it.body}</p>
           </div>
-          <span className={`inline-flex items-center gap-1 font-label text-label-md ${t.text}`}>View details<Icon name="arrow_forward" className="text-[18px]" /></span>
-        </Link>
+          <span className={`inline-flex items-center gap-1 font-label text-label-md ${t.text}`}>View details<Icon name="open_in_new" className="text-[18px]" /></span>
+        </button>
       ))}
     </div>
+  );
+}
+
+// Finance: offers from banks, NBFCs and insurers, each asked about in a popup
+export function BankOffers({ onEnquire }) {
+  const [offers, setOffers] = useState(null);
+  const [inst, setInst] = useState('all');
+  useEffect(() => { getPublicOffers().then(setOffers).catch(() => setOffers([])); }, []);
+  if (!offers?.length) return null;
+  return (
+    <section aria-labelledby="bank-offers-heading" className="flex flex-col gap-gutter-md">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 id="bank-offers-heading" className="font-title text-title-lg text-light-on-surface">Banks, NBFCs and insurers</h2>
+        <Segmented value={inst} onChange={setInst} options={INSTITUTION_GROUPS.filter(([v]) => v === 'all' || offers.some((o) => institutionGroup(o.bank.kind) === v))} />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+        {offers.filter((o) => inst === 'all' || institutionGroup(o.bank.kind) === inst).map((o, i) => (
+          <article key={o.id} className="jt-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className={`font-mono text-label-sm tabular-nums ${RATE_TONES[i % 3]}`}>{o.rate}{o.cap ? ` · ${o.cap}` : ''}</span>
+              <h3 className="font-title text-title-md text-light-on-surface">{o.title}</h3>
+              <p className="font-label text-label-sm text-light-on-surface-variant">{o.bank.name} · {INSTITUTION_LABEL[o.bank.kind] || 'Bank'} · {CATEGORY_LABEL[o.category] || 'Loan'}</p>
+              {o.description && <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-3">{o.description}</p>}
+            </div>
+            <button type="button" onClick={() => onEnquire(o)} className="jt-btn-secondary self-start"><Icon name="send" />Enquire</button>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

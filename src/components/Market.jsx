@@ -223,7 +223,6 @@ export function PillarMarketplace({ pillar, title, tone = 'text-light-primary' }
           <span className={`font-mono text-label-sm ${tone}`}>VERIFIED PARTNERS · DELIVERED BY JAIPUR TECHNOLOGY</span>
           <h2 id={`${pillar}-marketplace-heading`} className="font-title text-title-lg text-light-on-surface">{title}</h2>
         </div>
-        <Link to="/marketplace" className={`font-label text-label-md ${tone} hover:underline`}>Open Partner Solutions →</Link>
       </div>
       {error && <FormError error={error} />}
       {!listings && !error && <p className="font-body text-body-sm text-light-on-surface-variant">Loading offerings…</p>}

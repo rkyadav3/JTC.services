@@ -80,7 +80,7 @@ const toOffer = (o) => ({
   bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name, kind: o.bank.kind || 'bank' } : { id: o.bank_id },
 });
 const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active, kind: b.kind || 'bank' });
-const toCatalog = (c) => ({ id: c.id, pillar: c.pillar, providerName: c.provider_name || '', key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null });
+const toCatalog = (c) => ({ id: c.id, pillar: c.pillar, providerName: c.provider_name || '', key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null, buyMode: c.buy_mode || 'enquiry' });
 
 // ---- public ----
 export async function getProfile(userId) {
@@ -106,6 +106,10 @@ export async function getPublicOffers() {
 export const submitEnquiry = (b) => rpc('submit_enquiry', {
   p_pillar: b.pillar, p_item: b.item, p_company: b.company || '', p_contact_email: b.contactEmail || '', p_notes: b.notes || '', p_amount_text: b.amountText || '',
 });
+export const myOfferings = () => rpc('my_offerings');
+export const myOffering = (id) => rpc('my_offering', { p_id: id });
+export const submitOfferingOrder = (p) => rpc('submit_offering_order', { p });
+export const adminSetOfferingMode = (id, mode) => rpc('admin_set_offering_mode', { p_id: id, p_mode: mode });
 export const submitLoan = (b) => rpc('submit_loan_request', { p_offer_id: b.offerId, p_amount_text: b.amountText, p_company: b.company, p_purpose: b.purpose || '' });
 export const myRequests = () => rpc('my_requests');
 export const withdrawRequest = (type, id) => rpc('withdraw_request', { p_type: type, p_id: id });

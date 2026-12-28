@@ -45,8 +45,11 @@ export async function adminCatalog(pillar) {
   const { data, error } = await supabase.from('catalog_items').select('*').eq('pillar', pillar).order('sort');
   if (error) throw error;
   return data.map((c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, sort: c.sort,
-    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', edited: !!c.updated_at }));
+    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', buyMode: c.buy_mode || 'enquiry', edited: !!c.updated_at }));
 }
+// What members can do with an offering (v0.14, Rules R26), set by the Superadmin
+export const BUY_MODES = [['enquiry', 'Enquiry', 'Members send an enquiry'], ['buy', 'Buy', 'Members send a purchase request'], ['rent', 'Rent', 'Members send a rent request'], ['buy_rent', 'Buy or Rent', 'Members choose to buy or rent']];
+export const BUY_MODE_LABEL = Object.fromEntries(BUY_MODES.map(([v, l]) => [v, l]));
 export async function pillarAccess() {
   const { data, error } = await supabase.from('pillar_access').select('*').order('pillar');
   if (error) throw error;

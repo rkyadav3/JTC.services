@@ -1,4 +1,12 @@
-# Jaipur Technology Portal (v0.13: everyone registers, in pages)
+# Jaipur Technology Portal (v0.14: buy, rent or enquire; what you have)
+
+## What's new in v0.14
+
+- The dashboard shows what a member has, then Grow, Run, Visibility and Finance with their offering cards. Everything else there is hidden for now.
+- Section pages open with a small heading and the offerings; details open in a popup with Enquiry, Buy or Rent, as the Superadmin sets it.
+- Buying and renting are free for now; what a member gets shows on their dashboard with its own page. Plant Monitoring under Run is the first example.
+- Database: run the v0.14 update (Part 15) once, or the whole schema file. Before it runs, every offering stays an enquiry.
+
 
 ## What's new in v0.13
 

@@ -1,10 +1,12 @@
-import Icon from '../components/Icon.jsx';
-import { SectionOfferings } from '../components/Division.jsx';
+// Finance page (v0.14, Rules R26): the same layout as Grow, Run and Visibility, plus offers from banks, NBFCs and
+// insurers, each asked about in a popup. No separate enquiry form.
 import { PageShell } from '../components/PortalHeader.jsx';
+import { BankOffers, PillarHero, SectionOfferings, useCatalog } from '../components/Division.jsx';
+import { useLoanDialog, useOfferingDialogs } from '../components/OfferingDialogs.jsx';
 import { PillarMarketplace } from '../components/Market.jsx';
 import { PageContentProvider } from '../lib/pageContent.jsx';
 import EditPen from '../components/EditPen.jsx';
-import { CapitalEnquiry, PillarHero, StageDemo, useCatalog, useHashScroll } from '../components/Division.jsx';
+import { useOpenFromLink } from './DivisionPage.jsx';
 
 export default function Finance() {
   return <PageContentProvider pageKey="finance"><FinanceInner /><EditPen /></PageContentProvider>;
@@ -12,14 +14,16 @@ export default function Finance() {
 
 function FinanceInner() {
   const { items } = useCatalog('finance');
-  useHashScroll(!!items);
+  const { open, dialogs } = useOfferingDialogs('finance');
+  const loan = useLoanDialog();
+  useOpenFromLink(items, open);
   return (
-    <PageShell section="Finance" action={<a href="#enquiry" className="jt-btn-primary hidden sm:inline-flex"><Icon name="account_balance" /><span>Request Loan</span></a>}>
-      <PillarHero pillar="finance" count={items?.length} />
-      <SectionOfferings pillar="finance" items={items} />
-      <StageDemo pillar="finance" />
-      <CapitalEnquiry capitalItems={items || []} />
+    <PageShell section="Finance">
+      <PillarHero pillar="finance" />
+      <SectionOfferings pillar="finance" items={items} onOpen={open} />
+      <BankOffers onEnquire={loan.open} />
       <PillarMarketplace pillar="finance" title="Finance Products & Services" />
+      {dialogs}{loan.dialogs}
     </PageShell>
   );
 }

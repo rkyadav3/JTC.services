@@ -9,13 +9,13 @@ import { Field, FormError } from './Field.jsx';
 import { useToast } from './Toast.jsx';
 import { ShowMore } from './ShowMore.jsx';
 import { useAuth } from '../lib/auth.jsx';
-import { adminBanks } from '../lib/db.js';
+import { adminBanks, adminSetOfferingMode } from '../lib/db.js';
 import AudiencePicker from './AudiencePicker.jsx';
 import { PricesManager } from './OfferingPrices.jsx';
 import AdvancedPanel from './OpsAdvanced.jsx';
 import {
   adminCatalog, adminDeleteCatalogItem, adminSetOfferingProvider, providerLabel, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
-  INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS,
+  INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS, BUY_MODES, BUY_MODE_LABEL,
 } from '../lib/offerings.js';
 
 function Switch({ on, onClick, label, disabled }) {
@@ -27,7 +27,7 @@ function Switch({ on, onClick, label, disabled }) {
   );
 }
 
-const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '' };
+const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '', buyMode: 'enquiry' };
 const toForm = (it, pillar) => ({ ...it, pillar, intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -81,12 +81,17 @@ function PillarOfferings({ pillar, setPillar }) {
   async function save(e) {
     e.preventDefault();
     try {
-      const { intro, steps, benefits, providerName, ...rest } = form;
+      const { intro, steps, benefits, providerName, buyMode, ...rest } = form;
       const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits) } });
       const before = items?.find((x) => x.id === form.id)?.providerName || '';
       if ((providerName || '').trim() !== before) {
         // Needs the v0.9 database update; before it runs, the offering saves and stays "by Jaipur Technology"
         await adminSetOfferingProvider(form.id || saved?.id, providerName).catch((e3) => toast(/function|schema/i.test(e3.message) ? 'Saved. The provider name works after the v0.9 database update.' : e3.message, 'error'));
+      }
+      const beforeMode = items?.find((x) => x.id === form.id)?.buyMode || 'enquiry';
+      if ((buyMode || 'enquiry') !== beforeMode) {
+        // Needs the v0.14 database update; before it runs, every offering stays an enquiry
+        await adminSetOfferingMode(form.id || saved?.id, buyMode).catch((e3) => toast(/function|schema|PGRST202/i.test(e3.message) ? 'Saved. Buy and Rent work after the v0.14 database update.' : e3.message, 'error'));
       }
       toast(form.id ? 'Offering saved.' : `Offering added to ${PILLARS.find(([v]) => v === form.pillar)[1]}.`);
       setForm(null);
@@ -137,7 +142,7 @@ function PillarOfferings({ pillar, setPillar }) {
               <div className="flex items-start gap-gutter-sm min-w-0">
                 <Icon name={it.icon} className="text-[22px] text-light-primary mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-primary">by {providerLabel(it.providerName)}</span><span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span></p>
+                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-primary">by {providerLabel(it.providerName)}</span><span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span><span className="ml-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface">{BUY_MODE_LABEL[it.buyMode] || 'Enquiry'}</span></p>
                   {it.body && <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">{it.body}</p>}
                   <div className="flex flex-wrap gap-1 mt-1">
                     {it.audiences.map((a) => <span key={a} className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{AUDIENCE_SHORT[a]}</span>)}
@@ -177,6 +182,11 @@ function PillarOfferings({ pillar, setPillar }) {
             </div>
             <Field label="Offered by" htmlFor="of-provider" hint="Leave empty if Jaipur Technology provides it. Otherwise the vendor's name, shown to businesses as by that vendor.">
               <input id="of-provider" maxLength={120} value={form.providerName || ''} onChange={(e) => setForm({ ...form, providerName: e.target.value })} className="jt-input" placeholder="Jaipur Technology" />
+            </Field>
+            <Field label="What members can do" htmlFor="of-mode" hint={BUY_MODES.find(([v]) => v === (form.buyMode || 'enquiry'))?.[2]}>
+              <select id="of-mode" value={form.buyMode || 'enquiry'} onChange={(e) => setForm({ ...form, buyMode: e.target.value })} className="jt-input">
+                {BUY_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
             </Field>
             <Field label="Icon" htmlFor="of-icon" hint="A Material Symbols name, for example language, storefront or engineering.">
               <div className="flex items-center gap-gutter-sm">

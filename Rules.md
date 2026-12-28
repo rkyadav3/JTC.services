@@ -352,3 +352,17 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R25.2 Register is three or four pages, each built from the one before.** 1 About you (name, email, phone); 2 Your work (occupation or role and company, typed in their own words; suggestions appear as they type, and no tiles or lists of kinds are shown); 3 About the business, with questions for that kind (skills, services, what they repair, products, what they arrange, what the company does, team size for agencies, integrators and OEMs); 4 Past work (job, company, machines) where it fits: required for engineers, agencies, repair partners, providers and integrators, optional for companies and OEMs, left out for agents, banks, NBFCs, insurers and companies whose email shows a known brand. The password is asked on the last page. Each page is checked before the next opens, and Back keeps what was typed.
 
 **R25.3 The kind of member comes from the words typed.** The occupation is kept as typed. The kind behind it is the best match for all the words, else for any one word, else a company or client (`inferRole`). The team can change the kind later.
+
+## 26. Buy, rent or enquire, and a dashboard of what members have (v0.14)
+
+**R26.1 The dashboard shows what the member has, then the four sections.** A new member sees Grow, Run, Visibility and Finance in one row and the chosen section's offering cards under it. Once they have bought or rented something, "What you have" comes first and the sections follow as "Get more". Everything else on the old dashboards (free tools, deals, quote requests, consoles, orders, payouts, clients, provider profile, stats, projects, support) is hidden for now, not removed (`SHOW_MORE` and `SHOW_SUPPLY` in `Dashboard.jsx`). *Enforced:* `src/pages/Dashboard.jsx`.
+
+**R26.2 Section pages are the offerings.** Grow, Run, Visibility and Finance each open with a small heading, then the section's offerings, then the verified partners' products and services. The playbook walkthrough, the division enquiry form and the "Open Partner Solutions" link are gone from these pages. Finance also lists the offers of banks, NBFCs and insurers.
+
+**R26.3 Details open in a popup.** "View details" opens the offering on the same page. Its button follows the Superadmin's setting: Enquiry closes the details and opens an enquiry already about that offering; Buy or Rent opens the purchase window straight away. Old links to an offering's page open the same popup.
+
+**R26.4 The Superadmin decides Buy, Rent or Enquiry.** Each offering is Enquiry (the default), Buy, Rent, or Buy or Rent. *Enforced:* `catalog_items.buy_mode`, `admin_set_offering_mode()` (Superadmin only).
+
+**R26.5 Buying and renting are free for now.** Nothing is charged and no payment is taken. The request reaches the Superadmin like an enquiry (BUY- or RNT- reference, with plan and quantity), and the offering is added to the member's dashboard at once, with its own page. Only the member and the team see what a member has. *Enforced:* `submit_offering_order()`, `member_offerings`, `my_offerings()`, `my_offering()`.
+
+**R26.6 Plant Monitoring is the worked example.** It sits under Run, set to Buy. Its page shows what is running, alerts and what is required, as sample data marked "Sample data" until Jaipur Technology connects the member's machines. Health and reports come later.

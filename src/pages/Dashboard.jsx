@@ -13,12 +13,14 @@ import { PillarChip, StatusBadge } from '../components/Badges.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
 import { UpcomingMeetings } from '../components/Meetings.jsx';
-import { myRequests } from '../lib/db.js';
+import { myOfferings, myRequests } from '../lib/db.js';
 import { DeliveryCard, Empty, NewTicketForm, ProjectCard, ServiceCard, StatTile, TicketCard } from '../components/Work.jsx';
 import { useTabParam } from '../components/Ops.jsx';
 import { PaymentDetailsCard } from '../components/ProfileMarket.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { canOpen } from '../lib/offerings.js';
+import { lastSectionKey, SectionOfferings, useCatalog } from '../components/Division.jsx';
+import { useOfferingDialogs } from '../components/OfferingDialogs.jsx';
 import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
 import { SELLER, sellerUpdateRequest } from '../lib/market.js';
 import {
@@ -27,26 +29,17 @@ import {
 } from '../lib/platform.js';
 import { ShowMore } from '../components/ShowMore.jsx';
 
-// Shortcuts into the Jaipur Technology group (v0.6): every business is a buyer, and Type 1 is also a seller and reseller
-// The side menu is short (Rules R24.5), so the dashboard carries the rest: the sections the business can open and the
-// price list as "Explore categories", then everyday shortcuts.
+// What a member sees first (v0.14, Rules R26.1): Grow, Run, Visibility and Finance in one row, and the chosen
+// section's offering cards under it, each opening in a popup. Quote requests, deals and the supply consoles are not
+// shown on the dashboard for now (SHOW_SUPPLY); their pages still work.
+const SHOW_SUPPLY = false;
 const SECTIONS = [['grow', 'trending_up', 'Grow'], ['run', 'precision_manufacturing', 'Run'], ['visibility', 'visibility', 'Visibility'], ['finance', 'account_balance', 'Finance']];
-function GroupShortcuts({ provider }) {
+function SectionsBoard({ onDone, titled = false }) {
   const { user } = useAuth();
   const waiting = user?.access?.memberStatus && user.access.memberStatus !== 'approved';
   const open = SECTIONS.filter(([k]) => canOpen(user, k) && (user?.access ? (user.access.pillars || []).includes(k) : true));
-  const links = provider
-    ? [['/quotes', 'request_quote', 'Quote requests', 'Jaipur Technology asks you to quote'], ['/deals', 'handshake', 'Deals', 'Supplying and buying'],
-      ['/tools', 'construction', 'Free business tools', 'Inventory, CRM, team and notes'], ['/vendor', 'inventory_2', 'Vendor Console', 'Your products'],
-      ['/pines', 'engineering', 'Pines Console', 'Your services'], ['/resell', 'sell', 'Resell JTC products', 'At partner prices'],
-      ['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/engineers', 'engineering', 'Request an engineer', 'A JTC engineer visits'],
-      ['/marketplace', 'storefront', 'Partner Solutions', 'From JTC and its partners'], ['/meetings', 'videocam', 'Meetings', 'Calls with the team'],
-      ['/businesses', 'hub', 'The JTC Group', 'Other members']]
-    : [['/problems', 'report', 'A problem you face', 'We arrange the fix'], ['/deals', 'handshake', 'Deals', 'Offers, papers and quality checks'],
-      ...(user?.access?.audience === 'freelancer' ? [] : [['/engineers', 'engineering', 'Request an engineer', 'A qualified JTC engineer visits']]),
-      ['/tools', 'construction', 'Free business tools', 'Inventory, team and notes'], ['/marketplace', 'storefront', 'Partner Solutions', 'From JTC and its partners'],
-      ['/meetings', 'videocam', 'Meetings', 'Calls with the team'], ['/businesses', 'hub', 'The JTC Group', 'Other members'],
-      ['/vendor', 'how_to_reg', 'Become a partner', 'Offer your products or services']];
+  const [pick, setPick] = useState(() => { try { return localStorage.getItem(lastSectionKey(user)) || ''; } catch { return ''; } });
+  const current = open.some(([k]) => k === pick) ? pick : open[0]?.[0];
   return (
     <>
     {user?.access?.profileComplete === false && (
@@ -57,30 +50,34 @@ function GroupShortcuts({ provider }) {
       </Link>
     )}
     {!waiting && open.length > 0 && (
-      <nav aria-label="Explore categories" className="flex flex-wrap items-center gap-gutter-xs">
-        <span className="font-mono text-label-sm text-light-on-surface-variant mr-gutter-xs">EXPLORE</span>
-        {open.map(([k, icon, label]) => (
-          <Link key={k} to={`/${k}`} className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-1.5 font-label text-label-md text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-            <Icon name={icon} className="text-[18px]" />{label}
+      <section aria-label="Explore categories" className="flex flex-col gap-gutter-md">
+        {titled && <h2 className="font-title text-title-lg text-light-on-surface">Get more</h2>}
+        <div role="tablist" aria-label="Sections" className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-gutter-xs">
+          {open.map(([k, icon, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={k === current} onClick={() => { setPick(k); try { localStorage.setItem(lastSectionKey(user), k); } catch { /* private mode */ } }}
+              className={`inline-flex items-center justify-center gap-gutter-xs rounded-full px-gutter-lg py-gutter-sm font-label text-label-lg border transition-colors duration-state-change ${k === current ? 'bg-light-on-surface text-light-surface border-light-on-surface' : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface hover:border-light-primary'}`}>
+              <Icon name={icon} className="text-[20px]" />{label}
+            </button>
+          ))}
+          <Link to="/pricing" className="inline-flex items-center justify-center gap-gutter-xs rounded-full px-gutter-lg py-gutter-sm font-label text-label-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary sm:ml-auto">
+            <Icon name="sell" className="text-[20px]" />Price List
           </Link>
-        ))}
-        <Link to="/pricing" className="inline-flex items-center gap-1 rounded-full border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-1.5 font-label text-label-md text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-          <Icon name="sell" className="text-[18px]" />Price List
-        </Link>
-      </nav>
-    )}
-    {!waiting && (
-      <nav aria-label="Jaipur Technology group" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-gutter-sm">
-        {links.map(([to, icon, label, note]) => (
-          <Link key={to} to={to} className="jt-card p-gutter-md flex flex-col gap-1 hover:shadow-md transition-shadow duration-state-change">
-            <Icon name={icon} className="text-[22px] text-light-primary" />
-            <span className="font-label text-label-md text-light-on-surface">{label}</span>
-            <span className="font-body text-body-sm text-light-on-surface-variant">{note}</span>
-          </Link>
-        ))}
-      </nav>
+        </div>
+        {current && <SectionCards key={current} pillar={current} onDone={onDone} />}
+      </section>
     )}
     </>
+  );
+}
+function SectionCards({ pillar, onDone }) {
+  const { items } = useCatalog(pillar);
+  const { open, dialogs } = useOfferingDialogs(pillar, { onDone });
+  return (
+    <div role="tabpanel" className="flex flex-col gap-gutter-sm">
+      <SectionOfferings pillar={pillar} items={items} onOpen={open} heading={false} />
+      <Link to={`/${pillar}`} className="font-label text-label-md text-light-primary hover:underline self-start">Open the {SECTIONS.find(([k]) => k === pillar)[2]} page →</Link>
+      {dialogs}
+    </div>
   );
 }
 
@@ -88,7 +85,48 @@ export default function Dashboard() {
   const { user } = useAuth();
   if (isTeam(user)) return <Navigate to="/admin" replace />;
   if (user.role === 'partner') return <Navigate to="/partner" replace />;
+  if (!SHOW_MORE) return <SimpleDashboard />;
   return user.role === 'provider' ? <ProviderDashboard /> : <CustomerDashboard />;
+}
+
+// v0.14 (Rules R26.1): the dashboard shows only what the member has and the four sections to get more. Everything
+// else on the old dashboards (tools, deals, consoles, orders, payouts, clients, profile, stats) is hidden for now,
+// not removed: set SHOW_MORE to bring it back. Projects, orders and support stay reachable from the side menu.
+const SHOW_MORE = false;
+function SimpleDashboard() {
+  const { user } = useAuth();
+  const [have, setHave] = useState(null);
+  const load = useCallback(() => myOfferings().then(setHave).catch(() => setHave([])), []);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <PageShell section="My Dashboard">
+      <Header eyebrow="MY DASHBOARD" title={`Welcome, ${user.name.split(' ')[0]}`}
+        text={have?.length ? 'What you have from Jaipur Technology, and everything else you can get.' : 'Pick a section to see what Jaipur Technology can do for your business.'} />
+      {have?.length > 0 && <WhatYouHave items={have} />}
+      <SectionsBoard onDone={load} titled={have?.length > 0} />
+    </PageShell>
+  );
+}
+const KIND_LABEL = { buy: 'Bought', rent: 'Rented' };
+function WhatYouHave({ items }) {
+  return (
+    <section aria-labelledby="have-heading" className="flex flex-col gap-gutter-md">
+      <h2 id="have-heading" className="font-title text-title-lg text-light-on-surface">What you have</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+        {items.map((m) => (
+          <Link key={m.id} to={`/my/${m.id}`} className="jt-card p-gutter-lg flex flex-col gap-gutter-sm border border-light-outline-variant hover:border-light-primary hover:-translate-y-0.5 transition-[transform,border-color] duration-state-change">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <Icon name={m.icon} className="text-[26px] text-light-primary" />
+              <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
+            </div>
+            <h3 className="font-title text-title-md text-light-on-surface">{m.title}</h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant">{KIND_LABEL[m.kind]} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · ${m.quantity}` : ''}</p>
+            <span className="mt-auto inline-flex items-center gap-1 font-label text-label-md text-light-primary">Open<Icon name="arrow_forward" className="text-[18px]" /></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function useOverview(fn) {
@@ -143,9 +181,9 @@ function CustomerDashboard() {
   return (
     <PageShell section="My Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} aria-label="Messages" className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
       <Header eyebrow={`${TYPE_OF_ROLE.customer.toUpperCase()} · MY DASHBOARD`} title={`Welcome, ${user.name.split(' ')[0]}`}
-        text="Your projects, orders, deliveries, services and applications in one place. Jaipur Technology runs everything for you and works with its partners behind the scenes. For anything at all, message us or open a support ticket." />
+        text="Everything you can use from Jaipur Technology, and your projects, orders and support, in one place." />
       <FormError error={error} />
-      <GroupShortcuts />
+      <SectionsBoard />
       <nav aria-label="Dashboard sections" className="overflow-x-auto">
         <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['projects', 'Projects & Goals'], ['orders', 'Orders & Deliveries'], ['services', 'Services'], ['applications', 'Applications'], ['support', 'Support']]} />
       </nav>
@@ -179,7 +217,6 @@ function CustomerDashboard() {
             <div className="flex flex-wrap gap-gutter-sm">
               <button type="button" onClick={() => chat.open(openSupportChat)} className="jt-btn-secondary"><Icon name="support_agent" />Message Jaipur Technology</button>
               <button type="button" onClick={() => setTab('support')} className="jt-btn-secondary"><Icon name="confirmation_number" />Open a Support Ticket</button>
-              <Link to="/marketplace" className="jt-btn-secondary"><Icon name="storefront" />Partner Solutions</Link>
             </div>
           </section>
           {visibility.length > 0 && (
@@ -342,47 +379,25 @@ function ProviderDashboard() {
   return (
     <PageShell section="Provider Dashboard" action={<button type="button" onClick={() => chat.setChat({ inbox: true })} aria-label="Messages" className="jt-btn-secondary"><Icon name="forum" /><span className="hidden sm:inline">Messages</span></button>}>
       <Header eyebrow={`${TYPE_OF_ROLE.provider.toUpperCase()} · ${prof?.providerKind === 'freelancer' ? 'ENGINEER OR FREELANCER' : 'SYSTEM HOUSE OR COMPANY'}`} title={prof?.orgName || user.company || user.name}
-        text="Work Jaipur Technology sends you, the free tools that run your business, and everything you buy through the group. Every deal goes through Jaipur Technology, with papers and a quality check." />
+        text="Everything you can use from Jaipur Technology, your projects and your support, in one place." />
       <FormError error={error} />
-      <GroupShortcuts provider />
+      <SectionsBoard />
       <nav aria-label="Dashboard sections" className="overflow-x-auto">
-        <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['orders', `Orders${s.ordersNew ? ` (${s.ordersNew})` : ''}`], ['projects', 'Projects'], ['deliveries', 'Deliveries'], ['services', 'Services'], ['support', 'Support'], ['catalogue', 'Catalogue'], ['payouts', 'Payouts']]} />
+        <Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ...(SHOW_SUPPLY ? [['orders', `Orders${s.ordersNew ? ` (${s.ordersNew})` : ''}`]] : []), ['projects', 'Projects'], ...(SHOW_SUPPLY ? [['deliveries', 'Deliveries']] : []), ['services', 'Services'], ['support', 'Support'], ...(SHOW_SUPPLY ? [['catalogue', 'Catalogue'], ['payouts', 'Payouts']] : [])]} />
       </nav>
       {!data && !error && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
 
       {data && tab === 'overview' && (
         <>
           <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-            <StatTile icon="shopping_cart" label="New orders" value={s.ordersNew} note={`${s.ordersOpen} accepted, not yet fulfilled`} onClick={() => setTab('orders')} />
+            {SHOW_SUPPLY && <StatTile icon="shopping_cart" label="New orders" value={s.ordersNew} note={`${s.ordersOpen} accepted, not yet fulfilled`} onClick={() => setTab('orders')} />}
             <StatTile icon="account_tree" label="Active projects" value={s.projectsActive} tone="text-light-secondary" onClick={() => setTab('projects')} />
-            <StatTile icon="local_shipping" label="Deliveries to update" value={s.deliveriesOpen} tone="text-light-tertiary" onClick={() => setTab('deliveries')} />
+            {SHOW_SUPPLY && <StatTile icon="local_shipping" label="Deliveries to update" value={s.deliveriesOpen} tone="text-light-tertiary" onClick={() => setTab('deliveries')} />}
             <StatTile icon="monitor_heart" label="Services" value={s.servicesTotal} note={s.servicesDown ? `${s.servicesDown} need attention` : 'All working'} tone={s.servicesDown ? 'text-light-error' : 'text-success'} onClick={() => setTab('services')} />
             <StatTile icon="confirmation_number" label="Tickets assigned" value={s.ticketsOpen} onClick={() => setTab('support')} />
-            <StatTile icon="payments" label="Payouts due from JT" value={s.payoutsPending} tone="text-success" onClick={() => setTab('payouts')} />
+            {SHOW_SUPPLY && <StatTile icon="payments" label="Payouts due from JT" value={s.payoutsPending} tone="text-success" onClick={() => setTab('payouts')} />}
           </section>
           <UpcomingMeetings />
-          <section className="jt-section-card">
-            <h2 className="font-title text-title-lg text-light-on-surface">My clients through Jaipur Technology</h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Customers you serve on the platform. Contact goes through Jaipur Technology, so emails and phone numbers are not shown.</p>
-            {data.clients.length === 0 && <Empty>No clients yet. They appear here once Jaipur Technology sends you work.</Empty>}
-            {data.clients.length > 0 && (
-              <ShowMore items={data.clients} label="clients">{(visible) => (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left min-w-[560px]">
-                    <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">{['CLIENT', 'ORDERS', 'PROJECTS', 'SERVICES', 'DELIVERIES'].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}</tr></thead>
-                    <tbody className="divide-y divide-light-outline-variant">
-                      {visible.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-gutter-sm pr-gutter-md"><p className="font-label text-label-md text-light-on-surface">{c.company || c.name}</p><p className="font-body text-body-sm text-light-on-surface-variant">{c.name}</p></td>
-                          {[c.orders, c.projects, c.services, c.deliveries].map((v, i) => <td key={i} className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{v}</td>)}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}</ShowMore>
-            )}
-          </section>
           <section className="jt-section-card">
             <h2 className="font-title text-title-lg text-light-on-surface">My provider profile</h2>
             <p className="font-body text-body-md text-light-on-surface">
@@ -399,7 +414,7 @@ function ProviderDashboard() {
         </>
       )}
 
-      {data && tab === 'orders' && (
+      {SHOW_SUPPLY && data && tab === 'orders' && (
         <section className="jt-section-card">
           <h2 className="font-title text-title-lg text-light-on-surface">Orders and enquiries from Jaipur Technology</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology checks every request first and sends it here. Accept or decline it, then mark it fulfilled when done.</p>
@@ -439,7 +454,7 @@ function ProviderDashboard() {
         </section>
       )}
 
-      {data && tab === 'deliveries' && (
+      {SHOW_SUPPLY && data && tab === 'deliveries' && (
         <section className="flex flex-col gap-gutter-md">
           {data.deliveries.length === 0 && <Empty>No deliveries to ship.</Empty>}
           <ShowMore items={data.deliveries} label="deliveries">{(visible) => (
@@ -459,7 +474,7 @@ function ProviderDashboard() {
 
       {data && tab === 'support' && <SupportSection tickets={data.myTickets} assigned={data.assignedTickets} onChanged={reload} onOpenThread={(id) => chat.setChat({ threadId: id })} />}
 
-      {data && tab === 'catalogue' && (
+      {SHOW_SUPPLY && data && tab === 'catalogue' && (
         <section className="jt-section-card">
           <h2 className="font-title text-title-lg text-light-on-surface">My products, services and hardware</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">{data.listings.length} listings, {data.listings.filter((l) => l.live).length} live in Partner Solutions. Manage them in each console.</p>
@@ -485,7 +500,7 @@ function ProviderDashboard() {
         </section>
       )}
 
-      {data && tab === 'payouts' && (
+      {SHOW_SUPPLY && data && tab === 'payouts' && (
         <>
           <PaymentDetailsCard />
           <section className="jt-section-card">
