@@ -23,6 +23,7 @@ import {
 import { ShowMore } from '../components/ShowMore.jsx';
 import { OfferingsPanel } from '../components/OpsOfferings.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
+import { ForgePanel } from '../components/OpsForge.jsx';
 import { AUDIENCES, AUDIENCE_SHORT, CATEGORY_LABEL, INSTITUTION_LABEL, OFFER_CATEGORIES } from '../lib/offerings.js';
 import { BusinessesPanel, CatalogPanel, DealsPanel, EngineersPanel, ProblemsPanel, SourcingPanel } from '../components/OpsB2B.jsx';
 
@@ -126,6 +127,7 @@ export default function AdminDashboard() {
       {area === 'members' && <MembersPanel />}
       {area === 'businesses' && <BusinessesPanel />}
       {area === 'offerings' && <OfferingsPanel />}
+      {area === 'forge' && <ForgePanel />}
       {area === 'tracking' && <TrackingPanel onChat={chatWith} />}
       {area === 'orders' && <OrdersPanel onOpenThread={openThread} onChat={chatWith} />}
       {area === 'projects' && <ProjectsPanel onOpenThread={openThread} prefill={projectPrefill} />}

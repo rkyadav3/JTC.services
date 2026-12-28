@@ -826,7 +826,7 @@ export async function teamChatWith(person, setChat, toast) {
 }
 
 export const OPS_TABS = (role) => [
-  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['members', 'Members & Joining'], ['businesses', 'Businesses'], ['offerings', 'Offerings'],
+  ['problems', 'Problems'], ['sourcing', 'Sourcing'], ['deals', 'Deals'], ['engineers', 'Engineers'], ['catalog', 'Partner Catalog'], ['members', 'Members & Joining'], ['businesses', 'Businesses'], ['offerings', 'Offerings'], ['forge', 'Tallyforge'],
   ['requests', 'Requests'], ['tracking', 'Tracking'], ['orders', 'Orders'], ['projects', 'Projects'], ['meetings', 'Meetings'], ['deliveries', 'Deliveries'],
   ['services', 'Services'], ['support', 'Support'], ['email', 'Email'], ['settings', 'Settings'],
   ...(role === 'superadmin' ? [['users', 'Users']] : []),

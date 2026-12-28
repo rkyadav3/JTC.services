@@ -1,4 +1,10 @@
-# Jaipur Technology Portal (v0.14.3: My Dashboard first, one Services menu)
+# Jaipur Technology Portal (v0.15: Tallyforge reports inside Run)
+
+## What's new in v0.15
+
+- Tallyforge is an offering in Run. After buying it, a member presses **Connect to Forge**, signs in to their own Tallyforge company account and approves. Their machines, alerts and live reports then show on the portal; setup stays on Tallyforge.
+- My Dashboard shows a one-line summary of the member's machines. The team sees who is connected under Operations → Tallyforge (read only).
+- Until the Tallyforge settings below are added, the page says that connecting opens soon.
 
 ## What's new in v0.14.3
 
@@ -268,6 +274,21 @@ Scheduling, invites, requests and notes work without any setup. The video itself
 2. In Vercel → Project Settings → Environment Variables add `DAILY_API_KEY`, then redeploy.
 
 Each meeting gets a private room. `api/meetings/join.js` first asks the database whether the person may join: they must be invited, or on the Jaipur Technology team, and it must be between 15 minutes before the start and an hour after the end. Only then does it make a pass for that one person, which stops working when the meeting's time is over. Team members join as hosts. Daily's free plan includes 10,000 participant minutes a month; after that it's $0.004 per participant minute (Daily's pricing page, December 2026).
+
+## Tallyforge reports
+
+The connection follows the written contract in the Tallyforge task (`jtc-connect-contract.md`, version 1). Only `api/services/forge.js` talks to Tallyforge, from the server. Tokens are sealed (AES-256-GCM, key derived from the shared secret) before they go into the database, and only the signed-in member's own active purchase can use them.
+
+On Tallyforge's Vercel project: `JTC_CLIENT_SECRET` (a long random secret you create), `JTC_REDIRECT_URIS=https://jtc-services.vercel.app/services/connected` and, if you like, `JTC_NAME`.
+
+On this project's Vercel project, then redeploy:
+
+| Setting | Value | Shown in the browser? |
+|---|---|---|
+| `TALLYFORGE_URL` | Tallyforge's address, e.g. `https://tallyforge.vercel.app` | No. Server only. |
+| `TALLYFORGE_CLIENT_ID` | `jtc` | No. Server only. |
+| `TALLYFORGE_CLIENT_SECRET` | the same secret as `JTC_CLIENT_SECRET`, 16 characters or more | **No.** Server only. Never a `VITE_` setting. |
+| `TALLYFORGE_REDIRECT_URI` | `https://jtc-services.vercel.app/services/connected` | No. Server only. |
 
 ## Service health checks
 

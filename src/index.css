@@ -105,3 +105,17 @@
   body { background: #fff !important; }
   .jt-print-area { border: 0 !important; padding: 0 !important; }
 }
+
+/* Machine report graphs (R29) */
+.rc { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.rc-grid { stroke: #F1D3D0; stroke-width: 1; }
+.rc-tick { fill: #8F6F6C; font-size: 11px; }
+.rc-line { fill: none; stroke: #006A61; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rc-band { fill: #006A61; opacity: 0.14; }
+.rc-dot { fill: #006A61; stroke: #FFFFFF; stroke-width: 2; }
+.rc-limit { stroke: #BA1A1A; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.rc-limit-t { fill: #BA1A1A; font-size: 11px; }
+.rc-past { fill: #BA1A1A; opacity: 0.05; }
+.rc-cross { stroke: #5B403D; stroke-width: 1; stroke-dasharray: 3 3; }
+.rc-col { fill: #B45309; opacity: 0.85; }
+.rc-col.on { opacity: 1; fill: #93000B; }

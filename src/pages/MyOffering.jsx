@@ -10,6 +10,7 @@ import { useToast } from '../components/Toast.jsx';
 import { myOffering } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
+import ForgeService from '../components/ForgeService.jsx';
 import { openSupportChat } from '../lib/platform.js';
 import { DIVISIONS } from '../data/divisions.js';
 
@@ -76,7 +77,7 @@ export default function MyOffering() {
               </div>
             </section>
 
-            {monitoring ? (
+            {m.reports ? <ForgeService m={m} /> : monitoring ? (
               <>
                 <p role="note" className="rounded-lg border border-light-tertiary bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface flex gap-gutter-sm">
                   <Icon name="science" className="text-[22px] text-light-tertiary shrink-0" />
@@ -141,10 +142,12 @@ export default function MyOffering() {
                 <button type="button" onClick={ask} className="jt-btn-primary self-start"><Icon name="support_agent" />Message Jaipur Technology</button>
               </section>
             )}
-            <section className="jt-section-card">
-              <h2 className="font-title text-title-lg text-light-on-surface">Health and reports</h2>
-              <p className="font-body text-body-md text-light-on-surface-variant">Coming in a later update.</p>
-            </section>
+            {!m.reports && (
+              <section className="jt-section-card">
+                <h2 className="font-title text-title-lg text-light-on-surface">Health and reports</h2>
+                <p className="font-body text-body-md text-light-on-surface-variant">Coming in a later update.</p>
+              </section>
+            )}
           </>
         )}
       </main>

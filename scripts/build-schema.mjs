@@ -22,8 +22,9 @@ const parts = [
   ['20261228110000_buy_rent_enquiry.sql', 'Part 15: Buy, Rent or Enquiry per offering, and purchase and rent requests'],
   ['20261228130000_offering_video_undo.sql', 'Part 16: a demo video link per offering, Undo for a free purchase, and suppliers kept from members'],
   ['20261228150000_order_confirm.sql', 'Part 17: confirm before buying, a price breakdown and an order summary per order'],
+  ['20261229090000_service_reports.sql', 'Part 18: Tallyforge under Run: the member connects their own account and sees its reports'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.14.2: confirm before buying, with a price breakdown and order summary)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.15: live machine reports inside Run services)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
 -- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.13 database (whether or not v0.6 to v0.13 was run).

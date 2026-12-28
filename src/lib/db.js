@@ -33,7 +33,7 @@ function check({ data, error }) {
 
 // Calls that only read data. Anything else may queue an email, so the app asks
 // the server to send queued emails a few seconds later (api/email/flush.js).
-const READ_ONLY = /^(my_|todo_list|business_|deal_detail|partner_catalog_list|tools_info|inv_list|inv_moves_list|crm_list|crm_activities_for|hr_list|hr_attendance_month|b2b_settings|public_ecosystem|team_suggest_suppliers|admin_(problems|rfqs|rfq_detail|deals|engineer_requests|resale_orders|businesses)|get_|enquiry_detail|meeting_detail|list_meetings|public_|known_company|market_listings|offering_quote|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(member_queue|search_experience|requests|find_work|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
+const READ_ONLY = /^(my_|todo_list|business_|deal_detail|partner_catalog_list|tools_info|inv_list|inv_moves_list|crm_list|crm_activities_for|hr_list|hr_attendance_month|b2b_settings|public_ecosystem|team_suggest_suppliers|admin_(problems|rfqs|rfq_detail|deals|engineer_requests|resale_orders|businesses)|get_|enquiry_detail|meeting_detail|list_meetings|public_|known_company|market_listings|offering_quote|admin_service_connections|chat_history|chat_unread|customer_overview|provider_overview|partner_(overview|stats)|seller_requests|provider_|assigned_tickets|team_find_people|order_payment_details|touch_last_seen|mark_chat_read|admin_(member_queue|search_experience|requests|find_work|summary|tracking|attention|projects|deliveries|services|tickets|email_log|market_requests|seller_requests|profile_activity))/;
 let flushTimer = null;
 export function kickEmail() {
   clearTimeout(flushTimer);
@@ -80,7 +80,7 @@ const toOffer = (o) => ({
   bank: o.bank ? { id: o.bank.id, name: o.bank.name, shortName: o.bank.short_name, kind: o.bank.kind || 'bank' } : { id: o.bank_id },
 });
 const toBank = (b) => ({ id: b.id, name: b.name, shortName: b.short_name, active: b.active, kind: b.kind || 'bank' });
-const toCatalog = (c) => ({ id: c.id, pillar: c.pillar, providerName: c.provider_name || '', key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null, buyMode: c.buy_mode || 'enquiry' });
+const toCatalog = (c) => ({ id: c.id, pillar: c.pillar, providerName: c.provider_name || '', key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, details: c.details || {}, audiences: c.audiences || null, buyMode: c.buy_mode || 'enquiry', serviceReports: !!c.service_reports });
 
 // ---- public ----
 export async function getProfile(userId) {
@@ -91,7 +91,7 @@ export async function getContent() {
   return rows[0]?.pillars || null;
 }
 export async function getCatalog(pillar) {
-  const rows = check(await supabase.from('catalog_items').select('id, pillar, key, item_group, tag, icon, title, body, sort, active, audiences, details, buy_mode').eq('pillar', pillar).eq('active', true).order('sort'));
+  const rows = check(await supabase.from('catalog_items').select('id, pillar, key, item_group, tag, icon, title, body, sort, active, audiences, details, buy_mode, service_reports').eq('pillar', pillar).eq('active', true).order('sort'));
   return rows.map(toCatalog);
 }
 export async function getBanks() {
@@ -111,6 +111,8 @@ export const myOfferings = () => rpc('my_offerings');
 export const myOffering = (id) => rpc('my_offering', { p_id: id });
 export const endMyOffering = (id) => rpc('end_my_offering', { p_id: id });
 export const offeringQuote = (p) => rpc('offering_quote', { p });
+export const myServiceConnection = (id) => rpc('my_service_connection', { p_member_offering_id: id });
+export const adminServiceConnections = () => rpc('admin_service_connections');
 export const submitOfferingOrder = (p) => rpc('submit_offering_order', { p });
 export const adminSetOfferingMode = (id, mode) => rpc('admin_set_offering_mode', { p_id: id, p_mode: mode });
 export const submitLoan = (b) => rpc('submit_loan_request', { p_offer_id: b.offerId, p_amount_text: b.amountText, p_company: b.company, p_purpose: b.purpose || '' });

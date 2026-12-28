@@ -20,6 +20,7 @@ import { PaymentDetailsCard } from '../components/ProfileMarket.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { canOpen } from '../lib/offerings.js';
 import { lastSectionKey, SectionOfferings, useCatalog } from '../components/Division.jsx';
+import { useForgeSummary } from '../components/ForgeService.jsx';
 import { useOfferingDialogs } from '../components/OfferingDialogs.jsx';
 import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
 import { SELLER, sellerUpdateRequest } from '../lib/market.js';
@@ -114,19 +115,26 @@ function WhatYouHave({ items }) {
     <section aria-labelledby="have-heading" className="flex flex-col gap-gutter-md">
       <h2 id="have-heading" className="font-title text-title-lg text-light-on-surface">What you have</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-        {items.map((m) => (
-          <Link key={m.id} to={`/my/${m.id}`} className="jt-card p-gutter-lg flex flex-col gap-gutter-sm border border-light-outline-variant hover:border-light-primary hover:-translate-y-0.5 transition-[transform,border-color] duration-state-change">
+        {items.map((m) => <HaveCard key={m.id} m={m} />)}
+      </div>
+    </section>
+  );
+}
+
+// One thing the member has; Tallyforge also says how its machines are doing (R29.5)
+function HaveCard({ m }) {
+  const forge = useForgeSummary(m);
+  return (
+          <Link to={`/my/${m.id}`} className="jt-card p-gutter-lg flex flex-col gap-gutter-sm border border-light-outline-variant hover:border-light-primary hover:-translate-y-0.5 transition-[transform,border-color] duration-state-change">
             <div className="flex items-center justify-between gap-gutter-sm">
               <Icon name={m.icon} className="text-[26px] text-light-primary" />
               <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
             </div>
             <h3 className="font-title text-title-md text-light-on-surface">{m.title}</h3>
             <p className="font-body text-body-sm text-light-on-surface-variant">{KIND_LABEL[m.kind]} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · ${m.quantity}` : ''}</p>
+            {forge && <p className="font-body text-body-sm text-light-on-surface flex items-center gap-gutter-xs"><Icon name="monitoring" className="text-[18px] text-accent" />{forge}</p>}
             <span className="mt-auto inline-flex items-center gap-1 font-label text-label-md text-light-primary">Open<Icon name="arrow_forward" className="text-[18px]" /></span>
           </Link>
-        ))}
-      </div>
-    </section>
   );
 }
 

@@ -392,3 +392,18 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R28.1 Members always open My Dashboard.** Open the Portal on the public pages, and signing in, take a business member to My Dashboard. A member whose company profile is not filled in sees the card that asks for it there. The "Default Landing Pillar" choice in Profile & Settings is hidden, since it no longer changes anything. The Superadmin and the team open the Operations Center, and bank officers their Partner Portal. *Enforced:* `homeFor()` in `src/lib/auth.jsx`.
 
 **R28.2 Services in the menu.** The member menu has one Services entry holding Grow Service, Run Service, Visibility Service and Finance Service (only the ones the member can open). It opens and closes with a tap, starts open on a section page, and marks the page you are on. The Superadmin's and the team's menus never had these entries and are unchanged. *Enforced:* `menuFor()` in `src/lib/menu.js`, `MenuGroup` in `PortalHeader.jsx`.
+
+## 29. Tallyforge reports inside Run (v0.15)
+
+**R29.1 Tallyforge is a Run offering.** It is named Tallyforge, sold with Buy like other Run items, and its details show a sample report marked as sample. Plant Monitoring is unchanged for the accounts that own it. *Enforced:* Part 18 catalog row, `catalog_items.service_reports`.
+
+**R29.2 The member connects their own account.** After buying, the member presses Connect to Forge, signs in to Tallyforge or makes a company account there, and approves. The team never links accounts for members. Machines, limits and alerts are set up on Tallyforge only; the portal links there. *Enforced:* `api/services/forge.js`, `ForgeService.jsx`.
+
+**R29.3 Secrets stay on the server.** The shared secret lives only in server settings. Tokens are sealed before they are stored, the table is closed to members and the team alike, and no page ever receives a token. *Enforced:* `api/_lib/forge.js`, `service_connections` grants.
+
+**R29.4 A member sees only their own company.** Every read goes through the signed-in member's own active purchase; another member's purchase id is refused, and Tallyforge's own token only reads the company that approved. An approval works once, within 30 minutes, for the member who started it. *Enforced:* `service_connection_step()`.
+
+**R29.5 Clear states.** The page says when connecting opens soon, when it waits for approval, when the approval was cancelled, when the connection or purchase ended, when there are no machines and when Tallyforge can't be reached. Ending the purchase ends the connection and deletes its tokens. My Dashboard shows a one-line summary. *Enforced:* `ForgeService.jsx`, trigger `end_service_connection_with_purchase`.
+
+**R29.6 The team sees who is connected, read only.** Operations → Tallyforge lists each purchase and where its connection stands, never a token. *Enforced:* `admin_service_connections()`.
+

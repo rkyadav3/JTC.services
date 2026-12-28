@@ -10,6 +10,7 @@ import { useToast } from './Toast.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { offeringQuote, submitEnquiry, submitLoan, submitOfferingOrder } from '../lib/db.js';
 import { PriceBreakdown } from './OrderSummary.jsx';
+import { SampleReport } from './ForgeService.jsx';
 import { SECTION_GROUPS } from '../lib/offerings.js';
 import { DIVISIONS } from '../data/divisions.js';
 
@@ -95,6 +96,12 @@ function Details({ pillar, item }) {
       {det.benefits?.length > 0 && (
         <Section icon="verified" title="What you get">
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">{det.benefits.map((b) => <li key={b} className="flex items-start gap-gutter-xs font-body text-body-md"><Icon name="check_circle" className="text-[20px] text-success shrink-0" />{b}</li>)}</ul>
+        </Section>
+      )}
+      {item.serviceReports && (
+        <Section icon="monitoring" title="What you’ll see here">
+          <p className="font-body text-body-md text-light-on-surface-variant">Each machine’s health in plain words, its readings over time against its limits, what needs attention, and its alerts. Every number has an “i” that explains it.</p>
+          <SampleReport />
         </Section>
       )}
       {!det.intro && !det.steps?.length && !det.benefits?.length && !det.video && (
