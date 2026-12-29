@@ -18,12 +18,14 @@ const KIND = { buy: 'Buy', rent: 'Rent' };
 export function CartProvider({ children }) {
   const { user } = useAuth();
   const toast = useToast();
-  const enabled = !!user && ['customer', 'provider'].includes(user.role) && (!user.access?.memberStatus || user.access.memberStatus === 'approved');
+  const member = !!user && ['customer', 'provider'].includes(user.role) && (!user.access?.memberStatus || user.access.memberStatus === 'approved');
   const [cart, setCart] = useState(null);
+  // The cart shows only once it has loaded, so the page works as before until the database has the cart
+  const enabled = member && !!cart;
   const [open, setOpen] = useState(false);
   const [orders, setOrders] = useState(0); // goes up after each cart order, so lists of what members have reload
-  const refresh = useCallback(() => (enabled ? myCart().then(setCart).catch(() => {}) : Promise.resolve()), [enabled]);
-  useEffect(() => { if (enabled) refresh(); else setCart(null); }, [enabled, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = useCallback(() => (member ? myCart().then(setCart).catch(() => {}) : Promise.resolve()), [member]);
+  useEffect(() => { if (member) refresh(); else setCart(null); }, [member, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = useCallback(async (p) => { const c = await cartSet(p); setCart(c); return c; }, []);
   // Add from a card, the details popup or the confirm window; the item keeps its plan, quantity and months
   const add = useCallback(async (item, opts = {}) => {
