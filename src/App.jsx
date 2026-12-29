@@ -15,6 +15,7 @@ const Finance = lazy(() => import('./pages/Finance.jsx'));
 const MyOffering = lazy(() => import('./pages/MyOffering.jsx'));
 const ForgeConnected = lazy(() => import('./pages/ForgeConnected.jsx'));
 const MyOrder = lazy(() => import('./pages/MyOffering.jsx').then((m) => ({ default: m.MyOrder })));
+const MyCartOrder = lazy(() => import('./pages/MyOffering.jsx').then((m) => ({ default: m.MyCartOrder })));
 const Welcome = lazy(() => import('./pages/Welcome.jsx'));
 const PriceList = lazy(() => import('./pages/PriceList.jsx'));
 const OfferingsList = lazy(() => import('./pages/OfferingsList.jsx'));
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="/finance/offerings/:key" element={<OfferingRedirect pillar="finance" />} />
         <Route path="/my/:id" element={need(BUSINESS, <MyOffering />)} />
         <Route path="/my/:id/order" element={need(BUSINESS, <MyOrder />)} />
+        <Route path="/my/cart/:ref" element={need(BUSINESS, <MyCartOrder />)} />
         <Route path="/services/connected" element={need(BUSINESS, <ForgeConnected />)} />
         <Route path="/welcome" element={need(BUSINESS, <Welcome />)} />
         <Route path="/marketplace" element={need(EVERYONE, <Marketplace />)} />

@@ -1,4 +1,10 @@
-# Jaipur Technology Portal (v0.15: Tallyforge reports inside Run)
+# Jaipur Technology Portal (v0.16: a cart for buying several offerings together)
+
+## What's new in v0.16
+
+- A cart. Members add offerings they can buy or rent (the cart button on a card, Add to Cart in the details popup or in the Buy window), change the plan, quantity and rental period in the cart, and confirm them together.
+- Each item becomes its own order with its own order summary, and the cart gets one cart order number (CRT-) with a combined summary to print or save as PDF. Buying is free for now: ₹0 today.
+- Enquiry-only items have no cart button. Items already on the account can't be added. An item that stops being sold while in a cart stays there, marked, and is left out of the order.
 
 ## What's new in v0.15
 

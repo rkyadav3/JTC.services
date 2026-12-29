@@ -407,3 +407,13 @@ Until the profile is filled in, a customer login counts as a client and a provid
 
 **R29.6 The team sees who is connected, read only.** Operations → Tallyforge lists each purchase and where its connection stands, never a token. *Enforced:* `admin_service_connections()`.
 
+## 30. A cart (v0.16)
+
+**R30.1 What goes in the cart.** Only offerings the member can buy or rent, offered to their kind of business, and not already on their account. Enquiry-only items have no cart button. A member waiting for approval and the team have no cart. At most 30 items. *Enforced:* `cart_set()`, `useCart()`.
+
+**R30.2 Changing a line.** In the cart the member picks the plan, quantity, rental period (never under the plan's minimum) and, where both are offered, Buy or Rent. The price of each line and the totals follow. *Enforced:* `cart_set()`, `cart_line_json()`.
+
+**R30.3 Confirming.** Review Order shows every item, the totals and ₹0 today; Confirm Purchase orders them all in one go. Each item becomes its own order (BUY- or RNT-) with its own summary, through the same checks as a single Buy. If any item fails, nothing is ordered. If the cart changed after the member looked, they are asked to check it again. Items that can no longer be ordered stay in the cart with a note. *Enforced:* `cart_checkout()`.
+
+**R30.4 One cart order number.** The cart gets one CRT- number. Every order and the team's request name it, and the member can open, print or save a combined summary. *Enforced:* `my_cart_order()`, `CartOrderSummary`.
+

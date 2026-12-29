@@ -22,6 +22,7 @@ import { canOpen } from '../lib/offerings.js';
 import { lastSectionKey, SectionOfferings, useCatalog } from '../components/Division.jsx';
 import { useForgeSummary } from '../components/ForgeService.jsx';
 import { useOfferingDialogs } from '../components/OfferingDialogs.jsx';
+import { useCart } from '../lib/cart.jsx';
 import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
 import { SELLER, sellerUpdateRequest } from '../lib/market.js';
 import {
@@ -98,7 +99,8 @@ function SimpleDashboard() {
   const { user } = useAuth();
   const [have, setHave] = useState(null);
   const load = useCallback(() => myOfferings().then(setHave).catch(() => setHave([])), []);
-  useEffect(() => { load(); }, [load]);
+  const { orders } = useCart();
+  useEffect(() => { load(); }, [load, orders]); // reloads after a cart order too
   return (
     <PageShell section="My Dashboard">
       <Header eyebrow="MY DASHBOARD" title={`Welcome, ${user.name.split(' ')[0]}`}

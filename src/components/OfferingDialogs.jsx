@@ -13,6 +13,7 @@ import { PriceBreakdown } from './OrderSummary.jsx';
 import { SampleReport } from './ForgeService.jsx';
 import { SECTION_GROUPS } from '../lib/offerings.js';
 import { DIVISIONS } from '../data/divisions.js';
+import { useCart } from '../lib/cart.jsx';
 
 // The main action of an offering: buy or rent when the Superadmin allows it, otherwise an enquiry
 export const mainAction = (item) => (item?.buyMode === 'rent' ? ['rent', 'Rent', 'event_repeat'] : ['buy', 'buy_rent'].includes(item?.buyMode) ? ['buy', 'Buy', 'shopping_cart'] : ['enquiry', 'Send an Enquiry', 'send']);
@@ -141,6 +142,7 @@ function Done({ icon, title, text, children }) {
 export function useOfferingDialogs(pillar, { onDone } = {}) {
   const { user } = useAuth();
   const toast = useToast();
+  const cart = useCart();
   const [view, setView] = useState(null); // { item, step: details | enquiry | bought | sent, result }
   const [f, setF] = useState({ company: '', email: '', notes: '', amount: '' });
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
@@ -175,7 +177,7 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
     const v = view; setError(''); setBusy(true);
     try {
       const r = await submitOfferingOrder({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.kind === 'rent' ? v.months : undefined });
-      setView({ item: v.item, step: 'bought', kind: v.kind, result: r }); toast(`Order #${r.ref} confirmed.`);
+      setView({ item: v.item, step: 'bought', kind: v.kind, result: r }); toast(`Order #${r.ref} confirmed.`); cart.refresh?.();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
@@ -203,6 +205,9 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
           : (
             <>
               <button type="button" onClick={() => startEnquiry(it)} className={canBuy(it) ? 'jt-btn-secondary' : 'jt-btn-primary'}><Icon name="send" />Send an Enquiry</button>
+              {cart.enabled && canBuy(it) && !cart.owned(it.id) && (cart.inCart(it.id)
+                ? <button type="button" onClick={() => { close(); cart.openCart(); }} className="jt-btn-secondary"><Icon name="shopping_cart_checkout" />View Cart</button>
+                : <button type="button" onClick={() => cart.add({ ...it, pillar })} className="jt-btn-secondary"><Icon name="add_shopping_cart" />Add to Cart</button>)}
               {it.buyMode === 'buy_rent' && <button type="button" onClick={() => startBuy(it, 'rent')} className="jt-btn-secondary"><Icon name="event_repeat" />Rent</button>}
               {canBuy(it) && <button type="button" onClick={() => startBuy(it, it.buyMode === 'rent' ? 'rent' : 'buy')} className="jt-btn-primary"><Icon name={it.buyMode === 'rent' ? 'event_repeat' : 'shopping_cart'} />{it.buyMode === 'rent' ? 'Rent' : 'Buy'}</button>}
             </>
@@ -259,6 +264,7 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
       footer = (
         <>
           <button type="button" onClick={close} className="jt-btn-secondary mr-auto">Cancel</button>
+          {q && !q.ownedId && cart.enabled && <button type="button" disabled={busy} onClick={async () => { if (await cart.add({ ...it, pillar }, { kind: view.kind, planId: view.planId, quantity: view.quantity, months: view.months })) close(); }} className="jt-btn-secondary"><Icon name="add_shopping_cart" />Add to Cart</button>}
           {q?.ownedId ? <Link to={`/my/${q.ownedId}`} className="jt-btn-primary">Open It</Link>
             : <button type="button" disabled={busy || !q} onClick={confirm} className="jt-btn-primary"><Icon name="check" />{busy ? 'Confirming…' : rent ? 'Confirm Rent' : 'Confirm Purchase'}</button>}
         </>

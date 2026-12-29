@@ -57,6 +57,7 @@ export function OrderSummary({ order, title = 'Order summary', printable = false
         <dl className="grid grid-cols-[auto,auto] gap-x-gutter-md gap-y-1 font-body text-body-sm">
           <dt className="text-light-on-surface-variant">Order number</dt><dd className="font-mono tabular-nums text-light-on-surface">{order.orderNo}</dd>
           <dt className="text-light-on-surface-variant">Date</dt><dd className="text-light-on-surface">{formatDate(order.date)}</dd>
+          {order.cart?.ref && <><dt className="text-light-on-surface-variant">Cart order</dt><dd className="font-mono tabular-nums text-light-on-surface">{order.cart.ref} ({order.cart.position} of {order.cart.count})</dd></>}
         </dl>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -83,6 +84,50 @@ export function OrderSummary({ order, title = 'Order summary', printable = false
       <PriceBreakdown b={order} kind={order.kind} quantity={order.quantity} months={order.months} />
       <p className="font-body text-body-sm text-light-on-surface-variant">This is an order summary, not a tax invoice. Nothing was charged.</p>
       {printable && <button type="button" onClick={() => window.print()} className="jt-btn-secondary self-start print:hidden"><Icon name="print" />Print or Save as PDF</button>}
+    </section>
+  );
+}
+
+// The combined summary of a cart order (v0.16, R30.4): every item with its own order number, and the totals
+export function CartOrderSummary({ o }) {
+  if (!o) return null;
+  const t = o.totals || {};
+  return (
+    <section aria-label="Cart order summary" className="jt-print-area rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="flex flex-wrap items-start justify-between gap-gutter-md">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-title text-title-lg text-light-on-surface">Cart order summary</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">Jaipur Technology · {o.items.length} item{o.items.length > 1 ? 's' : ''}</p>
+        </div>
+        <dl className="grid grid-cols-[auto,auto] gap-x-gutter-md gap-y-1 font-body text-body-sm">
+          <dt className="text-light-on-surface-variant">Cart order</dt><dd className="font-mono tabular-nums text-light-on-surface">{o.ref}</dd>
+          <dt className="text-light-on-surface-variant">Date</dt><dd className="text-light-on-surface">{formatDate(o.date)}</dd>
+        </dl>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="font-label text-label-sm text-light-on-surface-variant">Bought by</span>
+        <span className="font-body text-body-md text-light-on-surface">{o.buyer?.name}</span>
+        {o.buyer?.company && <span className="font-body text-body-sm text-light-on-surface-variant">{o.buyer.company}</span>}
+        {o.buyer?.email && <span className="font-body text-body-sm text-light-on-surface-variant break-all">{o.buyer.email}</span>}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full font-body text-body-sm">
+          <thead><tr className="text-left text-light-on-surface-variant border-b border-light-outline-variant"><th className="py-1.5 pr-gutter-sm font-normal">Item</th><th className="py-1.5 pr-gutter-sm font-normal">Order</th><th className="py-1.5 text-right font-normal">Total</th></tr></thead>
+          <tbody>{o.items.map((i) => (
+            <tr key={i.orderNo} className="border-b border-light-outline-variant align-top">
+              <td className="py-gutter-xs pr-gutter-sm"><span className="block text-light-on-surface">{i.item}</span><span className="block text-light-on-surface-variant">{[i.kind === 'rent' ? 'Rent' : 'Buy', i.planName && `Plan: ${i.planName}`, `Qty ${i.quantity || 1}`, i.months && `${i.months} month${i.months > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}</span></td>
+              <td className="py-gutter-xs pr-gutter-sm font-mono tabular-nums whitespace-nowrap">{i.orderNo}</td>
+              <td className="py-gutter-xs text-right font-mono tabular-nums whitespace-nowrap">{i.priceSet ? rupees(i.total) : 'Not set'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <dl className="flex flex-col">
+        {t.priced > 0 && <><Row label="Price" value={rupees(t.price)} /><Row label="GST" value={rupees(t.gst)} /><Row label="Total" value={rupees(t.total)} /><Row label="Free for now" value={`− ${rupees(t.total)}`} tone="text-body-sm text-success" /></>}
+        <Row label="You pay today" value="₹0" strong />
+      </dl>
+      <p className="font-body text-body-sm text-light-on-surface-variant">This is an order summary, not a tax invoice. Nothing was charged. Each item also has its own order summary.</p>
+      <button type="button" onClick={() => window.print()} className="jt-btn-secondary self-start print:hidden"><Icon name="print" />Print or Save as PDF</button>
     </section>
   );
 }

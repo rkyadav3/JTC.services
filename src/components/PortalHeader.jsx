@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { homeFor, useAuth } from '../lib/auth.jsx';
 import { chatUnreadTotal } from '../lib/platform.js';
 import { menuFor } from '../lib/menu.js';
+import { CartButton } from '../lib/cart.jsx';
 
 // Unread chats for the header badge (team: chats waiting for a reply)
 function useUnread(user) {
@@ -129,6 +130,7 @@ export function PortalHeaderBase({ back, section, action }) {
         </div>
         <div className="flex items-center gap-gutter-sm shrink-0">
           {action}
+          <CartButton />
           <UserMenu />
         </div>
       </div>

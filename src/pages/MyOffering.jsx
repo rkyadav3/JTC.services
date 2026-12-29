@@ -7,9 +7,9 @@ import Icon from '../components/Icon.jsx';
 import { PortalHeaderBase } from '../components/PortalHeader.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { myOffering } from '../lib/db.js';
+import { myCartOrder, myOffering } from '../lib/db.js';
 import { useAuth } from '../lib/auth.jsx';
-import { OrderSummary } from '../components/OrderSummary.jsx';
+import { CartOrderSummary, OrderSummary } from '../components/OrderSummary.jsx';
 import ForgeService from '../components/ForgeService.jsx';
 import { openSupportChat } from '../lib/platform.js';
 import { DIVISIONS } from '../data/divisions.js';
@@ -176,6 +176,24 @@ export function MyOrder() {
         {m === undefined && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
         {m === null && <p className="font-body text-body-md text-light-on-surface-variant">{/not in your account/i.test(error) ? 'This order is not in your account.' : error}</p>}
         {order && <OrderSummary order={order} printable />}
+      </main>
+    </div>
+  );
+}
+
+// The combined summary of a cart order (R30.4)
+export function MyCartOrder() {
+  const { ref } = useParams();
+  const [o, setO] = useState(undefined); const [error, setError] = useState('');
+  useEffect(() => { myCartOrder(ref).then(setO).catch((e) => { setError(e.message); setO(null); }); }, [ref]);
+  return (
+    <div className="min-h-screen flex flex-col">
+      <div className="print:hidden"><PortalHeaderBase back={{ to: '/dashboard', label: 'Back' }} section="Cart order" /></div>
+      <main className="flex-1 max-w-3xl w-full mx-auto px-gutter-md md:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg print:p-0 print:max-w-none">
+        {o === undefined && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
+        {o === null && <p className="font-body text-body-md text-light-on-surface-variant">{/not in your account/i.test(error) ? 'This order is not in your account.' : error}</p>}
+        {o && <CartOrderSummary o={o} />}
+        {o && <ul className="flex flex-wrap gap-gutter-sm print:hidden">{o.items.map((i) => <li key={i.orderNo}><Link to={`/my/${i.memberOfferingId}`} className="jt-btn-secondary">Open {i.item}</Link></li>)}</ul>}
       </main>
     </div>
   );

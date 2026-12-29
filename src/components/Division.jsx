@@ -9,7 +9,8 @@ import { DIVISIONS } from '../data/divisions.js';
 import { ShowMore } from './ShowMore.jsx';
 import Segmented from './Segmented.jsx';
 import { E } from '../lib/pageContent.jsx';
-import { mainAction } from './OfferingDialogs.jsx';
+import { canBuy, mainAction } from './OfferingDialogs.jsx';
+import { useCart } from '../lib/cart.jsx';
 import { canOpen, CATEGORY_LABEL, INSTITUTION_GROUPS, INSTITUTION_LABEL, institutionGroup } from '../lib/offerings.js';
 
 export const TONE = {
@@ -431,6 +432,7 @@ export function CapitalEnquiry({ capitalItems = [], preselect, onPreselectUsed, 
 // Buy (or Rent) when members can buy it, otherwise Send an Enquiry
 export function OfferingCards({ pillar, items, onOpen, onAct }) {
   const t = TONE[pillar];
+  const cart = useCart();
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
       {items.map((it, i) => {
@@ -445,7 +447,13 @@ export function OfferingCards({ pillar, items, onOpen, onAct }) {
             </button>
             <div className="flex items-center justify-between gap-gutter-sm">
               <button type="button" onClick={() => onOpen?.(it)} className={`inline-flex items-center gap-1 font-label text-label-md ${t.text} hover:underline`}>View details</button>
-              <button type="button" onClick={() => (onAct ? onAct(it) : onOpen?.(it))} className={`jt-btn-primary ${t.btn} !px-gutter-md`}><Icon name={icon} className="text-[18px]" />{label}</button>
+              <span className="flex items-center gap-gutter-xs">
+                {/* Add to cart (R30.1): only for items members can buy or rent, and not ones already on their account */}
+                {cart.enabled && canBuy(it) && !cart.owned(it.id) && (cart.inCart(it.id)
+                  ? <button type="button" onClick={cart.openCart} aria-label={`${it.title} is in your cart: open the cart`} title="In your cart" className={`w-10 h-10 rounded-full border-2 border-current bg-light-surface-container-low inline-flex items-center justify-center ${t.text}`}><Icon name="shopping_cart_checkout" className="text-[20px]" /></button>
+                  : <button type="button" onClick={() => cart.add({ ...it, pillar })} aria-label={`Add ${it.title} to cart`} title="Add to cart" className="w-10 h-10 rounded-full border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface hover:border-light-primary"><Icon name="add_shopping_cart" className="text-[20px]" /></button>)}
+                <button type="button" onClick={() => (onAct ? onAct(it) : onOpen?.(it))} className={`jt-btn-primary ${t.btn} !px-gutter-md`}><Icon name={icon} className="text-[18px]" />{label}</button>
+              </span>
             </div>
           </article>
         );
