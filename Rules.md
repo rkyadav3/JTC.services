@@ -417,3 +417,21 @@ Until the profile is filled in, a customer login counts as a client and a provid
 
 **R30.4 One cart order number.** The cart gets one CRT- number. Every order and the team's request name it, and the member can open, print or save a combined summary. *Enforced:* `my_cart_order()`, `CartOrderSummary`.
 
+## 31. Starter apps (v0.17)
+
+**R31.1 Who sets them.** Only the Superadmin marks an offering as a starter app, in Operations → Offerings. *Enforced:* `admin_set_offering_starter()`.
+
+**R31.2 Who gets them.** A business member gets every active starter app offered to their kind of business, free, the moment their account is approved: at registration for kinds that join directly, or when the team approves them. They are added once; members who joined before, or who already have the item, are not changed. The item says Added and Starter app instead of Bought, and its summary says Jaipur Technology added it. *Enforced:* trigger `business_profiles_starter_apps`, `grant_starter_apps()`.
+
+## 32. Pictures and a working video (v0.17)
+
+**R32.1 Uploads.** Only the Superadmin uploads, replaces or removes an offering's files: up to 8 pictures (JPG, PNG, WebP, 5 MB each) and one video (MP4, WebM, 50 MB). Files are public to view, since they show on the offering. Files taken off an offering are deleted when it is saved; files uploaded in a form that is closed without saving are deleted too. *Enforced:* bucket `offering-media` and its policies, `clean_details()`, `src/lib/media.js`.
+
+**R32.2 Showing them.** View details plays the uploaded video (before any video link) and shows the pictures in a row, each opening large. *Enforced:* `Details` in `OfferingDialogs.jsx`.
+
+## 33. Prices by users and data (v0.17)
+
+**R33.1 Rates.** A plan may have a price per extra user and per extra GB of data, each per billing period, with GST as the plan has it, and an allowance of users and GB included. Empty rates mean the plan is priced as before. No rates are entered by default. *Enforced:* `admin_set_plan_usage()`, `order_breakdown()`.
+
+**R33.2 Ordering.** Members choose the number of users and the data in the Buy window and in the cart; the price, order summary, cart order and the team's request all carry them. Buying stays free: ₹0 today. *Enforced:* `offering_quote()`, `submit_offering_order()`, `cart_set()`, `cart_checkout()`.
+

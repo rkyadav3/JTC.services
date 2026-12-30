@@ -31,7 +31,7 @@ export function CartProvider({ children }) {
   const add = useCallback(async (item, opts = {}) => {
     try {
       const kind = opts.kind || (item.buyMode === 'rent' ? 'rent' : 'buy');
-      const c = await set({ pillar: item.pillar, item: item.title, kind, planId: opts.planId || undefined, quantity: opts.quantity, months: kind === 'rent' ? opts.months : undefined });
+      const c = await set({ pillar: item.pillar, item: item.title, kind, planId: opts.planId || undefined, quantity: opts.quantity, months: kind === 'rent' ? opts.months : undefined, users: opts.users, dataGb: opts.dataGb });
       toast(`${item.title} is in your cart (${c.count} item${c.count === 1 ? '' : 's'}).`);
       return true;
     } catch (e) { toast(e.message, 'error'); return false; }
@@ -66,12 +66,17 @@ function Money({ b }) {
   if (!b?.priceSet) return <span className="font-body text-body-sm text-light-on-surface-variant">Price not set yet</span>;
   return <span className="font-mono tabular-nums text-body-md text-light-on-surface">{rupees(b.total)}</span>;
 }
-const lineFacts = (l) => [KIND[l.kind], l.breakdown?.planName, `Qty ${l.quantity}`, l.kind === 'rent' && l.months ? `${l.months} month${l.months > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ');
+const lineFacts = (l) => [KIND[l.kind], l.breakdown?.planName, `Qty ${l.quantity}`, l.kind === 'rent' && l.months ? `${l.months} month${l.months > 1 ? 's' : ''}` : null,
+  l.breakdown?.perUser != null ? `${l.breakdown.users} users` : null, l.breakdown?.perGb != null ? `${l.breakdown.dataGb} GB` : null].filter(Boolean).join(' · ');
 
 // One line of the cart, with its own plan, quantity and rental period
 function Line({ l, busy, onSet, onRemove }) {
   const [qty, setQty] = useState(String(l.quantity));
   useEffect(() => setQty(String(l.quantity)), [l.quantity]);
+  const b = l.breakdown || {};
+  const [users, setUsers] = useState(String(b.users ?? '')); const [gb, setGb] = useState(String(b.dataGb ?? ''));
+  useEffect(() => { setUsers(String(b.users ?? '')); setGb(String(b.dataGb ?? '')); }, [b.users, b.dataGb]);
+  const saveNum = (v, key, min, max, was) => { const n = Math.max(min, Math.min(max, parseInt(v, 10) || min)); if (n !== was) onSet({ itemId: l.itemId, [key]: n }); return String(n); };
   const ready = l.state === 'ready';
   const min = l.breakdown?.minMonths || 1;
   const saveQty = () => { const n = Math.max(1, Math.min(100000, parseInt(qty, 10) || 1)); setQty(String(n)); if (n !== l.quantity) onSet({ itemId: l.itemId, quantity: n }); };
@@ -97,6 +102,14 @@ function Line({ l, busy, onSet, onRemove }) {
             <input id={`cart-qty-${l.itemId}`} type="number" inputMode="numeric" min={1} max={100000} value={qty} disabled={busy}
               onChange={(e) => setQty(e.target.value)} onBlur={saveQty} onKeyDown={(e) => e.key === 'Enter' && saveQty()} className="jt-input" />
           </Field>
+          {b.perUser != null && (
+            <Field label="Users" htmlFor={`cart-users-${l.itemId}`}><input id={`cart-users-${l.itemId}`} type="number" inputMode="numeric" min={1} max={100000} value={users} disabled={busy}
+              onChange={(e) => setUsers(e.target.value)} onBlur={() => setUsers(saveNum(users, 'users', 1, 100000, b.users))} onKeyDown={(e) => e.key === 'Enter' && setUsers(saveNum(users, 'users', 1, 100000, b.users))} className="jt-input" /></Field>
+          )}
+          {b.perGb != null && (
+            <Field label="Data (GB)" htmlFor={`cart-gb-${l.itemId}`}><input id={`cart-gb-${l.itemId}`} type="number" inputMode="numeric" min={0} max={1000000} value={gb} disabled={busy}
+              onChange={(e) => setGb(e.target.value)} onBlur={() => setGb(saveNum(gb, 'dataGb', 0, 1000000, b.dataGb))} onKeyDown={(e) => e.key === 'Enter' && setGb(saveNum(gb, 'dataGb', 0, 1000000, b.dataGb))} className="jt-input" /></Field>
+          )}
           {l.kind === 'rent' && (
             <Field label="Rental period" htmlFor={`cart-months-${l.itemId}`}><select id={`cart-months-${l.itemId}`} disabled={busy} value={l.months || min} onChange={(e) => onSet({ itemId: l.itemId, months: Number(e.target.value) })} className="jt-input">
               {[...new Set([min, 1, 3, 6, 12, 24, l.months || min])].filter((m) => m >= min).sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}

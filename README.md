@@ -1,4 +1,10 @@
-# Jaipur Technology Portal (v0.16: a cart for buying several offerings together)
+# Jaipur Technology Portal (v0.17: starter apps, offering pictures and video, prices by users and data)
+
+## What's new in v0.17
+
+- **Starter apps.** In Operations → Offerings the Superadmin can tick Starter app on an offering. Every new member of the kinds that see it gets it free as soon as their account is approved, so their dashboard isn't empty. Members who joined before are not changed.
+- **Pictures and a working video.** The Superadmin uploads up to 8 pictures (JPG, PNG or WebP, 5 MB each) and one short video (MP4 or WebM, up to 50 MB) with each offering. They show in View details. Files are kept in the Supabase Storage bucket `offering-media`; the free Supabase plan holds 1 GB of files in all.
+- **Prices by users and data.** Each plan can have a price per extra user and per extra GB of data, each with an allowance included. Members set the number of users and the data in the Buy window and the cart, and the price, order summary and cart follow. All rates are empty until the Superadmin enters them.
 
 ## What's new in v0.16
 

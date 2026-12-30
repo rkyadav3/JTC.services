@@ -66,9 +66,9 @@ export default function MyOffering() {
               <div className="flex items-center gap-gutter-md">
                 <span className="w-14 h-14 rounded-full bg-light-surface-container-low flex items-center justify-center shrink-0"><Icon name={m.icon} className="text-[30px] text-light-primary" /></span>
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{DIVISIONS[m.pillar]?.section.toUpperCase()} · {m.kind === 'rent' ? 'RENTED' : 'BOUGHT'} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{DIVISIONS[m.pillar]?.section.toUpperCase()} · {m.order?.starter ? 'ADDED' : m.kind === 'rent' ? 'RENTED' : 'BOUGHT'} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase()}</span>
                   <h1 className="font-headline text-headline-md text-light-on-surface">{m.title}</h1>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{m.planName ? `${m.planName} · ` : ''}{m.quantity > 1 ? `Quantity ${m.quantity} · ` : ''}Free for now{m.requestRef ? ` · #${m.requestRef}` : ''}</p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{m.planName ? `${m.planName} · ` : ''}{m.quantity > 1 ? `Quantity ${m.quantity} · ` : ''}{m.order?.starter ? 'Starter app, free' : 'Free for now'}{m.requestRef ? ` · #${m.requestRef}` : ''}</p>
                 </div>
               </div>
               <div className="flex items-center gap-gutter-sm self-start sm:self-auto">

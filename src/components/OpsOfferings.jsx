@@ -13,8 +13,9 @@ import { adminBanks, adminSetOfferingMode } from '../lib/db.js';
 import AudiencePicker from './AudiencePicker.jsx';
 import { PricesManager } from './OfferingPrices.jsx';
 import AdvancedPanel from './OpsAdvanced.jsx';
+import { MAX_PICTURES, MAX_PICTURE_MB, MAX_VIDEO_MB, mediaUrl, newMediaFolder, removeMedia, uploadMedia } from '../lib/media.js';
 import {
-  adminCatalog, adminDeleteCatalogItem, adminSetOfferingProvider, providerLabel, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
+  adminCatalog, adminDeleteCatalogItem, adminSetOfferingStarter, adminSetOfferingProvider, providerLabel, adminSaveBank, adminSaveCatalogItem, adminSavePillarAccess, adminSetCatalogActive, AUDIENCES, AUDIENCE_SHORT, INSTITUTION_KINDS,
   INSTITUTION_LABEL, pillarAccess, PILLARS, SECTION_GROUPS, BUY_MODES, BUY_MODE_LABEL,
 } from '../lib/offerings.js';
 
@@ -27,8 +28,10 @@ function Switch({ on, onClick, label, disabled }) {
   );
 }
 
-const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '', buyMode: 'enquiry', video: '' };
-const toForm = (it, pillar) => ({ ...it, pillar, video: it.details?.video || '', intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n') });
+const EMPTY = { pillar: 'run', title: '', body: '', group: '', tag: '', icon: 'apps', audiences: ['client'], active: true, intro: '', steps: '', benefits: '', providerName: '', buyMode: 'enquiry', video: '', starter: false, images: [], videoFile: '' };
+// The form keeps the offering's pictures and video file, plus files uploaded or removed since it opened (R32)
+const toForm = (it, pillar) => ({ ...it, pillar, video: it.details?.video || '', intro: it.details?.intro || '', steps: (it.details?.steps || []).join('\n'), benefits: (it.details?.benefits || []).join('\n'),
+  images: it.details?.images || [], videoFile: it.details?.videoFile || '', folder: String(it.id), uploaded: [], removed: [] });
 const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
 const TABS = [...PILLARS, ['advanced', 'Advanced']];
@@ -73,6 +76,8 @@ function PillarOfferings({ pillar, setPillar }) {
     try { await adminSetCatalogActive(it.id, !it.active); toast(it.active ? `${it.title} is switched off.` : `${it.title} is switched on.`); }
     catch (e) { toast(e.message, 'error'); load(); }
   }
+  // Closing without saving deletes the files uploaded in this form, since the offering never got them
+  function cancelForm() { if (form?.uploaded?.length) removeMedia(form.uploaded); setForm(null); }
   async function remove() {
     if (!window.confirm(`Delete ${form.title}? Businesses stop seeing it. Enquiries already sent about it are kept. To hide it for a while, switch it off instead.`)) return;
     try { const r = await adminDeleteCatalogItem(form.id); toast(r.enquiriesKept ? `Deleted. ${r.enquiriesKept} enquiries about it are kept.` : 'Deleted.'); setForm(null); load(); }
@@ -81,8 +86,13 @@ function PillarOfferings({ pillar, setPillar }) {
   async function save(e) {
     e.preventDefault();
     try {
-      const { intro, steps, benefits, providerName, buyMode, video, ...rest } = form;
-      const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits), ...(video?.trim() ? { video: video.trim() } : {}) } });
+      const { intro, steps, benefits, providerName, buyMode, video, starter, images, videoFile, folder, uploaded, removed, ...rest } = form;
+      const saved = await adminSaveCatalogItem({ ...rest, details: { intro, steps: lines(steps), benefits: lines(benefits), ...(video?.trim() ? { video: video.trim() } : {}), images, ...(videoFile ? { videoFile } : {}) } });
+      removeMedia(removed); // files taken off the offering are deleted once it is saved without them
+      const beforeStarter = !!items?.find((x) => x.id === form.id)?.starter;
+      if (!!starter !== beforeStarter) {
+        await adminSetOfferingStarter(form.id || saved?.id, !!starter).catch((e3) => toast(/function|schema|PGRST202/i.test(e3.message) ? 'Saved. Starter apps work after the v0.17 database update.' : e3.message, 'error'));
+      }
       const before = items?.find((x) => x.id === form.id)?.providerName || '';
       if ((providerName || '').trim() !== before) {
         // Needs the v0.9 database update; before it runs, the offering saves and stays "by Jaipur Technology"
@@ -130,7 +140,7 @@ function PillarOfferings({ pillar, setPillar }) {
           <input aria-label="Search offerings" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="jt-input w-44" />
           <label className="inline-flex items-center gap-gutter-xs font-body text-body-sm"><input type="checkbox" className="rounded" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} />Show switched-off</label>
         </div>
-        {isSuper && <button type="button" onClick={() => setForm({ ...EMPTY, pillar, group: groups[0][0] })} className="jt-btn-primary"><Icon name="add" />Add Offering</button>}
+        {isSuper && <button type="button" onClick={() => setForm({ ...EMPTY, pillar, group: groups[0][0], folder: newMediaFolder(), uploaded: [], removed: [] })} className="jt-btn-primary"><Icon name="add" />Add Offering</button>}
       </div>
 
       {items === null && <p className="font-body text-body-md text-light-on-surface-variant">Loading…</p>}
@@ -142,7 +152,7 @@ function PillarOfferings({ pillar, setPillar }) {
               <div className="flex items-start gap-gutter-sm min-w-0">
                 <Icon name={it.icon} className="text-[22px] text-light-primary mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-primary">by {providerLabel(it.providerName)}</span><span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span><span className="ml-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface">{BUY_MODE_LABEL[it.buyMode] || 'Enquiry'}</span></p>
+                  <p className="font-label text-label-lg text-light-on-surface">{it.title}<span className="ml-gutter-xs font-body text-body-sm text-light-primary">by {providerLabel(it.providerName)}</span><span className="ml-gutter-xs font-body text-body-sm text-light-on-surface-variant">{groupLabel[it.group] || it.group}</span><span className="ml-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface">{BUY_MODE_LABEL[it.buyMode] || 'Enquiry'}</span>{it.starter && <span className="ml-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success/10 text-success font-label text-label-sm">Starter app</span>}</p>
                   {it.body && <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">{it.body}</p>}
                   <div className="flex flex-wrap gap-1 mt-1">
                     {it.audiences.map((a) => <span key={a} className="px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low font-label text-label-sm text-light-on-surface">{AUDIENCE_SHORT[a]}</span>)}
@@ -166,7 +176,7 @@ function PillarOfferings({ pillar, setPillar }) {
         {pricing && <PricesManager item={pricing} />}
       </Modal>
 
-      <Modal open={!!form} title={form?.id ? `Edit ${form.title}` : 'New offering'} onClose={() => setForm(null)}>
+      <Modal open={!!form} title={form?.id ? `Edit ${form.title}` : 'New offering'} onClose={cancelForm}>
         {form && (
           <form onSubmit={save} className="flex flex-col gap-gutter-md">
             <Field label="Section" htmlFor="of-pillar" hint={form.id ? 'An offering stays in its section. To move it, add it in the other section and delete this one.' : 'Where businesses find it: Grow, Run, Visibility or Finance.'}>
@@ -202,18 +212,83 @@ function PillarOfferings({ pillar, setPillar }) {
               <Field label="Demo video link (optional)" htmlFor="of-video" hint="A YouTube or Vimeo link, or a link to an MP4 file. It plays inside View details. Leave empty to show no video.">
                 <input id="of-video" type="url" maxLength={400} value={form.video || ''} onChange={(e) => setForm({ ...form, video: e.target.value })} className="jt-input" placeholder="https://www.youtube.com/watch?v=…" />
               </Field>
+              <MediaFields form={form} setForm={setForm} />
               <Field label="What they get (one a line, up to 8)" htmlFor="of-benefits"><textarea id="of-benefits" rows={3} value={form.benefits} onChange={(e) => setForm({ ...form, benefits: e.target.value })} className="jt-input" /></Field>
             </div>
+            <label className="inline-flex items-start gap-gutter-xs font-body text-body-md"><input type="checkbox" className="rounded mt-1" checked={!!form.starter} onChange={(e) => setForm({ ...form, starter: e.target.checked })} /><span>Starter app<span className="block font-body text-body-sm text-light-on-surface-variant">Every new member of the kinds picked above gets it free as soon as their account is approved, so their dashboard isn’t empty. Members who joined before are not changed.</span></span></label>
             <label className="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" className="rounded" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />Switched on</label>
             <div className="flex flex-wrap justify-end gap-gutter-sm">
               {form.id && <button type="button" onClick={remove} className="jt-btn-secondary text-light-error mr-auto"><Icon name="delete" />Delete</button>}
-              <button type="button" onClick={() => setForm(null)} className="jt-btn-secondary">Cancel</button>
-              <button type="submit" className="jt-btn-primary">{form.id ? 'Save' : 'Add Offering'}</button>
+              <button type="button" onClick={cancelForm} className="jt-btn-secondary">Cancel</button>
+              <button type="submit" disabled={form.busy} className="jt-btn-primary">{form.busy ? 'Uploading…' : form.id ? 'Save' : 'Add Offering'}</button>
             </div>
           </form>
         )}
       </Modal>
     </section>
+  );
+}
+
+// Pictures (up to 8) and one short working video, uploaded with the offering (R32)
+function MediaFields({ form, setForm }) {
+  const toast = useToast();
+  const busy = (on) => setForm((f) => ({ ...f, busy: on }));
+  async function add(files, kind) {
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    busy(true);
+    try {
+      let count = form.images.length;
+      for (const file of kind === 'video' ? list.slice(0, 1) : list) {
+        if (kind !== 'video' && count >= MAX_PICTURES) { toast(`${MAX_PICTURES} pictures at most.`, 'error'); break; }
+        count += 1;
+        const path = await uploadMedia(form.folder, file, kind);
+        setForm((f) => (kind === 'video'
+          ? { ...f, videoFile: path, removed: f.videoFile ? [...f.removed, f.videoFile] : f.removed, uploaded: [...f.uploaded, path] }
+          : { ...f, images: [...f.images, path].slice(0, MAX_PICTURES), uploaded: [...f.uploaded, path] }));
+      }
+    } catch (e) { toast(e.message, 'error'); } finally { busy(false); }
+  }
+  const drop = (path) => setForm((f) => ({ ...f, images: f.images.filter((x) => x !== path), videoFile: f.videoFile === path ? '' : f.videoFile, removed: [...f.removed, path] }));
+  const move = (i, d) => setForm((f) => { const a = [...f.images]; const j = i + d; if (j < 0 || j >= a.length) return f; [a[i], a[j]] = [a[j], a[i]]; return { ...f, images: a }; });
+  return (
+    <div className="flex flex-col gap-gutter-md">
+      <div className="flex flex-col gap-gutter-xs">
+        <p className="font-label text-label-lg text-light-on-surface">Pictures of the application</p>
+        <p className="font-body text-body-sm text-light-on-surface-variant">Up to {MAX_PICTURES}, JPG, PNG or WebP, {MAX_PICTURE_MB} MB each. The first one shows first in View details.</p>
+        {form.images.length > 0 && (
+          <ul className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+            {form.images.map((p, i) => (
+              <li key={p} className="relative rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest">
+                <img src={mediaUrl(p)} alt={`Picture ${i + 1}`} className="w-full aspect-video object-cover" />
+                <span className="absolute top-1 right-1 flex gap-1">
+                  {i > 0 && <button type="button" onClick={() => move(i, -1)} aria-label={`Move picture ${i + 1} earlier`} className="w-7 h-7 rounded-full bg-white/90 flex items-center justify-center"><Icon name="arrow_back" className="text-[16px]" /></button>}
+                  <button type="button" onClick={() => drop(p)} aria-label={`Remove picture ${i + 1}`} className="w-7 h-7 rounded-full bg-white/90 text-light-error flex items-center justify-center"><Icon name="close" className="text-[16px]" /></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {form.images.length < MAX_PICTURES && (
+          <label className="jt-btn-secondary self-start cursor-pointer"><Icon name="add_photo_alternate" />{form.busy ? 'Uploading…' : 'Add Pictures'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" disabled={form.busy} onChange={(e) => { add(e.target.files, 'image'); e.target.value = ''; }} aria-label="Add pictures" />
+          </label>
+        )}
+      </div>
+      <div className="flex flex-col gap-gutter-xs">
+        <p className="font-label text-label-lg text-light-on-surface">Short working video</p>
+        <p className="font-body text-body-sm text-light-on-surface-variant">One MP4 or WebM file, up to {MAX_VIDEO_MB} MB. It plays inside View details, before the video link if both are set.</p>
+        {form.videoFile && (
+          <div className="flex flex-col gap-gutter-xs">
+            <video src={mediaUrl(form.videoFile)} controls preload="metadata" className="w-full max-w-md rounded-md bg-black aspect-video"><track kind="captions" /></video>
+            <button type="button" onClick={() => drop(form.videoFile)} className="jt-btn-secondary text-light-error self-start"><Icon name="delete" />Remove Video</button>
+          </div>
+        )}
+        <label className="jt-btn-secondary self-start cursor-pointer"><Icon name="video_call" />{form.busy ? 'Uploading…' : form.videoFile ? 'Replace Video' : 'Upload Video'}
+          <input type="file" accept="video/mp4,video/webm" className="sr-only" disabled={form.busy} onChange={(e) => { add(e.target.files, 'video'); e.target.value = ''; }} aria-label="Upload a working video" />
+        </label>
+      </div>
+    </div>
   );
 }
 

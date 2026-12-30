@@ -9,7 +9,7 @@ import AudiencePicker from './AudiencePicker.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { isTeam } from '../lib/platform.js';
 import {
-  adminDeletePlan, adminSavePlan, ALL_AUDIENCES, AUDIENCES, AUDIENCE_SHORT, BILLING, BILLING_PER, GST_RATES, offeringPlans, providerLabel, rupees,
+  adminDeletePlan, adminSavePlan, adminSetPlanUsage, ALL_AUDIENCES, AUDIENCES, AUDIENCE_SHORT, BILLING, BILLING_PER, GST_RATES, offeringPlans, providerLabel, rupees,
 } from '../lib/offerings.js';
 
 export const audienceName = (a) => (AUDIENCES.find(([v]) => v === a) || [a, a])[1];
@@ -29,8 +29,24 @@ export function PriceLines({ plan, big = true }) {
       </p>
       {plan.setupFee > 0 && <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">One-time setup: {rupees(plan.setupFee)}{plan.gstPct > 0 ? (plan.includesGst ? ' including GST' : ' plus GST') : ''}</p>}
       {plan.minMonths && <p className="font-body text-body-sm text-light-on-surface-variant">Minimum term: {plan.minMonths} month{plan.minMonths > 1 ? 's' : ''}</p>}
+      <UsageLines plan={plan} />
     </div>
   );
+}
+
+// Price by users and data (R33.1): what each extra user and each extra GB costs, beyond what the plan includes
+export function usageText(plan) {
+  const per = BILLING_PER[plan.billing] ? ` ${BILLING_PER[plan.billing]}` : '';
+  const gst = plan.gstPct === 0 ? '' : plan.includesGst ? ', GST included' : ', plus GST';
+  const out = [];
+  if (plan.perUser != null) out.push(`${rupees(plan.perUser)}${per} for each user${plan.includedUsers ? ` after the first ${plan.includedUsers}` : ''}${gst}`);
+  if (plan.perGb != null) out.push(`${rupees(plan.perGb)}${per} for each GB of data${plan.includedGb ? ` after the first ${plan.includedGb} GB` : ''}${gst}`);
+  return out;
+}
+function UsageLines({ plan }) {
+  const t = usageText(plan);
+  if (!t.length) return null;
+  return <ul className="flex flex-col">{t.map((x) => <li key={x} className="font-body text-body-sm text-light-on-surface tabular-nums flex items-start gap-gutter-xs"><Icon name="add" className="text-[16px] text-light-primary mt-0.5 shrink-0" />{x}</li>)}</ul>;
 }
 
 export function PlanCards({ plans, empty }) {
@@ -81,7 +97,7 @@ export function OfferingPrices({ item }) {
   );
 }
 
-const BLANK = { providerName: '', planName: 'Standard', price: '', billing: 'monthly', gstPct: 18, includesGst: false, setupFee: '', minMonths: '', features: '', note: '', active: true, audiences: ALL_AUDIENCES };
+const BLANK = { providerName: '', planName: 'Standard', price: '', billing: 'monthly', gstPct: 18, includesGst: false, setupFee: '', minMonths: '', features: '', note: '', active: true, audiences: ALL_AUDIENCES, perUser: '', includedUsers: '', perGb: '', includedGb: '' };
 
 // Superadmin: every kind's plans for one offering, with add, edit and delete
 export function PricesManager({ item }) {
@@ -97,7 +113,14 @@ export function PricesManager({ item }) {
   async function save(e) {
     e.preventDefault(); setErr('');
     try {
-      await adminSavePlan({ ...form, itemId: item.id, minMonths: form.minMonths === '' ? null : form.minMonths });
+      const { perUser, includedUsers, perGb, includedGb, ...plan } = form;
+      const saved = await adminSavePlan({ ...plan, itemId: item.id, minMonths: form.minMonths === '' ? null : form.minMonths });
+      // The user and data rates go on every copy the save made (one for each kind of business); empty switches them off
+      const usage = { perUser: String(perUser ?? '').trim(), includedUsers: String(includedUsers ?? '').trim(), perGb: String(perGb ?? '').trim(), includedGb: String(includedGb ?? '').trim() };
+      const had = form.id && (plans.find((x) => x.id === form.id)?.perUser != null || plans.find((x) => x.id === form.id)?.perGb != null);
+      if (usage.perUser || usage.perGb || had) {
+        for (const r of saved || []) await adminSetPlanUsage({ id: r.id, ...usage }).catch((e3) => { throw new Error(/function|schema|PGRST202/i.test(e3.message) ? 'The price is saved. Prices by users and data work after Jaipur Technology’s next database update.' : e3.message); });
+      }
       toast(form.id ? 'Price saved.' : 'Price added.'); setForm(null); load();
     } catch (e2) { setErr(e2.message); }
   }
@@ -126,7 +149,7 @@ export function PricesManager({ item }) {
                       <div className="flex flex-col"><span className="font-body text-body-md">{p.planName} · by {providerLabel(p.providerName)}{!p.active && ' (switched off)'}</span><PriceLines plan={p} big={false} /></div>
                       {isSuper && (
                         <div className="flex gap-gutter-sm">
-                          <button type="button" onClick={() => setForm({ ...p, price: String(p.price), setupFee: p.setupFee ? String(p.setupFee) : '', minMonths: p.minMonths ?? '', features: p.features.join('\n') })} className="jt-btn-soft">Edit</button>
+                          <button type="button" onClick={() => setForm({ ...p, price: String(p.price), setupFee: p.setupFee ? String(p.setupFee) : '', minMonths: p.minMonths ?? '', features: p.features.join('\n'), perUser: p.perUser ?? '', includedUsers: p.includedUsers ?? '', perGb: p.perGb ?? '', includedGb: p.includedGb ?? '' })} className="jt-btn-soft">Edit</button>
                           <button type="button" onClick={() => remove(p)} aria-label={`Delete ${p.planName} for ${label}`} className="jt-btn-secondary text-light-error"><Icon name="delete" /></button>
                         </div>
                       )}
@@ -160,6 +183,16 @@ export function PricesManager({ item }) {
             <Field label="One-time setup fee (₹, optional)" htmlFor="pl-setup"><input id="pl-setup" inputMode="decimal" value={form.setupFee} onChange={set('setupFee')} className="jt-input" placeholder="0" /></Field>
             <Field label="Minimum term in months (optional)" htmlFor="pl-min"><input id="pl-min" type="number" min={1} max={120} value={form.minMonths} onChange={set('minMonths')} className="jt-input" /></Field>
           </div>
+          <fieldset className="rounded-lg bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+            <legend className="font-title text-title-md text-light-on-surface px-1">Price by users and data (optional)</legend>
+            <p className="font-body text-body-sm text-light-on-surface-variant">For software priced by how many people use it and how much data it holds. Each rate is added to the price above for every billing period, with GST as above. Leave a rate empty if the plan isn’t priced that way.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <Field label="Price per extra user (₹)" htmlFor="pl-peruser"><input id="pl-peruser" inputMode="decimal" value={form.perUser} onChange={set('perUser')} className="jt-input" placeholder="Not used" /></Field>
+              <Field label="Users included in the price" htmlFor="pl-incusers"><input id="pl-incusers" type="number" min={0} max={100000} value={form.includedUsers} onChange={set('includedUsers')} className="jt-input" placeholder="0" /></Field>
+              <Field label="Price per extra GB of data (₹)" htmlFor="pl-pergb"><input id="pl-pergb" inputMode="decimal" value={form.perGb} onChange={set('perGb')} className="jt-input" placeholder="Not used" /></Field>
+              <Field label="Data included in the price (GB)" htmlFor="pl-incgb"><input id="pl-incgb" type="number" min={0} max={1000000} value={form.includedGb} onChange={set('includedGb')} className="jt-input" placeholder="0" /></Field>
+            </div>
+          </fieldset>
           <Field label="What the plan includes (one a line)" htmlFor="pl-features"><textarea id="pl-features" rows={3} maxLength={1000} value={form.features} onChange={set('features')} className="jt-input" /></Field>
           <Field label="Note (optional)" htmlFor="pl-note"><input id="pl-note" maxLength={300} value={form.note} onChange={set('note')} className="jt-input" placeholder="Introductory price till March" /></Field>
           <label className="inline-flex items-center gap-gutter-xs font-body text-body-md"><input type="checkbox" className="rounded" checked={form.active} onChange={set('active')} />Shown to businesses</label>

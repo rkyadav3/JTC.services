@@ -14,6 +14,7 @@ import { SampleReport } from './ForgeService.jsx';
 import { SECTION_GROUPS } from '../lib/offerings.js';
 import { DIVISIONS } from '../data/divisions.js';
 import { useCart } from '../lib/cart.jsx';
+import { mediaUrl } from '../lib/media.js';
 
 // The main action of an offering: buy or rent when the Superadmin allows it, otherwise an enquiry
 export const mainAction = (item) => (item?.buyMode === 'rent' ? ['rent', 'Rent', 'event_repeat'] : ['buy', 'buy_rent'].includes(item?.buyMode) ? ['buy', 'Buy', 'shopping_cart'] : ['enquiry', 'Send an Enquiry', 'send']);
@@ -52,6 +53,34 @@ function Video({ url, title }) {
   );
 }
 
+// The application's pictures (R32): a row to swipe through; a tap opens a picture large
+function Pictures({ paths, title }) {
+  const [big, setBig] = useState(null);
+  return (
+    <Section icon="photo_library" title="Pictures">
+      <ul className="flex gap-gutter-sm overflow-x-auto snap-x snap-mandatory pb-1 -mx-1 px-1">
+        {paths.map((p, i) => (
+          <li key={p} className="snap-start shrink-0 w-[78%] sm:w-[46%]">
+            <button type="button" onClick={() => setBig(i)} className="block w-full rounded-md overflow-hidden border border-light-outline-variant" aria-label={`Open picture ${i + 1} of ${paths.length}`}>
+              <img src={mediaUrl(p)} alt={`${title}, picture ${i + 1}`} loading="lazy" className="w-full aspect-video object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {big !== null && (
+        <div role="group" aria-label={`Picture ${big + 1} of ${paths.length}`} className="flex flex-col gap-gutter-xs">
+          <img src={mediaUrl(paths[big])} alt={`${title}, picture ${big + 1}`} className="w-full rounded-md border border-light-outline-variant" />
+          <div className="flex items-center justify-between">
+            <button type="button" disabled={big === 0} onClick={() => setBig(big - 1)} className="jt-btn-secondary"><Icon name="arrow_back" />Previous</button>
+            <button type="button" onClick={() => setBig(null)} className="font-label text-label-md text-light-primary hover:underline">Close</button>
+            <button type="button" disabled={big === paths.length - 1} onClick={() => setBig(big + 1)} className="jt-btn-secondary">Next<Icon name="arrow_forward" /></button>
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+}
+
 function NotABusiness() {
   const { user } = useAuth();
   const location = useLocation();
@@ -85,7 +114,10 @@ function Details({ pillar, item }) {
           {item.body && <p className="font-body text-body-md text-light-on-surface text-pretty">{item.body}</p>}
         </div>
       </div>
-      {det.video && <Video url={det.video} title={item.title} />}
+      {det.videoFile ? (
+        <div className="rounded-lg overflow-hidden bg-black aspect-video shrink-0"><video src={mediaUrl(det.videoFile)} controls preload="metadata" playsInline className="w-full h-full" aria-label={`${item.title}: working video`}><track kind="captions" /></video></div>
+      ) : det.video && <Video url={det.video} title={item.title} />}
+      {det.images?.length > 0 && <Pictures paths={det.images} title={item.title} />}
       {det.intro && <Section icon="lightbulb" title="Why it helps your business"><p className="font-body text-body-md text-light-on-surface-variant whitespace-pre-line text-pretty">{det.intro}</p></Section>}
       {det.steps?.length > 0 && (
         <Section icon="route" title="How it works">
@@ -105,7 +137,7 @@ function Details({ pillar, item }) {
           <SampleReport />
         </Section>
       )}
-      {!det.intro && !det.steps?.length && !det.benefits?.length && !det.video && (
+      {!det.intro && !det.steps?.length && !det.benefits?.length && !det.video && !det.videoFile && !det.images?.length && (
         <p className="font-body text-body-sm text-light-on-surface-variant">Send an enquiry and Jaipur Technology tells you more about it.</p>
       )}
     </>
@@ -154,14 +186,14 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
 
   // Buy or Rent first opens the confirm window; nothing is ordered until Confirm
   const startBuy = useCallback((item, kind) => {
-    setError(''); setView({ item, step: 'confirm', kind: kind || (item.buyMode === 'rent' ? 'rent' : 'buy'), planId: '', quantity: 1, months: 1, q: null });
+    setError(''); setView({ item, step: 'confirm', kind: kind || (item.buyMode === 'rent' ? 'rent' : 'buy'), planId: '', quantity: 1, months: 1, users: '', dataGb: '', q: null });
   }, []);
-  const quoteKey = view?.step === 'confirm' ? `${view.item.title}|${view.kind}|${view.planId}|${view.quantity}|${view.months}` : '';
+  const quoteKey = view?.step === 'confirm' ? `${view.item.title}|${view.kind}|${view.planId}|${view.quantity}|${view.months}|${view.users}|${view.dataGb}` : '';
   useEffect(() => {
     if (!quoteKey) return undefined;
     let alive = true;
     const v = viewRef.current;
-    offeringQuote({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.months })
+    offeringQuote({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.months, users: v.users, dataGb: v.dataGb })
       .then((q) => { if (!alive) return; setView((cur) => {
         if (cur?.step !== 'confirm') return cur;
         // A rental shorter than the plan allows moves up to the plan's minimum
@@ -176,7 +208,7 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
     if (busy) return; // a second tap makes no second order
     const v = view; setError(''); setBusy(true);
     try {
-      const r = await submitOfferingOrder({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.kind === 'rent' ? v.months : undefined });
+      const r = await submitOfferingOrder({ pillar, item: v.item.title, kind: v.kind, planId: v.planId, quantity: v.quantity, months: v.kind === 'rent' ? v.months : undefined, users: v.q?.breakdown?.users, dataGb: v.q?.breakdown?.dataGb });
       setView({ item: v.item, step: 'bought', kind: v.kind, result: r }); toast(`Order #${r.ref} confirmed.`); cart.refresh?.();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
@@ -249,6 +281,12 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
                   <Field label="Plan" htmlFor="ord-plan"><select id="ord-plan" value={view.planId} onChange={set('planId')} className="jt-input">{q.plans.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}</select></Field>
                 )}
                 <Field label="Quantity" htmlFor="ord-qty"><input id="ord-qty" type="number" inputMode="numeric" min={1} max={100000} value={view.quantity} onChange={(e) => setView({ ...view, quantity: Math.max(1, Math.min(100000, parseInt(e.target.value, 10) || 1)) })} className="jt-input" /></Field>
+                {q.breakdown?.perUser != null && (
+                  <Field label="Number of users" htmlFor="ord-users"><input id="ord-users" type="number" inputMode="numeric" min={1} max={100000} value={view.users === '' ? q.breakdown.users : view.users} onChange={(e) => setView({ ...view, users: Math.max(1, Math.min(100000, parseInt(e.target.value, 10) || 1)) })} className="jt-input" /></Field>
+                )}
+                {q.breakdown?.perGb != null && (
+                  <Field label="Data (GB)" htmlFor="ord-gb"><input id="ord-gb" type="number" inputMode="numeric" min={0} max={1000000} value={view.dataGb === '' ? q.breakdown.dataGb : view.dataGb} onChange={(e) => setView({ ...view, dataGb: Math.max(0, Math.min(1000000, parseInt(e.target.value, 10) || 0)) })} className="jt-input" /></Field>
+                )}
                 {rent && (
                   <Field label="Rental period" htmlFor="ord-months"><select id="ord-months" value={view.months} onChange={(e) => setView({ ...view, months: Number(e.target.value) })} className="jt-input">
                     {[...new Set([min, 1, 3, 6, 12, 24])].filter((m) => m >= min).sort((a, b2) => a - b2).map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
@@ -264,7 +302,7 @@ export function useOfferingDialogs(pillar, { onDone } = {}) {
       footer = (
         <>
           <button type="button" onClick={close} className="jt-btn-secondary mr-auto">Cancel</button>
-          {q && !q.ownedId && cart.enabled && <button type="button" disabled={busy} onClick={async () => { if (await cart.add({ ...it, pillar }, { kind: view.kind, planId: view.planId, quantity: view.quantity, months: view.months })) close(); }} className="jt-btn-secondary"><Icon name="add_shopping_cart" />Add to Cart</button>}
+          {q && !q.ownedId && cart.enabled && <button type="button" disabled={busy} onClick={async () => { if (await cart.add({ ...it, pillar }, { kind: view.kind, planId: view.planId, quantity: view.quantity, months: view.months, users: q?.breakdown?.users, dataGb: q?.breakdown?.dataGb })) close(); }} className="jt-btn-secondary"><Icon name="add_shopping_cart" />Add to Cart</button>}
           {q?.ownedId ? <Link to={`/my/${q.ownedId}`} className="jt-btn-primary">Open It</Link>
             : <button type="button" disabled={busy || !q} onClick={confirm} className="jt-btn-primary"><Icon name="check" />{busy ? 'Confirming…' : rent ? 'Confirm Rent' : 'Confirm Purchase'}</button>}
         </>

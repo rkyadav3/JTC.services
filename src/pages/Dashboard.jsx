@@ -133,7 +133,7 @@ function HaveCard({ m }) {
               <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
             </div>
             <h3 className="font-title text-title-md text-light-on-surface">{m.title}</h3>
-            <p className="font-body text-body-sm text-light-on-surface-variant">{KIND_LABEL[m.kind]} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · ${m.quantity}` : ''}</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">{m.order?.starter ? 'Added' : KIND_LABEL[m.kind]} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · ${m.quantity}` : ''}</p>
             {forge && <p className="font-body text-body-sm text-light-on-surface flex items-center gap-gutter-xs"><Icon name="monitoring" className="text-[18px] text-accent" />{forge}</p>}
             <span className="mt-auto inline-flex items-center gap-1 font-label text-label-md text-light-primary">Open<Icon name="arrow_forward" className="text-[18px]" /></span>
           </Link>

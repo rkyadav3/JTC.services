@@ -45,7 +45,7 @@ export async function adminCatalog(pillar) {
   const { data, error } = await supabase.from('catalog_items').select('*').eq('pillar', pillar).order('sort');
   if (error) throw error;
   return data.map((c) => ({ id: c.id, key: c.key, group: c.item_group, tag: c.tag, icon: c.icon, title: c.title, body: c.body, sort: c.sort,
-    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', buyMode: c.buy_mode || 'enquiry', edited: !!c.updated_at }));
+    active: c.active, audiences: c.audiences || ['client'], details: c.details || {}, providerName: c.provider_name || '', buyMode: c.buy_mode || 'enquiry', starter: !!c.starter, edited: !!c.updated_at }));
 }
 // What members can do with an offering (v0.14, Rules R26), set by the Superadmin
 export const BUY_MODES = [['enquiry', 'Enquiry', 'The card shows Send an Enquiry'], ['buy', 'Buy', 'The card shows Buy; it is added to the member’s account at once, free for now'], ['rent', 'Rent', 'The card shows Rent; it is added to the member’s account at once, free for now'], ['buy_rent', 'Buy or Rent', 'The card shows Buy, and View details also offers Rent']];
@@ -79,6 +79,9 @@ const toPlan = (r) => ({
   gstPct: Number(r.gst_pct), includesGst: r.price_includes_gst, setupFee: Number(r.setup_fee_rupees), minMonths: r.min_months,
   features: r.features ? r.features.split('\n').map((x) => x.trim()).filter(Boolean) : [], note: r.note, sort: r.sort, active: r.active,
   base: Number(r.base_rupees), gst: Number(r.gst_rupees), total: Number(r.total_rupees), updatedAt: r.updated_at, updatedBy: r.updated_by_name,
+  // Price by users and data (v0.17, R33): empty when the plan doesn't use them
+  perUser: r.per_user_rupees == null ? null : Number(r.per_user_rupees), includedUsers: r.included_users ?? null,
+  perGb: r.per_gb_rupees == null ? null : Number(r.per_gb_rupees), includedGb: r.included_gb ?? null,
   item: r.item ? { id: r.item.id, pillar: r.item.pillar, key: r.item.key, title: r.item.title, icon: r.item.icon, group: r.item.item_group } : null,
 });
 // The price list needs the v0.9 database update. Before it runs these return null, and screens say prices come later.
@@ -89,12 +92,14 @@ export async function offeringPlans(itemId) {
   return data.map(toPlan);
 }
 export async function allPlans() {
-  const { data, error } = await supabase.from('offering_plans').select('id, item_id, audience, plan_name, price_rupees, billing, gst_pct, price_includes_gst, setup_fee_rupees, min_months, features, note, sort, active, base_rupees, gst_rupees, total_rupees, updated_at, item:catalog_items(id, pillar, key, title, icon, item_group, sort)').order('sort');
+  const { data, error } = await supabase.from('offering_plans').select('id, item_id, audience, plan_name, price_rupees, billing, gst_pct, price_includes_gst, setup_fee_rupees, min_months, features, note, sort, active, base_rupees, gst_rupees, total_rupees, updated_at, per_user_rupees, included_users, per_gb_rupees, included_gb, item:catalog_items(id, pillar, key, title, icon, item_group, sort)').order('sort');
   if (error) { if (notReady(error)) return null; throw new Error(error.message); }
   return data.map(toPlan);
 }
 export const adminSavePlan = (p) => rpc('admin_save_offering_plan', { p });
 export const adminDeletePlan = (id) => rpc('admin_delete_offering_plan', { p_id: id });
+export const adminSetPlanUsage = (p) => rpc('admin_set_plan_usage', { p });
+export const adminSetOfferingStarter = (id, on) => rpc('admin_set_offering_starter', { p_id: id, p_on: on });
 export const adminSetOfferingProvider = (id, name) => rpc('admin_set_offering_provider', { p_id: id, p_name: name || '' });
 // Who provides an offering or a plan: empty means Jaipur Technology
 export const providerLabel = (name) => (name && name.trim() ? name.trim() : 'Jaipur Technology');
