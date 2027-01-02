@@ -454,3 +454,17 @@ Until the profile is filled in, a customer login counts as a client and a provid
 **R34.8 Payments.** The member records money received and paid, in full or part; it never goes above what is due, and no money moves through the portal. *Enforced:* `inv_add_payment()`.
 
 **R34.9 Items from a sheet.** Items can be added from a CSV file or pasted cells, up to 5,000 in all. A row whose code is already in the list updates that item and leaves its stock alone; a row with a mistake is reported and skipped. *Enforced:* `inv_import_items()`.
+
+## 35. Data from other platforms (v0.19)
+
+**R35.1 One way in.** Another platform sends items, stock changes, sales and purchases over HTTPS to `/api/v1/items`, `/stock`, `/sales` and `/purchases`. They go through the same functions as the Inventory page, so every rule in section 34 holds. Nothing can be read out except the business's name, its totals for what was sent and the stock count after a stock change. *Enforced:* `api/inventory.js`, `inv_api()`.
+
+**R35.2 A key for each platform.** The business makes a key in Inventory, Connect, gives the platform a name, and can replace or stop the key there; a replaced or stopped key fails at once. A key is shown once and only its hash is stored. It reaches only the business that made it. A deactivated business's keys stop working. *Enforced:* `inv_api_add()`, `inv_api_new_key()`, `inv_api_stop()`, `tools_me()`.
+
+**R35.3 Saved once.** Every sale, purchase and stock change carries the sender's own reference. The same message sent again is not saved again, also after a new key; the same reference with other details is refused. Two platforms can use the same numbers. *Enforced:* `inv_api_refs`.
+
+**R35.4 Whole or not at all.** A sale, purchase or stock message with one wrong line saves nothing. In a list of items each item stands alone. A misspelt field is refused by name. An outside platform can't change or cancel a saved bill. *Enforced:* `inv_api_check()`, `inv_api()`.
+
+**R35.5 The business sees it.** Inventory, Connect lists what arrived and why anything was refused. It keeps the reference and the result, not the message. *Enforced:* `inv_api_log`.
+
+**R35.6 Limits.** 120 messages a minute for each key, 500 items or 200 lines a message, 20 platforms. Keys are for servers: web pages on other sites are not let in. *Enforced:* `inv_api()`, no CORS headers.

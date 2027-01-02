@@ -9,7 +9,10 @@ function localApi(env) {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url.startsWith('/api/')) return next();
-        const route = req.url.split('?')[0].replace(/\/$/, '');
+        let route = req.url.split('?')[0].replace(/\/$/, '');
+        // The same rewrite as in vercel.json: /api/v1/items and so on
+        const v1 = /^\/api\/v1\/([a-z]+)$/.exec(route);
+        if (v1) { route = '/api/inventory'; req.url = `${route}?what=${v1[1]}`; }
         // Only plain paths like /api/admin/create-user (no "..", no dots).
         if (!/^\/api(\/[A-Za-z0-9_-]+)+$/.test(route)) {
           res.statusCode = 404;

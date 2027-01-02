@@ -1,6 +1,12 @@
-# Jaipur Technology Portal (v0.18: the whole inventory)
+# Jaipur Technology Portal (v0.19: other platforms send data into the inventory)
 
-## What's new in v0.18
+## What's new in v0.19
+
+- **Other platforms can send data into the inventory over HTTP.** In Inventory, Connect, a business adds a platform, gets its key and can copy the full guide for a developer. The platform then sends items, stock changes, sales and purchases to `/api/v1/items`, `/stock`, `/sales` and `/purchases`. What arrived, and why anything was refused, shows on the same page. See Rules R35.
+- **Supabase:** run `supabase/migrations/20270102120000_inventory_api.sql` (Part 22) once, after Part 21. It only adds.
+- **Vercel:** no new settings. `api/inventory.js` uses the Supabase address and public key that are already there.
+
+## What was new in v0.18
 
 - **Inventory works end to end.** Inventory and Billing under "What you have" open `/inventory`: items, stock in and out with history, customers and suppliers, bills that take stock out, purchases and orders that bring it in, payments and dues, GST, reports, and items from a sheet. See Rules R34.
 - **Private.** Only the business's own login can read any of it.

@@ -26,8 +26,9 @@ const parts = [
   ['20261229120000_cart.sql', 'Part 19: a cart: add offerings and confirm them together'],
   ['20261230090000_starter_media_usage.sql', 'Part 20: starter apps, pictures and video for offerings, prices by users and data'],
   ['20270102090000_inventory_complete.sql', 'Part 21: the whole inventory: suppliers, customers, purchases, bills with GST, payments, reports'],
+  ['20270102120000_inventory_api.sql', 'Part 22: other platforms send items, stock, sales and purchases into the inventory over HTTP'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.18: the whole inventory: suppliers, customers, purchases, bills with GST, payments, reports)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.19: the whole inventory, and other platforms sending data into it over HTTP)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
 -- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.13 database (whether or not v0.6 to v0.13 was run).

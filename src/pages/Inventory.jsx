@@ -10,6 +10,7 @@ import { ShowMore } from '../components/ShowMore.jsx';
 import Segmented from '../components/Segmented.jsx';
 import { Empty, StatTile } from '../components/Work.jsx';
 import { useTabParam } from '../components/Ops.jsx';
+import InventoryConnect from '../components/InventoryConnect.jsx';
 import { DocForm, ImportItems, ItemForm, PartyForm, StateSelect, StockForm } from '../components/InventoryForms.jsx';
 import { formatDate } from '../lib/format.js';
 import {
@@ -18,7 +19,7 @@ import {
 
 // A large figure, a little smaller on a phone so lakhs and crores fit their tile
 const big = (v) => <span className="text-[20px] sm:text-[24px]">{money(Math.round(v))}</span>;
-const TABS = [['home', 'Home'], ['items', 'Items'], ['bills', 'Bills'], ['purchases', 'Purchases'], ['people', 'People'], ['reports', 'Reports'], ['details', 'Bill details']];
+const TABS = [['home', 'Home'], ['items', 'Items'], ['bills', 'Bills'], ['purchases', 'Purchases'], ['people', 'People'], ['reports', 'Reports'], ['details', 'Bill details'], ['connect', 'Connect']];
 
 export default function Inventory() {
   const toast = useToast(); const navigate = useNavigate();
@@ -55,6 +56,7 @@ export default function Inventory() {
       {core && at === 'people' && <People core={core} go={go} refresh={refresh} />}
       {core && at === 'reports' && <Reports />}
       {core && at === 'details' && <Details key={String(core.settings.saved)} settings={core.settings} onSaved={refresh} />}
+      {core && at === 'connect' && <InventoryConnect onOpenDoc={openDoc} />}
       {open?.what === 'item' && <ItemForm item={open.item} categories={categories} onClose={() => setOpen(null)} onSaved={done('Item saved.')} />}
       {open?.what === 'stock' && <StockForm item={open.item} onClose={() => setOpen(null)} onSaved={done('Stock updated.')} onOpenDoc={openDoc} />}
       {open?.what === 'party' && <PartyForm party={open.party} onClose={() => setOpen(null)} onSaved={done('Saved.')} />}
