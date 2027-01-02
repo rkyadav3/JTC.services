@@ -435,3 +435,22 @@ Until the profile is filled in, a customer login counts as a client and a provid
 
 **R33.2 Ordering.** Members choose the number of users and the data in the Buy window and in the cart; the price, order summary, cart order and the team's request all carry them. Buying stays free: ₹0 today. *Enforced:* `offering_quote()`, `submit_offering_order()`, `cart_set()`, `cart_checkout()`.
 
+## 34. The whole inventory (v0.18)
+
+**R34.1 Where it opens.** Inventory and Billing, once a member has them, open `/inventory` from My Dashboard, and their cards say what is running low or what customers still owe. The old Inventory tab under Business Tools leads to the same page. Every business can still use it free (R16.1). *Enforced:* `TOOL_PAGES`, `tools_me()`.
+
+**R34.2 Private.** Items, movements, customers, suppliers, bills, purchases, payments and bill details can be read only by the business's own login, not by other members or the Jaipur Technology team. *Enforced:* "owner only" read rules on `inv_*`; every change goes through a function that checks the owner.
+
+**R34.3 Stock follows the papers.** A saved bill takes its items out of stock and a received purchase brings them in, in the same step; if one line can't go through, nothing is saved. A bill is refused when there is not enough stock. An order that has not arrived changes nothing until Goods Arrived. Stock can still be added, taken out or counted by hand, with a reason. Every change is in the item's history. *Enforced:* `inv_save_doc()`, `inv_move()`.
+
+**R34.4 Bills are not edited.** A saved bill or received purchase can't be changed. Cancelling it puts the stock back, keeps the document marked cancelled and never reuses its number. A purchase can't be cancelled once its stock is used. Only an order that has not arrived can be changed. *Enforced:* `inv_cancel_doc()`, `inv_save_doc()`.
+
+**R34.5 Bill numbers.** Numbers run without gaps for each financial year (April to March), such as INV/26-27/0001, with a start the business chooses. A double tap saves one bill. *Enforced:* `inv_next_ref()`, `inv_docs_request_key_idx`.
+
+**R34.6 GST.** Each line carries its own rate. Within a state the tax splits into CGST and SGST; between states it is IGST. A business with no GSTIN charges no GST, and the GST it pays on purchases counts as cost. Totals are rounded to the rupee, with the rounding shown. The database works out every total. *Enforced:* `inv_line_tax()`, `inv_save_doc()`.
+
+**R34.7 Cost and profit.** An item's cost is the average of what was in stock and what arrived. Profit is the sale before GST less that cost at the time of sale; sales of items with no cost are left out and counted. *Enforced:* `inv_save_doc()`, `inv_report()`.
+
+**R34.8 Payments.** The member records money received and paid, in full or part; it never goes above what is due, and no money moves through the portal. *Enforced:* `inv_add_payment()`.
+
+**R34.9 Items from a sheet.** Items can be added from a CSV file or pasted cells, up to 5,000 in all. A row whose code is already in the list updates that item and leaves its stock alone; a row with a mistake is reported and skipped. *Enforced:* `inv_import_items()`.

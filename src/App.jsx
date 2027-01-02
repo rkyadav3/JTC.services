@@ -13,6 +13,8 @@ const Startups = lazy(() => import('./pages/PublicPages.jsx').then((m) => ({ def
 const DivisionPage = lazy(() => import('./pages/DivisionPage.jsx'));
 const Finance = lazy(() => import('./pages/Finance.jsx'));
 const MyOffering = lazy(() => import('./pages/MyOffering.jsx'));
+const Inventory = lazy(() => import('./pages/Inventory.jsx'));
+const InventoryDoc = lazy(() => import('./pages/InventoryDoc.jsx'));
 const ForgeConnected = lazy(() => import('./pages/ForgeConnected.jsx'));
 const MyOrder = lazy(() => import('./pages/MyOffering.jsx').then((m) => ({ default: m.MyOrder })));
 const MyCartOrder = lazy(() => import('./pages/MyOffering.jsx').then((m) => ({ default: m.MyCartOrder })));
@@ -119,6 +121,8 @@ export default function App() {
         <Route path="/quotes" element={need(BUSINESS, <Quotes />)} />
         <Route path="/engineers" element={need(BUSINESS, <Engineers />)} />
         <Route path="/resell" element={need(['provider'], <Resell />)} />
+        <Route path="/inventory" element={need(BUSINESS, <Inventory />)} />
+        <Route path="/inventory/doc/:id" element={need(BUSINESS, <InventoryDoc />)} />
         <Route path="/tools" element={need(BUSINESS, <Tools />)} />
         <Route path="/pricing" element={need([...BUSINESS, 'staff', 'superadmin'], <PriceList />)} />
         <Route path="/advanced" element={need(BUSINESS, <Advanced />)} />

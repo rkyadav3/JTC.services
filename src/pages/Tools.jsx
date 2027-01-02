@@ -1,6 +1,7 @@
 // Free business tools (Rules R16): inventory, employees (HRM) and to-do notes for every business; clients (CRM) for Type 1.
 // Everything here is private to the business. The Jaipur Technology team sees only whether each tool is in use.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { PageShell } from '../components/PortalHeader.jsx';
 import { StatusBadge } from '../components/Badges.jsx';
@@ -14,7 +15,7 @@ import { useTabParam } from '../components/Ops.jsx';
 import { PageIntro } from '../components/B2B.jsx';
 import {
   crmActivities, crmAddActivity, crmDeleteContact, crmList, crmSaveContact, crmSaveDeal, crmTaskDone, hrAttendanceMonth, hrDecideLeave, hrList,
-  hrMarkAttendance, hrSaveEmployee, hrSaveLeave, invList, invMove, invMoves, invSaveItem, myResaleOrders, toolsInfo,
+  hrMarkAttendance, hrSaveEmployee, hrSaveLeave, myResaleOrders, toolsInfo,
 } from '../lib/b2b.js';
 import { formatDate, formatDateTime, rupees } from '../lib/format.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -26,129 +27,33 @@ export default function Tools() {
   const { user } = useAuth();
   const isProvider = user?.role === 'provider';
   const [tab, setTab] = useTabParam('overview');
+  const navigate = useNavigate();
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
   const loadInfo = useCallback(() => toolsInfo().then(setInfo).catch((e) => setError(user?.role === 'customer' && !user?.access ? 'Free tools for your business open here soon, once Jaipur Technology finishes its next update.' : e.message)), [user]);
   useEffect(() => { loadInfo(); }, [loadInfo, tab]);
+  const pick = (t) => (t === 'inventory' ? navigate('/inventory') : setTab(t)); // the inventory has its own page (R34)
+  if (tab === 'inventory') return <Navigate to="/inventory" replace />;
   return (
     <PageShell section="Business Tools">
       <PageIntro eyebrow="FREE FOR JAIPUR TECHNOLOGY MEMBERS · PRIVATE TO YOU" title="Run your business"
         text={`${isProvider ? 'Inventory, clients, your team and your notes' : 'Inventory, your team and your notes'} in one place. Only your login can see this data in the portal; the Jaipur Technology team sees only whether you use each tool.${info?.feeRupees ? ` Maintenance fee: ${rupees(info.feeRupees)} a month.` : ' Free while you are a member.'}`} />
-      <nav aria-label="Tools" className="overflow-x-auto"><Segmented value={tab} onChange={setTab} options={[['overview', 'Overview'], ['inventory', 'Billing & Inventory'], ...(isProvider ? [['crm', 'Clients (CRM)']] : []), ['hrm', 'Employees'], ['notes', 'To-Do & Notes']]} /></nav>
+      <nav aria-label="Tools" className="overflow-x-auto"><Segmented value={tab} onChange={pick} options={[['overview', 'Overview'], ['inventory', 'Billing & Inventory'], ...(isProvider ? [['crm', 'Clients (CRM)']] : []), ['hrm', 'Employees'], ['notes', 'To-Do & Notes']]} /></nav>
       <FormError error={error} />
       {tab === 'overview' && info && (
         <section className="grid grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-          <StatTile icon="inventory_2" label="Items in stock" value={info.inventory.items} note={info.inventory.low ? `${info.inventory.low} at or below reorder level` : 'All above reorder level'} tone={info.inventory.low ? 'text-warning' : 'text-success'} onClick={() => setTab('inventory')} />
-          <StatTile icon="currency_rupee" label="Stock value at cost" value={rupees(info.inventory.stockValue)} onClick={() => setTab('inventory')} />
+          <StatTile icon="inventory_2" label="Items in stock" value={info.inventory.items} note={info.inventory.low ? `${info.inventory.low} at or below reorder level` : 'All above reorder level'} tone={info.inventory.low ? 'text-warning' : 'text-success'} onClick={() => navigate('/inventory')} />
+          <StatTile icon="currency_rupee" label="Stock value at cost" value={rupees(info.inventory.stockValue)} onClick={() => navigate('/inventory')} />
           {isProvider && <StatTile icon="contacts" label="Contacts" value={info.crm.contacts} note={`${rupees(info.crm.openPipeline)} in open deals`} tone="text-light-secondary" onClick={() => setTab('crm')} />}
           {isProvider && <StatTile icon="task_alt" label="Tasks due" value={info.crm.tasksDue} tone={info.crm.tasksDue ? 'text-warning' : 'text-success'} onClick={() => setTab('crm')} />}
           <StatTile icon="groups" label="Team" value={info.hrm.employees} note={`${info.hrm.presentToday} present today`} tone="text-light-tertiary" onClick={() => setTab('hrm')} />
           <StatTile icon="beach_access" label="Leave to approve" value={info.hrm.leavesPending} onClick={() => setTab('hrm')} />
         </section>
       )}
-      {tab === 'inventory' && <Inventory onChange={loadInfo} />}
       {tab === 'crm' && isProvider && <Crm onChange={loadInfo} />}
       {tab === 'hrm' && <Hrm onChange={loadInfo} />}
       {tab === 'notes' && <Notes />}
     </PageShell>
-  );
-}
-
-// ───────── Inventory ─────────
-
-const EMPTY_ITEM = { sku: '', name: '', category: '', unit: 'pcs', qty: '', reorderLevel: '', costRupees: '', priceRupees: '', location: '' };
-
-function Inventory({ onChange }) {
-  const toast = useToast();
-  const [q, setQ] = useState('');
-  const [items, setItems] = useState(null);
-  const [moves, setMoves] = useState([]);
-  const [form, setForm] = useState(null);
-  const [move, setMove] = useState(null);
-  const [lowOnly, setLowOnly] = useState(false);
-  const load = useCallback(() => Promise.all([invList(q), invMoves()]).then(([i, m]) => { setItems(i); setMoves(m); }).catch((e) => toast(e.message, 'error')), [q, toast]);
-  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
-  const shown = (items || []).filter((i) => !lowOnly || i.low);
-  async function save(e) {
-    e.preventDefault();
-    try { await invSaveItem(form); toast('Saved.'); setForm(null); load(); onChange(); } catch (err) { toast(err.message, 'error'); }
-  }
-  async function doMove(e) {
-    e.preventDefault();
-    try { await invMove(move.item.id, move.kind, Number(move.qty), move.note); toast('Stock updated.'); setMove(null); load(); onChange(); } catch (err) { toast(err.message, 'error'); }
-  }
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  return (
-    <section className="jt-section-card flex flex-col gap-gutter-md">
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <div className="flex flex-wrap items-center gap-gutter-sm">
-          <label htmlFor="inv-q" className="sr-only">Search items</label>
-          <input id="inv-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, SKU or category" className="jt-input w-64" />
-          <label className="inline-flex items-center gap-1 font-body text-body-sm"><input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />Low stock only</label>
-        </div>
-        <button type="button" onClick={() => setForm({ ...EMPTY_ITEM })} className="jt-btn-primary"><Icon name="add" />Add Item</button>
-      </div>
-      {items && shown.length === 0 && <Empty>No items here.</Empty>}
-      <ShowMore items={shown} resetKey={`${q}${lowOnly}`} label="items">{(visible) => (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[760px]">
-            <thead><tr className="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">{['ITEM', 'SKU', 'IN STOCK', 'REORDER AT', 'COST', 'PRICE', 'WHERE', ''].map((h) => <th key={h} className="py-gutter-sm pr-gutter-md">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {visible.map((i) => (
-                <tr key={i.id}>
-                  <td className="py-gutter-sm pr-gutter-md"><span className="font-label text-label-md">{i.name}</span><span className="block font-body text-body-sm text-light-on-surface-variant">{i.category}</span></td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono text-label-sm">{i.sku || '—'}</td>
-                  <td className={`py-gutter-sm pr-gutter-md font-mono tabular-nums ${i.low ? 'text-warning font-semibold' : ''}`}>{Number(i.qty)} {i.unit}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{Number(i.reorderLevel) || '—'}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{i.costRupees != null ? rupees(i.costRupees) : '—'}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-mono tabular-nums">{i.priceRupees != null ? rupees(i.priceRupees) : '—'}</td>
-                  <td className="py-gutter-sm pr-gutter-md font-body text-body-sm">{i.location}</td>
-                  <td className="py-gutter-sm text-right whitespace-nowrap">
-                    <button type="button" onClick={() => setMove({ item: i, kind: 'in', qty: '', note: '' })} className="jt-btn-soft">Stock</button>{' '}
-                    <button type="button" onClick={() => setForm({ ...EMPTY_ITEM, ...i, qty: undefined })} className="jt-btn-soft">Edit</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}</ShowMore>
-      <details>
-        <summary className="font-label text-label-md text-light-on-surface cursor-pointer">Recent stock movements</summary>
-        <ShowMore items={moves} label="movements">{(visible) => (
-          <ul className="flex flex-col divide-y divide-light-outline-variant pt-gutter-sm">
-            {visible.map((m) => <li key={m.id} className="py-1.5 font-body text-body-sm flex flex-wrap justify-between gap-gutter-sm"><span><b className={m.kind === 'out' ? 'text-light-error' : 'text-success'}>{m.kind === 'out' ? '−' : m.kind === 'in' ? '+' : '±'}{Math.abs(Number(m.qty))}</b> {m.item}{m.note ? ` · ${m.note}` : ''}</span><span className="font-mono text-light-on-surface-variant">{Number(m.balanceAfter)} {m.unit} left · {formatDateTime(m.at)}</span></li>)}
-          </ul>
-        )}</ShowMore>
-      </details>
-      <Modal open={!!form} title={form?.id ? 'Edit item' : 'Add item'} onClose={() => setForm(null)}>
-        {form && (
-          <form onSubmit={save} className="grid grid-cols-2 gap-gutter-md">
-            <div className="col-span-2"><Field label="Name" htmlFor="it-name"><input id="it-name" required maxLength={160} value={form.name} onChange={set('name')} className="jt-input" /></Field></div>
-            <Field label="SKU" htmlFor="it-sku"><input id="it-sku" maxLength={60} value={form.sku} onChange={set('sku')} className="jt-input" /></Field>
-            <Field label="Category" htmlFor="it-cat"><input id="it-cat" maxLength={80} value={form.category} onChange={set('category')} className="jt-input" /></Field>
-            <Field label="Unit" htmlFor="it-unit"><input id="it-unit" maxLength={20} value={form.unit} onChange={set('unit')} className="jt-input" /></Field>
-            {!form.id && <Field label="Opening stock" htmlFor="it-qty"><input id="it-qty" type="number" step="any" min="0" value={form.qty} onChange={set('qty')} className="jt-input" /></Field>}
-            <Field label="Reorder at" htmlFor="it-re"><input id="it-re" type="number" step="any" min="0" value={form.reorderLevel} onChange={set('reorderLevel')} className="jt-input" /></Field>
-            <Field label="Cost (₹)" htmlFor="it-cost"><input id="it-cost" type="number" step="any" min="0" value={form.costRupees ?? ''} onChange={set('costRupees')} className="jt-input" /></Field>
-            <Field label="Selling price (₹)" htmlFor="it-price"><input id="it-price" type="number" step="any" min="0" value={form.priceRupees ?? ''} onChange={set('priceRupees')} className="jt-input" /></Field>
-            <Field label="Where it's kept" htmlFor="it-loc"><input id="it-loc" maxLength={80} value={form.location} onChange={set('location')} className="jt-input" /></Field>
-            <div className="col-span-2 flex justify-end gap-gutter-sm"><button type="button" onClick={() => setForm(null)} className="jt-btn-secondary">Cancel</button><button type="submit" className="jt-btn-primary">Save</button></div>
-          </form>
-        )}
-      </Modal>
-      <Modal open={!!move} title={move ? `Stock for ${move.item.name}` : ''} onClose={() => setMove(null)}>
-        {move && (
-          <form onSubmit={doMove} className="flex flex-col gap-gutter-md">
-            <p className="font-body text-body-md">In stock now: <b className="font-mono">{Number(move.item.qty)} {move.item.unit}</b></p>
-            <Segmented value={move.kind} onChange={(k) => setMove({ ...move, kind: k })} options={[['in', 'Received'], ['out', 'Used or sold'], ['adjust', 'Set count']]} />
-            <Field label={move.kind === 'adjust' ? 'Counted quantity' : 'Quantity'} htmlFor="mv-q"><input id="mv-q" type="number" step="any" min="0" required value={move.qty} onChange={(e) => setMove({ ...move, qty: e.target.value })} className="jt-input" /></Field>
-            <Field label="Note (optional)" htmlFor="mv-n"><input id="mv-n" maxLength={300} value={move.note} onChange={(e) => setMove({ ...move, note: e.target.value })} className="jt-input" placeholder="Bill or job number" /></Field>
-            <div className="flex justify-end gap-gutter-sm"><button type="button" onClick={() => setMove(null)} className="jt-btn-secondary">Cancel</button><button type="submit" className="jt-btn-primary">Update Stock</button></div>
-          </form>
-        )}
-      </Modal>
-    </section>
   );
 }
 

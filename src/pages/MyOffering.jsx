@@ -2,7 +2,7 @@
 // the worked example; until Jaipur Technology connects the member's machines it shows sample readings, marked as such.
 // How to use it, its health and its reports come in a later update.
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import { PortalHeaderBase } from '../components/PortalHeader.jsx';
 import { ChatDrawer } from '../components/Chat.jsx';
@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { CartOrderSummary, OrderSummary } from '../components/OrderSummary.jsx';
 import ForgeService from '../components/ForgeService.jsx';
 import { openSupportChat } from '../lib/platform.js';
+import { TOOL_PAGES } from '../lib/inventory.js';
 import { DIVISIONS } from '../data/divisions.js';
 
 const SAMPLE = {
@@ -45,6 +46,7 @@ export default function MyOffering() {
   const ask = async () => { try { setChat({ threadId: await openSupportChat() }); } catch (e) { toast(e.message, 'error'); } };
   const monitoring = m?.key === 'plant-monitoring';
   const det = m?.details || {};
+  if (m && TOOL_PAGES[m.key]) return <Navigate to={TOOL_PAGES[m.key]} replace />; // Inventory and Billing open the working tool (R34.1)
   const count = (st) => SAMPLE.machines.filter((x) => x[2] === st).length;
 
   return (

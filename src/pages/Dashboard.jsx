@@ -21,6 +21,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { canOpen } from '../lib/offerings.js';
 import { lastSectionKey, SectionOfferings, useCatalog } from '../components/Division.jsx';
 import { useForgeSummary } from '../components/ForgeService.jsx';
+import { TOOL_PAGES, invOverview, money } from '../lib/inventory.js';
 import { useOfferingDialogs } from '../components/OfferingDialogs.jsx';
 import { useCart } from '../lib/cart.jsx';
 import { requestTag, requestTitle, timeAgo } from '../lib/format.js';
@@ -123,11 +124,21 @@ function WhatYouHave({ items }) {
   );
 }
 
+// One line on the Inventory and Billing cards: what is low, or what customers still owe (R34.1)
+function useStockSummary(m) {
+  const [o, setO] = useState(null);
+  useEffect(() => { let on = true; if (TOOL_PAGES[m.key]) invOverview().then((x) => on && setO(x)).catch(() => {}); return () => { on = false; }; }, [m.key]);
+  if (!o) return '';
+  if (m.key === 'billing') return Number(o.receivable) > 0 ? `Customers owe you ${money(Math.round(o.receivable))}` : o.billsMonth ? `${o.billsMonth} bill${o.billsMonth === 1 ? '' : 's'} this month` : 'Make your first bill';
+  return !o.items ? 'Add your first item' : o.low ? `${o.low} item${o.low === 1 ? '' : 's'} running low` : `${o.items} item${o.items === 1 ? '' : 's'}, nothing low`;
+}
+
 // One thing the member has; Tallyforge also says how its machines are doing (R29.5)
 function HaveCard({ m }) {
   const forge = useForgeSummary(m);
+  const stock = useStockSummary(m);
   return (
-          <Link to={`/my/${m.id}`} className="jt-card p-gutter-lg flex flex-col gap-gutter-sm border border-light-outline-variant hover:border-light-primary hover:-translate-y-0.5 transition-[transform,border-color] duration-state-change">
+          <Link to={TOOL_PAGES[m.key] || `/my/${m.id}`} className="jt-card p-gutter-lg flex flex-col gap-gutter-sm border border-light-outline-variant hover:border-light-primary hover:-translate-y-0.5 transition-[transform,border-color] duration-state-change">
             <div className="flex items-center justify-between gap-gutter-sm">
               <Icon name={m.icon} className="text-[26px] text-light-primary" />
               <span className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${m.status === 'active' ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>{m.status === 'active' ? 'Active' : 'Paused'}</span>
@@ -135,6 +146,7 @@ function HaveCard({ m }) {
             <h3 className="font-title text-title-md text-light-on-surface">{m.title}</h3>
             <p className="font-body text-body-sm text-light-on-surface-variant">{m.order?.starter ? 'Added' : KIND_LABEL[m.kind]} {new Date(m.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{m.planName ? ` · ${m.planName}` : ''}{m.quantity > 1 ? ` · ${m.quantity}` : ''}</p>
             {forge && <p className="font-body text-body-sm text-light-on-surface flex items-center gap-gutter-xs"><Icon name="monitoring" className="text-[18px] text-accent" />{forge}</p>}
+            {stock && <p className="font-body text-body-sm text-light-on-surface flex items-center gap-gutter-xs"><Icon name={m.key === 'billing' ? 'payments' : 'inventory_2'} className="text-[18px] text-accent" />{stock}</p>}
             <span className="mt-auto inline-flex items-center gap-1 font-label text-label-md text-light-primary">Open<Icon name="arrow_forward" className="text-[18px]" /></span>
           </Link>
   );

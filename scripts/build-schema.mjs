@@ -25,8 +25,9 @@ const parts = [
   ['20261229090000_service_reports.sql', 'Part 18: Tallyforge under Run: the member connects their own account and sees its reports'],
   ['20261229120000_cart.sql', 'Part 19: a cart: add offerings and confirm them together'],
   ['20261230090000_starter_media_usage.sql', 'Part 20: starter apps, pictures and video for offerings, prices by users and data'],
+  ['20270102090000_inventory_complete.sql', 'Part 21: the whole inventory: suppliers, customers, purchases, bills with GST, payments, reports'],
 ];
-let out = `-- Jaipur Technology portal: Supabase schema (v0.17: starter apps, offering pictures and video, prices by users and data)
+let out = `-- Jaipur Technology portal: Supabase schema (v0.18: the whole inventory: suppliers, customers, purchases, bills with GST, payments, reports)
 -- Paste the whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run again; it updates functions and keeps existing data.
 -- Works on a new project, on one with a starter "profiles" table, and on a v0.2 to v0.13 database (whether or not v0.6 to v0.13 was run).

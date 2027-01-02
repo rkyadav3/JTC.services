@@ -75,10 +75,6 @@ export const teamUpdateResaleOrder = (id, p) => rpc('team_update_resale_order', 
 
 // Free business tools (R16): every row is private to the business
 export const toolsInfo = () => rpc('tools_info');
-export const invList = (q = '', archived = false) => rpc('inv_list', { p_q: q, p_archived: archived });
-export const invSaveItem = (p) => rpc('inv_save_item', { p });
-export const invMove = (id, kind, qty, note) => rpc('inv_move', { p_item: id, p_kind: kind, p_qty: qty, p_note: note || '' });
-export const invMoves = (id = null) => rpc('inv_moves_list', { p_item: id });
 export const crmList = (q = '') => rpc('crm_list', { p_q: q });
 export const crmSaveContact = (p) => rpc('crm_save_contact', { p });
 export const crmDeleteContact = (id) => rpc('crm_delete_contact', { p_id: id });

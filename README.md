@@ -1,4 +1,10 @@
-# Jaipur Technology Portal (v0.17: starter apps, offering pictures and video, prices by users and data)
+# Jaipur Technology Portal (v0.18: the whole inventory)
+
+## What's new in v0.18
+
+- **Inventory works end to end.** Inventory and Billing under "What you have" open `/inventory`: items, stock in and out with history, customers and suppliers, bills that take stock out, purchases and orders that bring it in, payments and dues, GST, reports, and items from a sheet. See Rules R34.
+- **Private.** Only the business's own login can read any of it.
+- **Supabase:** run `supabase/migrations/20270102090000_inventory_complete.sql` (Part 21) once. It only adds; existing items and stock movements stay as they are.
 
 ## What's new in v0.17
 
